@@ -942,7 +942,7 @@ html[data-icons=emoji] .ne{display:inline-grid;place-items:center;width:20px;fon
 html[data-icons=emoji] .plc .gi .ne{width:auto;font-size:1.7rem}
 html[data-icons=color] #nav button .ni{color:var(--ic,var(--accent))}
 html[data-icons=color] .plc .gi{color:var(--ic,var(--accent));background:color-mix(in srgb,var(--ic,var(--accent)) 16%,transparent);border-radius:12px}
-#icSeg{display:flex;gap:8px;flex-wrap:wrap}#icSeg button{padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}#icSeg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-acc,#fff)}
+#icSeg,#dcSeg{display:flex;gap:8px;flex-wrap:wrap}#icSeg button,#dcSeg button{padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}#icSeg button[aria-pressed=true],#dcSeg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-acc,#fff)}
 /* ===== Ойын стилі: ойын экрандарына (quiz, тақта ойындары, құралдар) ортақ дизайн ===== */
 #stage::before,#qzHost::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
 #stage::before{position:fixed}
@@ -1856,7 +1856,7 @@ html[data-rm][data-glass]{--gbg:linear-gradient(#0d1426,#0d1426)!important}
 /* ===== Дизайн жүйесі (ортақ өлшемдер, қозғалыс, белгішелер) ===== */
 :root{--ds-r-s:10px;--ds-r-m:14px;--ds-r-l:20px;--ds-sh-1:0 1px 2px rgba(20,24,31,.06),0 8px 20px -12px rgba(20,24,31,.28);--ds-sh-2:0 16px 36px -16px rgba(20,24,31,.45);--ds-ease:cubic-bezier(.2,.8,.2,1);--ds-t:.18s}
 html[data-theme] #app :is(.out,.go){min-height:44px;border-radius:var(--ds-r-m);font-weight:650;line-height:1.25}
-html[data-theme] #app :is(.out,.go,.icon-btn,.tabs button,#icSeg button,#gsSeg button,#sfxSeg button,#qtSeg button,#glassBtn,#styleBtn,#musBtn){transition:transform .12s var(--ds-ease),filter .15s,background-color var(--ds-t),border-color var(--ds-t),box-shadow var(--ds-t),color var(--ds-t)}
+html[data-theme] #app :is(.out,.go,.icon-btn,.tabs button,#icSeg button,#dcSeg button,#gsSeg button,#sfxSeg button,#qtSeg button,#glassBtn,#styleBtn,#musBtn){transition:transform .12s var(--ds-ease),filter .15s,background-color var(--ds-t),border-color var(--ds-t),box-shadow var(--ds-t),color var(--ds-t)}
 html[data-theme] #app :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea),html[data-theme] .qh-mc :is(input,select,textarea){border-radius:var(--ds-r-s);transition:border-color var(--ds-t),box-shadow var(--ds-t),background-color var(--ds-t)}
 html[data-theme] #app :is(input,select,textarea):focus-visible,html[data-theme] .qh-mc :is(input,select,textarea):focus-visible{outline:2px solid transparent;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 html[data-theme] #app :is(.out,.go,.icon-btn,.tabs button):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -1966,6 +1966,17 @@ html[data-theme=halo] body.in-app #nav button.on .ni{color:var(--accent);filter:
   #app.collapsed .mecard::after{display:none}
 }
 @media (max-width:760px){body.in-app .side .me #meCard::after{display:none}}
+
+/* ===== Декор: стикерлер ===== */
+.stk{width:64px;height:64px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))}
+.hasStk{display:flex;align-items:center;gap:12px}
+html[data-decor=rich] .stk{width:92px;height:92px}
+html[data-decor=off] .stk{display:none}html[data-decor=off] .hasStk{display:block}
+@keyframes stkFloat{50%{transform:translateY(-5px) rotate(-2deg)}}
+@media (prefers-reduced-motion:no-preference){html[data-decor=rich] .stk{animation:stkFloat 3.6s ease-in-out infinite}}
+.stkPop{position:fixed;left:50%;top:42%;width:min(220px,50vw);height:auto;transform:translate(-50%,-50%) scale(.2);z-index:91;pointer-events:none;opacity:0;animation:stkPop 2.2s cubic-bezier(.2,1.3,.3,1) both;filter:drop-shadow(0 14px 24px rgba(0,0,0,.35))}
+@keyframes stkPop{12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.9)}}
+html[data-decor=rich] body.in-app :is(.game,.gradeBtn,.news,.gcard):hover{transform:translateY(-4px) scale(1.012)}
 </style>
 </head>
 <body>
@@ -2415,6 +2426,8 @@ html[data-theme=halo] body.in-app #nav button.on .ni{color:var(--accent);filter:
       </div>
       <p class="hint" style="margin:14px 0 8px">Иконка стилі</p>
       <div id="icSeg" role="group" aria-label="Иконка стилі"><button type="button" data-i="line">▫️ Минимал</button><button type="button" data-i="emoji">😀 Эмодзи</button><button type="button" data-i="color">🎨 Түсті</button></div>
+      <p class="hint" style="margin:14px 0 8px">Декор (стикерлер мен анимация)</p>
+      <div id="dcSeg" role="group" aria-label="Декор"><button type="button" data-d="off">▫️ Таза</button><button type="button" data-d="light">✨ Жеңіл</button><button type="button" data-d="rich">🎉 Бай</button></div>
       <p class="hint" style="margin:14px 0 8px">Дыбыс режимі</p>
       <div id="sfxSeg" role="group" aria-label="Дыбыс режимі"><button type="button" data-m="classic">🔔 Қалыпты</button><button type="button" data-m="arcade">🕹️ Аркада</button><button type="button" data-m="soft">🌿 Жұмсақ</button><button type="button" data-m="off">🔇 Үнсіз</button></div>
       <button type="button" id="musBtn" style="margin-top:10px">🎵 Фондық музыка: өшірулі</button>
@@ -3865,6 +3878,7 @@ $('tRefl').onclick = () => {
 // ===== Конфетти, санау, мини-құралдар =====
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (decorMode() === 'rich') { const t = document.createElement('img'); t.className = 'stkPop'; t.alt = ''; t.src = 'img/trophy.webp'; document.body.appendChild(t); setTimeout(() => t.remove(), 2300); }
   const c = document.createElement('canvas'); c.id = 'confetti'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
   const g = c.getContext('2d'), cols = ['#E21B3C', '#1368CE', '#D89E00', '#26890C', '#7C5CFF', '#F28C28'];
   const ps = Array.from({ length: 140 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .4, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 4, w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: cols[Math.floor(Math.random() * cols.length)] }));
@@ -8786,6 +8800,27 @@ function applyIcons() {
   document.querySelectorAll('#icSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.i === st)));
 }
 document.querySelectorAll('#icSeg button').forEach(b => b.onclick = () => { ls.set('icons', b.dataset.i); applyIcons(); });
+// ===== Декор: стикерлер (Таза / Жеңіл / Бай) =====
+const DECORS = ['off', 'light', 'rich'];
+function decorMode() { const d = ls.get('decor'); return DECORS.includes(d) ? d : 'light'; }
+const EMPTY_RE = /^[^\n]{0,70}(жоқ|бос|табылмады)[.!…\s]*$/i, EMPTY_SKIP = /sql|update-|қате|рұқсат/i;
+function stkScan() {
+  document.querySelectorAll('#app :is(.hint,.gm):not([data-st])').forEach(e => {
+    e.dataset.st = '1'; const t = (e.textContent || '').trim();
+    if (t.length < 6 || !EMPTY_RE.test(t) || EMPTY_SKIP.test(t) || e.closest('#dcSeg,#themeSeg')) return;
+    const k = /кітап|материал|файл/i.test(t) ? 'books' : /ойын|тапсырма|жоспар|сабақ/i.test(t) ? 'rocket' : 'box';
+    const im = document.createElement('img'); im.className = 'stk'; im.alt = ''; im.width = im.height = 92; im.loading = 'lazy'; im.src = 'img/' + k + '.webp'; im.onerror = () => { im.remove(); e.classList.remove('hasStk'); };
+    e.classList.add('hasStk'); e.prepend(im);
+  });
+}
+function applyDecor() {
+  const d = decorMode(); document.documentElement.dataset.decor = d;
+  document.querySelectorAll('#dcSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.d === d)));
+  stkScan();
+}
+document.querySelectorAll('#dcSeg button').forEach(b => b.onclick = () => { ls.set('decor', b.dataset.d); applyDecor(); });
+{ let tm = 0; new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(stkScan, 200); }).observe(document.body, { childList: true, subtree: true }); }
+applyDecor();
 applyIcons();
 
 { const g = $('plGrid'); if (g) new MutationObserver(() => applyIcons()).observe(g, { childList: true }); }
