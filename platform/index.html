@@ -2004,6 +2004,24 @@ html[data-decor=tale] body.in-app #nav button.on .ni{color:var(--accent)}
   html[data-decor=tale] #app.collapsed{grid-template-columns:var(--rail) 1fr}
   html[data-decor=tale] #app.collapsed .side.card{visibility:visible;padding:14px 10px;margin:12px 0 12px 12px}
 }
+
+/* ===== Ертегі: талисман, рейтинг, нәтиже ===== */
+@keyframes owlBob{50%{transform:translateY(-6px) rotate(-2deg)}}
+html[data-decor=tale] body.in-app .hm-hero{position:relative;padding-right:132px;min-height:120px}
+html[data-decor=tale] body.in-app .hm-hero::after{content:"";position:absolute;right:4px;bottom:-4px;width:118px;height:118px;background:url(img/owl.svg) center/contain no-repeat;filter:drop-shadow(0 8px 10px rgba(60,40,140,.25))}
+@media (prefers-reduced-motion:no-preference){html[data-decor=tale] body.in-app .hm-hero::after{animation:owlBob 3.2s ease-in-out infinite}}
+html[data-decor=tale] #v-rank h2::before{content:"";display:inline-block;width:46px;height:46px;vertical-align:middle;margin-right:8px;background:url(img/crown.webp) center/contain no-repeat}
+html[data-decor=tale] #v-rank table{background:#fff;border:2px solid var(--line);border-radius:20px;overflow:hidden;border-collapse:separate;border-spacing:0;box-shadow:0 6px 0 rgba(124,92,255,.12)}
+html[data-decor=tale] #rankBody tr:nth-child(1){background:linear-gradient(90deg,#FFF1BE,#fff 70%)}
+html[data-decor=tale] #rankBody tr:nth-child(2){background:linear-gradient(90deg,#ECEAF7,#fff 70%)}
+html[data-decor=tale] #rankBody tr:nth-child(3){background:linear-gradient(90deg,#FFE6D2,#fff 70%)}
+html[data-decor=tale] #rankBody td:first-child{font-size:1.25rem;text-align:center}
+.resPop{position:fixed;left:50%;top:50%;z-index:100003;width:min(320px,86vw);padding:22px 20px 18px;text-align:center;background:#fff;border:2px solid #E4DAF8;border-radius:28px;box-shadow:0 10px 0 rgba(124,92,255,.16),0 40px 80px -20px rgba(40,20,120,.5);transform:translate(-50%,-50%);animation:rpIn .5s cubic-bezier(.2,1.4,.3,1) both;color:#2B2350;cursor:pointer;font-family:Nunito,var(--font)}
+@keyframes rpIn{from{opacity:0;transform:translate(-50%,-40%) scale(.6)}}
+.resPop .rp-img{width:130px;height:130px;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(60,40,140,.3))}
+.resPop .rp-h{font-size:1.7rem;font-weight:900;margin-top:4px}
+.resPop .rp-st{font-size:2rem;color:#FFB400;letter-spacing:.1em;line-height:1.2}
+.resPop .rp-sc{font-weight:800;color:#776F9E;margin-top:4px}
 </style>
 </head>
 <body>
@@ -8795,7 +8813,7 @@ async function loadRank() {
   const body = $('rankBody'); body.replaceChildren(); $('rankEmpty').hidden = !!(data && data.length);
   (data || []).forEach((r, i) => {
     const tr = document.createElement('tr');
-    [i + 1, r.full_name, r.class_name || '', r.xp + ' XP'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+    [(i < 3 && decorMode() === 'tale') ? ['🥇', '🥈', '🥉'][i] : i + 1, r.full_name, r.class_name || '', r.xp + ' XP'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
     if (r.user_id === meId) tr.style.fontWeight = '700';
     body.appendChild(tr);
   });
@@ -8810,9 +8828,23 @@ addEventListener('message', async e => {
   const { data, error } = await sb.rpc('submit_result', { p_game: curGame.id, p_score: score, p_max: max });
   if (error) { $('vmsg').textContent = 'Нәтиже сақталмады.'; return; }
   $('vmsg').textContent = 'Нәтиже сақталды. Жалпы XP: ' + data;
+  if (decorMode() === 'tale') resultPop(score, max, data);
   if (meRole === 'student') setXP(data);
 });
 
+// ===== Ертегі декоры: нәтиже экраны =====
+function resultPop(score, max, xp) {
+  document.querySelectorAll('.resPop').forEach(n => n.remove());
+  const pct = score / max, stars = pct >= .8 ? 3 : pct >= .5 ? 2 : 1, msg = pct >= .8 ? 'Керемет!' : pct >= .5 ? 'Жарайсың!' : 'Тырыса бер!';
+  const w = document.createElement('div'); w.className = 'resPop'; w.setAttribute('role', 'status');
+  const im = document.createElement('img'); im.src = pct >= .5 ? 'img/trophy.webp' : 'img/owl.svg'; im.alt = ''; im.className = 'rp-img';
+  const h = document.createElement('div'); h.className = 'rp-h'; h.textContent = msg;
+  const st = document.createElement('div'); st.className = 'rp-st'; st.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+  const sc = document.createElement('div'); sc.className = 'rp-sc'; sc.textContent = score + ' / ' + max + (xp != null && meRole === 'student' ? ' · ' + xp + ' XP' : '');
+  w.append(im, h, st, sc); w.onclick = () => w.remove(); document.body.appendChild(w);
+  if (pct >= .5) { try { confetti(); } catch { /* */ } }
+  setTimeout(() => w.remove(), 5000);
+}
 // Supabase-тің ішкі callback-інде басқа сұраныс жіберуге болмайды (қатып қалады), сондықтан setTimeout
 // ===== Иконка стилі: бір басумен «минимал / эмодзи / түсті» =====
 const ICON_ST = ['line', 'emoji', 'color'];
