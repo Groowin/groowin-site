@@ -2022,6 +2022,30 @@ html[data-decor=tale] #rankBody td:first-child{font-size:1.25rem;text-align:cent
 .resPop .rp-h{font-size:1.7rem;font-weight:900;margin-top:4px}
 .resPop .rp-st{font-size:2rem;color:#FFB400;letter-spacing:.1em;line-height:1.2}
 .resPop .rp-sc{font-weight:800;color:#776F9E;margin-top:4px}
+
+/* ===== Ертегі: сабақ картасы ===== */
+.lmap{position:fixed;inset:0;z-index:100004;display:flex;align-items:center;justify-content:center;background:rgba(43,35,80,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:lmIn .3s ease both}
+@keyframes lmIn{from{opacity:0}}
+.lm-card{width:min(980px,94vw);height:min(600px,82vh);display:flex;flex-direction:column;padding:18px 22px 22px;border:2px solid #E4DAF8;border-radius:32px;background:linear-gradient(180deg,#CFE9FF 0%,#EAF4FF 40%,#E4F6E8 100%);box-shadow:0 12px 0 rgba(124,92,255,.18),0 40px 90px -20px rgba(30,15,100,.55);color:#2B2350;font-family:Nunito,var(--font)}
+.lm-h{display:flex;align-items:center;gap:12px}.lm-h strong{font-size:1.35rem;font-weight:900;flex:1}.lm-h span{font-weight:800;color:#776F9E}
+.lm-x{width:38px;height:38px;border-radius:12px;border:2px solid #E4DAF8;background:#fff;color:#2B2350;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #E4DAF8}
+.lm-area{position:relative;flex:1;margin-top:10px}
+.lm-area svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lm-road{fill:none;stroke:#F6E7B8;stroke-width:34;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.lm-dash{fill:none;stroke:#fff;stroke-width:5;stroke-dasharray:2 12;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.lm-n{position:absolute;transform:translate(-50%,-56%);width:116px;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit;color:inherit}
+.lm-n img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(60,40,140,.28));transition:transform .2s}
+.lm-n:hover img{transform:scale(1.1) translateY(-3px)}
+.lm-n.todo img{filter:grayscale(.75) opacity(.7) drop-shadow(0 6px 6px rgba(60,40,140,.18))}
+.lm-n.cur img{width:104px;height:104px}
+.lm-n.cur::before{content:"";position:absolute;top:50%;left:50%;width:120px;height:120px;transform:translate(-50%,-62%);border-radius:50%;background:radial-gradient(circle,rgba(255,200,61,.65),transparent 68%);animation:lmGlow 1.8s ease-in-out infinite;z-index:-1}
+@keyframes lmGlow{50%{transform:translate(-50%,-62%) scale(1.25);opacity:.6}}
+.lm-b{position:absolute;top:0;right:12px;min-width:26px;height:26px;border-radius:99px;background:#7C5CFF;color:#fff;font-style:normal;font-weight:900;font-size:.85rem;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.lm-n.done .lm-b{background:#1FA971}.lm-n.todo .lm-b{background:#A9A3C9}
+.lm-l{margin-top:-2px;padding:3px 9px;border-radius:99px;background:#fff;border:2px solid #E4DAF8;font-weight:800;font-size:.78rem;line-height:1.2;max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 0 #E4DAF8}
+.lm-owl{position:absolute;width:66px;height:66px;translate:-50% -150%;transition:left 1.1s cubic-bezier(.5,0,.2,1),top 1.1s cubic-bezier(.5,0,.2,1);pointer-events:none;z-index:3;filter:drop-shadow(0 8px 8px rgba(60,40,140,.3))}
+@media (prefers-reduced-motion:no-preference){.lm-owl{animation:owlBob 1.2s ease-in-out infinite}}
+@media (max-width:700px){.lm-n{width:80px}.lm-n img{width:58px;height:58px}.lm-n.cur img{width:72px;height:72px}.lm-l{font-size:.66rem;max-width:80px}.lm-owl{width:48px;height:48px}}
 </style>
 </head>
 <body>
@@ -4074,8 +4098,31 @@ function lessonDock() {
   return d;
 }
 function fmtMin(s) { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+// ===== Ертегі: сабақ картасы (қамалдан қамалға) =====
+function lessonMap(auto, fromI) {
+  if (!lessonRun) return; document.querySelectorAll('.lmap').forEach(x => x.remove());
+  const st = lessonRun.plan.steps, n = st.length, cur = lessonRun.i, cols = Math.min(4, n), rows = Math.ceil(n / cols);
+  const pos = j => { const r = Math.floor(j / cols); let c = j % cols; if (r % 2) c = cols - 1 - c; return [(c + .5) / cols * 100, rows === 1 ? 52 : (r + .5) / rows * 100]; };
+  const o = el('div', 'lmap'), card = el('div', 'lm-card'), close = () => { clearTimeout(tm0); o.remove(); removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key === 'Escape') close(); }; let tm0 = 0; addEventListener('keydown', onKey, true);
+  const head = el('div', 'lm-h'); head.append(el('strong', '', lessonRun.plan.title), el('span', '', (cur + 1) + ' / ' + n + ' қадам'));
+  const x = el('button', 'lm-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Жабу'); x.onclick = close; head.appendChild(x);
+  const area = el('div', 'lm-area'), NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('preserveAspectRatio', 'none'); sv.setAttribute('aria-hidden', 'true');
+  let d = ''; for (let j = 0; j < n; j++) { const [px, py] = pos(j); d += (j ? ' L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1); }
+  const mk = (cls) => { const pth = document.createElementNS(NS, 'path'); pth.setAttribute('d', d); pth.setAttribute('class', cls); return pth; }; sv.append(mk('lm-road'), mk('lm-dash')); area.appendChild(sv);
+  st.forEach((s, j) => {
+    const [px, py] = pos(j), b = el('button', 'lm-n ' + (j < cur ? 'done' : j === cur ? 'cur' : 'todo')); b.type = 'button'; b.style.left = px + '%'; b.style.top = py + '%';
+    const im = document.createElement('img'); im.alt = ''; im.src = 'img/' + (j === n - 1 || j === cur ? 'castle' : 'cottage') + '.webp';
+    const lb = el('span', 'lm-l', ((STEP_META[s.k] || ['•'])[0]) + ' ' + (s.t || STEP_TYPES[s.k] || '')), nb = el('i', 'lm-b', j < cur ? '✓' : String(j + 1));
+    b.append(im, nb, lb); b.onclick = () => { if (auto) return; close(); if (j !== lessonRun.i) goStep(j); }; area.appendChild(b);
+  });
+  const owl = document.createElement('img'); owl.src = 'img/owl.svg'; owl.alt = ''; owl.className = 'lm-owl'; const [fx, fy] = pos(fromI != null && fromI >= 0 && fromI < n ? fromI : cur), [cx, cy] = pos(cur);
+  owl.style.left = fx + '%'; owl.style.top = fy + '%'; area.appendChild(owl); setTimeout(() => { owl.style.left = cx + '%'; owl.style.top = cy + '%'; }, 120);
+  card.append(head, area); o.appendChild(card); o.onclick = e => { if (e.target === o) close(); }; document.body.appendChild(o);
+  if (auto) tm0 = setTimeout(close, 2800);
+}
 function stepSplash(i) {
-  if (!lessonRun || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const s = lessonRun.plan.steps[i], m = STEP_META[s.k] || ['•', '#3B6BFF'];
+  if (!lessonRun || matchMedia('(prefers-reduced-motion: reduce)').matches) return; if (decorMode() === 'tale') { lessonMap(true, lessonRun.prev); return; } const s = lessonRun.plan.steps[i], m = STEP_META[s.k] || ['•', '#3B6BFF'];
   document.querySelectorAll('.ls-splash').forEach(x => x.remove()); const o = el('div', 'ls-splash'); o.style.setProperty('--sc', m[1]);
   o.append(el('div', 'ls-e', m[0]), el('div', 'ls-n', 'Қадам ' + (i + 1) + ' / ' + lessonRun.plan.steps.length), el('div', 'ls-t', s.t || STEP_TYPES[s.k] || ''), el('div', 'ls-d', stepDur(s) ? stepDur(s) + ' минут' : '')); document.body.appendChild(o); setTimeout(() => o.remove(), 1500);
 }
@@ -4091,7 +4138,7 @@ function drawDock() {
   const rerun = el('button', '', '↻'); rerun.title = 'Қадамды қайта іске қосу'; rerun.onclick = () => runStep(cur);
   const last = i === st.length - 1, next = el('button', 'ld-go', last ? 'Аяқтау' : 'Келесі ▶'); next.onclick = () => last ? endLesson(true) : goStep(i + 1);
   const x = el('button', '', '✕'); x.title = 'Жоспардан шығу'; x.onclick = async () => { if ((await ask('Сабақ жоспарынан шығасың ба?'))) endLesson(false); };
-  const row = el('div', 'ld-row'); row.append(ic, t, el('span', 'ld-sp'), tm, all, prev, rerun, next, x); d.append(track, row);
+  const row = el('div', 'ld-row'), mp = el('button', '', '🗺'); mp.title = 'Сабақ картасы'; mp.onclick = () => lessonMap(false); row.append(ic, t, el('span', 'ld-sp'), tm, all, ...(decorMode() === 'tale' ? [mp] : []), prev, rerun, next, x); d.append(track, row);
   const plan0 = st.reduce((a, s) => a + stepDur(s), 0);
   const tick = () => { if (!lessonRun) return; const el1 = (Date.now() - lessonRun.stepT0) / 1000, dd = stepDur(cur) * 60; if (dd) { const left = dd - el1; tm.textContent = left >= 0 ? fmtMin(left) : '+' + fmtMin(-left); tm.className = 'ld-tm' + (left < 0 ? ' over' : left < 60 ? ' low' : ''); if (left < 0 && !lessonRun.bell) { lessonRun.bell = true; SFX.bell(); } } else { tm.textContent = fmtMin(el1); tm.className = 'ld-tm'; } all.textContent = fmtMin((Date.now() - lessonRun.t0) / 1000) + (plan0 ? ' / ' + plan0 + ':00' : ''); };
   tick(); clearInterval(lessonDock.iv); lessonDock.iv = setInterval(tick, 1000); try { pultPush(); } catch { }
@@ -4100,7 +4147,7 @@ async function lessonPrefetch(plan) { try { for (const st of plan.steps || []) {
 function startLesson(plan) { SFX.unlock(); setTimeout(() => lessonPrefetch(plan), 800); lessonRun = { plan, i: 0, t0: Date.now(), stepT0: Date.now(), bell: false, spent: [] }; go('lessons'); drawDock(); stepSplash(0); runStep(plan.steps[0]); }
 function goStep(n) {
   if (!lessonRun) return; if (!$('qzHost').hidden) { notify('Алдымен ағымдағы ойынды жап (жоғарғы оң жақтағы ✕), сосын келесі қадамға өт.'); return; }
-  closeSlides(); lessonRun.spent[lessonRun.i] = (lessonRun.spent[lessonRun.i] || 0) + (Date.now() - lessonRun.stepT0) / 1000; lessonRun.i = n; lessonRun.stepT0 = Date.now(); lessonRun.bell = false; drawDock(); stepSplash(n); runStep(lessonRun.plan.steps[n]);
+  closeSlides(); lessonRun.spent[lessonRun.i] = (lessonRun.spent[lessonRun.i] || 0) + (Date.now() - lessonRun.stepT0) / 1000; lessonRun.prev = lessonRun.i; lessonRun.i = n; lessonRun.stepT0 = Date.now(); lessonRun.bell = false; drawDock(); stepSplash(n); runStep(lessonRun.plan.steps[n]);
 }
 function lessonStepBy(d) { if (!lessonRun) return; const n = lessonRun.i + d; if (n >= lessonRun.plan.steps.length) endLesson(true); else if (n >= 0) goStep(n); }
 function endLesson(done) {
