@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!--
+  Zerde: бөгет пішіні су соққысына қалай әсер етеді? 3D модель (бір файл, қосымша орнатуды қажет етпейді).
+  Толқын: таяз су теңдеуі (HLL схемасы); су асуы: EurOtop типті формула, коэффициенттері жұмыстың 4-кестесіне келтірілген.
+  Бастапқы параметрлер: мотор 60 айн/мин, кривошип r = 3 см, су деңгейі 6 см.
+-->
 <html lang="kk">
 <head>
 <meta charset="utf-8">
@@ -103,7 +108,7 @@ input[type=range]{width:100%;accent-color:var(--cy);margin:4px 0 0}
     <h2>Бөгет пішіні</h2>
     <div class="chips" id="chips" role="radiogroup" aria-label="Бөгет пішіні"></div>
     <h2 style="margin-top:14px">Мотор мен су</h2>
-    <div class="sl"><label for="rpm"><span>Мотор жылдамдығы</span><b id="rpmV">90 айн/мин</b></label><input id="rpm" type="range" min="40" max="130" step="5" value="90"></div>
+    <div class="sl"><label for="rpm"><span>Мотор жылдамдығы</span><b id="rpmV">60 айн/мин</b></label><input id="rpm" type="range" min="40" max="130" step="5" value="60"></div>
     <div class="sl"><label for="rr"><span>Кривошип радиусы r</span><b id="rrV">3,0 см</b></label><input id="rr" type="range" min="1" max="4" step="0.5" value="3"></div>
     <div class="sl"><label for="dp"><span>Су деңгейі</span><b id="dpV">6 см</b></label><input id="dp" type="range" min="4" max="8" step="0.5" value="6"></div>
     <div class="row">
@@ -150,7 +155,7 @@ input[type=range]{width:100%;accent-color:var(--cy);margin:4px 0 0}
       <div class="legend"><span><i style="background:var(--wt)"></i>су, мл/мин</span><span><i style="background:#5d7a8c"></i>салу құны</span><span><i style="background:var(--rd)"></i>залал</span></div>
       <div class="bars" id="bars"></div>
       <p class="note" id="verdict"></p>
-      <p class="note">Қазіргі мотор, радиус және су деңгейі бойынша есептелген. Әр бөгет үшін формула (EurOtop типті) бір рет сіздің жұмысыңыздағы 4-кестеге келтірілген (мотор 90 айн/мин, r = 3 см, су 6 см). Шартты шығын: салу құны + 0,5 × мл/мин; ш.б. шартты бірлік, нақты баға емес.</p>
+      <p class="note">Қазіргі мотор, радиус және су деңгейі бойынша есептелген. Әр бөгет үшін формула (EurOtop типті) бір рет сіздің жұмысыңыздағы 4-кестеге келтірілген (мотор 60 айн/мин, r = 3 см, су 6 см). Шартты шығын: салу құны + 0,5 × мл/мин; ш.б. шартты бірлік, нақты баға емес.</p>
     </div>
     <div class="pane" id="p3">
       <h2>Макеттің бөлшектері</h2>
@@ -197,7 +202,7 @@ function Hlin(h,r,rpm){var om=2*Math.PI*rpm/60,c=Math.sqrt(G*h);return h*h*om*ph
 function waveC(h){return Math.sqrt(G*h);}
 /* overtopping: EurOtop-type law, coefficients calibrated to the project's table */
 var TARGET={wall:125,slope:87.7,step:72.3,rock:57.7,concave:47.7,trap:32.3};
-var DEF={depth:6,r:3,rpm:90};
+var DEF={depth:6,r:3,rpm:60};
 function qBase(sh,h,r,rpm){
   var Hs=Hlin(h,r,rpm)*(1+sh.kr);if(Hs<0.02)return 0;
   var Rc=Math.max(0.5,sh.crest-h);
@@ -265,7 +270,6 @@ return {G:G,DX:DX,NXP:NXP,xs:xs,B_W:B_W,SHAPES:SHAPES,ground:ground,phiOf:phiOf,
 "use strict";
 var cv=document.getElementById('cv'),renderer=null;
 try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});}catch(e){document.getElementById('err').style.display='flex';return;}
-var MU=THREE.MathUtils;
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function sstep(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 function fmt1(v){return v.toFixed(1).replace('.',',');}
@@ -273,7 +277,7 @@ function fmt2(v){return v.toFixed(2).replace('.',',');}
 var reduce=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* ---------- күй ---------- */
-var S={shape:0,rpm:90,r:3,depth:6,motor:!reduce,theta:0,runT:0,offT:0,ml:0,trayV:0,cylV:0,
+var S={shape:0,rpm:60,r:3,depth:6,motor:!reduce,theta:0,runT:0,offT:0,ml:0,trayV:0,cylV:0,
   Fs:0,Fpk:0,pkT:0,Favg:0,dx:0,dxVis:0,rate:0,Hm:0,etaMin:99,etaMax:-99,winT:0,hSh:0,prevUp:false,etaMean:6,PPML:9};
 var KSPR=150; /* серіппе қатаңдығы Н/м */
 
@@ -368,7 +372,7 @@ var frameE=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(
 var tray=new THREE.Group();root.add(tray);
 tray.add(box(35,1,12.8,M.pvc,117.5,-0.5,0));
 tray.add(box(35,12,0.8,M.pvc,117.5,6,-6.4));
-var trF=tray.add(box(35,12,0.5,M.acr.clone(),117.5,6,6.25))||0;tray.children[tray.children.length-1].castShadow=false;tray.children[tray.children.length-1].renderOrder=12;
+var trFront=box(35,12,0.5,M.acr.clone(),117.5,6,6.25);trFront.castShadow=false;trFront.renderOrder=12;tray.add(trFront);
 tray.add(box(0.8,12,12.8,M.pvc,135.4,6,0));
 var trEdge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(35,12,0.5)),new THREE.LineBasicMaterial({color:0x7fdcff,transparent:true,opacity:0.7}));trEdge.position.set(117.5,6,6.3);tray.add(trEdge);
 var pipeH=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,12,16),M.steel);pipeH.rotation.z=Math.PI/2;pipeH.position.set(141.4,0.7,0);pipeH.castShadow=true;tray.add(pipeH);
@@ -408,8 +412,8 @@ var zR=0;
 var motorG=new THREE.Group();root.add(motorG);
 var motorBody=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,12,32),M.dark);motorBody.rotation.x=Math.PI/2;motorBody.position.set(PH.Cx,PH.Cy,zR-7.4);motorBody.castShadow=true;motorG.add(motorBody);
 var motorCap=new THREE.Mesh(new THREE.CylinderGeometry(4.7,4.7,1.2,32),M.amber);motorCap.rotation.x=Math.PI/2;motorCap.position.set(PH.Cx,PH.Cy,zR-13.4);motorG.add(motorCap);
-var motorStand=box(7,PH.Cy+1-4.6,9,M.steel,PH.Cx,-1+(PH.Cy+1-4.6)/2-0.0,zR-7.4);motorStand.position.y=(-1+ (PH.Cy-4.6))/2;motorStand.scale.y=1;motorG.add(motorStand);
-motorStand.geometry=new THREE.BoxGeometry(7,PH.Cy-4.6+1,9);motorStand.position.y=-1+(PH.Cy-4.6+1)/2;
+var STAND_H=PH.Cy-4.6+1;
+var motorStand=box(7,STAND_H,9,M.steel,PH.Cx,-1+STAND_H/2,zR-7.4);motorG.add(motorStand);
 var shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,4,16),M.steel);shaft.rotation.x=Math.PI/2;shaft.position.set(PH.Cx,PH.Cy,zR-0.9);motorG.add(shaft);
 var crankG=new THREE.Group();crankG.position.set(PH.Cx,PH.Cy,zR-0.5);root.add(crankG);
 var disc=new THREE.Mesh(new THREE.CylinderGeometry(5.6,5.6,0.8,40),M.steel);disc.rotation.x=Math.PI/2;disc.castShadow=true;crankG.add(disc);
