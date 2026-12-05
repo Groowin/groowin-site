@@ -1,0 +1,436 @@
+<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Бор постулаттары</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: 3D stage left, controls right, level diagram + spectrum and formulas below. Single dark look: spectra are observed in a dark room. */
+:root{color-scheme:dark;--bg:#0c0d14;--panel:#151724;--line:#2b2e44;--fg:#ecebf4;--mute:#9a9bb5;--hg:#ff6b8f;--cy:#62d6e8;
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:clamp(23px,4vw,34px);margin:0;line-height:1.15}
+h2{font-size:16px;margin:0 0 8px}
+p{margin:0}
+.sub{color:var(--mute)}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 14px var(--sans);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--hg);border-color:var(--hg);color:#1d070e}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.levels button{width:40px;padding:8px 0;font-family:var(--mono)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+.stage{position:relative;height:clamp(340px,66vh,640px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#07080d}
+.stage canvas{display:block;touch-action:none}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(300px,54vh,560px)}}
+.tag{position:absolute;font:12px var(--mono);background:rgba(7,8,13,.8);border:1px solid var(--line);border-radius:4px;padding:2px 6px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%)}
+@media (max-width:560px){.tag{font-size:10px;padding:1px 4px}}
+.hint{position:absolute;left:10px;right:10px;bottom:8px;font-size:12px;color:var(--mute);pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.controls{display:flex;flex-direction:column;gap:14px}
+.cap{font-size:13px;color:var(--mute);margin-bottom:6px}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;border-top:1px solid var(--line);padding-top:10px}
+dt{color:var(--mute);font-size:13px}dd{margin:0;font:600 13px var(--mono);text-align:right}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+canvas.plot{width:100%;display:block}
+.eq{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:16px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0}
+.eq small{margin-left:auto;font:12px var(--sans);color:var(--mute)}
+.f{display:inline-flex;flex-direction:column;align-items:center;line-height:1.3;vertical-align:middle}
+.f>span:first-child{border-bottom:1.5px solid currentColor;padding:0 5px 2px}
+.f>span:last-child{padding:2px 5px 0}
+summary{cursor:pointer;padding:6px 0}
+details p{color:var(--mute);padding-bottom:8px}
+</style>
+
+<main>
+<header>
+  <div><h1>Бор постулаттары</h1><p class="sub">Сутегі атомының энергетикалық деңгейлері мен сызықтық спектрі · Нильс Бор, 1913</p></div>
+  <div class="seg" role="group" aria-label="Көрініс">
+    <button id="vAtom" aria-pressed="true">Атом</button>
+    <button id="vLab" aria-pressed="false">Спектр қондырғысы</button>
+  </div>
+</header>
+
+<div class="grid">
+  <div class="stage" id="stage"><div class="hint" id="hint"></div></div>
+  <aside class="panel controls">
+    <div id="atomCtl" class="controls">
+      <div><p class="cap">Электронды n деңгейіне ауыстыру</p><div class="seg levels" id="levels"></div></div>
+      <div class="seg"><button id="auto" aria-pressed="false">Автоматты өтулер</button><button id="clear">Спектрді тазалау</button></div>
+      <dl>
+        <dt>Деңгей n</dt><dd id="dn"></dd>
+        <dt>Орбита радиусы r</dt><dd id="dr"></dd>
+        <dt>Электрон жылдамдығы v</dt><dd id="dv"></dd>
+        <dt>Толық энергия E</dt><dd id="de"></dd>
+      </dl>
+      <dl>
+        <dt>Соңғы өту</dt><dd id="tr">—</dd>
+        <dt>Процесс</dt><dd id="tk">—</dd>
+        <dt>Фотон энергиясы</dt><dd id="te">—</dd>
+        <dt>Толқын ұзындығы λ</dt><dd id="tl">—</dd>
+        <dt>Серия</dt><dd id="ts">—</dd>
+      </dl>
+    </div>
+    <div id="labCtl" class="controls" hidden>
+      <div class="seg"><button id="power" aria-pressed="true">Кернеу қосулы</button></div>
+      <dl>
+        <dt>Дифракциялық тор</dt><dd>600 штрих/мм</dd>
+        <dt>H<sub>α</sub> (n = 3 → 2)</dt><dd id="a3"></dd>
+        <dt>H<sub>β</sub> (n = 4 → 2)</dt><dd id="a4"></dd>
+        <dt>H<sub>γ</sub> (n = 5 → 2)</dt><dd id="a5"></dd>
+        <dt>H<sub>δ</sub> (n = 6 → 2)</dt><dd id="a6"></dd>
+      </dl>
+      <p class="sub">Кестеде толқын ұзындығы (вакуумда) және бірінші реттік максимум бұрышы.</p>
+    </div>
+  </aside>
+</div>
+
+<div class="two">
+  <section class="panel">
+    <h2>Энергетикалық деңгейлер</h2>
+    <canvas class="plot" id="lev" style="height:320px" aria-label="Энергетикалық деңгейлер диаграммасы"></canvas>
+    <p class="sub">Деңгейлердің ара қашықтығы шартты.</p>
+  </section>
+  <section class="panel">
+    <h2>Көрінетін спектр (Бальмер сериясы)</h2>
+    <canvas class="plot" id="vis" style="height:110px" aria-label="Көрінетін спектр"></canvas>
+    <h2 style="margin-top:14px">Атомда байқалған барлық сызықтар</h2>
+    <canvas class="plot" id="all" style="height:110px" aria-label="Барлық серия сызықтары"></canvas>
+    <p class="sub">Төменгі шкала логарифмдік. «Атом» көрінісіндегі сәуле шығарулар осында қосылады.</p>
+  </section>
+</div>
+
+<div class="two">
+  <section class="panel">
+    <h2>Бор постулаттары</h2>
+    <p><b>1.</b> Атом тек белгілі стационар күйлерде болады. Бұл күйлерде ол сәуле шығармайды.</p>
+    <p><b>2.</b> Стационар орбитада электронның импульс моменті квантталады:</p>
+    <div class="eq">mvr = n <span class="f"><span>h</span><span>2π</span></span></div>
+    <p><b>3.</b> Атом бір күйден екінші күйге өткенде фотон шығарады немесе жұтады:</p>
+    <div class="eq"><span>hν = E<sub>n</sub> − E<sub>m</sub></span></div>
+  </section>
+  <section class="panel">
+    <h2>Есептеу формулалары</h2>
+    <div class="eq"><span>r<sub>n</sub></span> = <span class="f"><span>ε₀h²</span><span>πme²</span></span> n²<small>орбита радиусы</small></div>
+    <div class="eq"><span>v<sub>n</sub></span> = <span class="f"><span>e²</span><span>2ε₀hn</span></span><small>жылдамдық</small></div>
+    <div class="eq"><span>E<sub>n</sub></span> = − <span class="f"><span>13,6 эВ</span><span>n²</span></span><small>энергия</small></div>
+    <div class="eq"><span class="f"><span>1</span><span>λ</span></span> = R <span>(</span><span class="f"><span>1</span><span>m²</span></span> − <span class="f"><span>1</span><span>n²</span></span><span>)</span><small>Ридберг формуласы</small></div>
+    <div class="eq">sin φ = <span class="f"><span>kλ</span><span>d</span></span><small>дифракциялық тор</small></div>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Бақылау сұрақтары</h2>
+  <details><summary>Классикалық физика бойынша электрон неге ядроға құлауы керек еді?</summary><p>Үдеумен қозғалған заряд электромагниттік толқын шығарып, энергиясын жоғалтады. Бор стационар орбиталарда сәуле шығарылмайды деп постулат енгізді.</p></details>
+  <details><summary>Сутегі спектрі неге үздіксіз емес, сызықтық?</summary><p>Энергия деңгейлері дискретті болғандықтан, фотон энергиясы деңгейлер айырымына тең белгілі мәндерді ғана қабылдайды.</p></details>
+  <details><summary>Қай өтуде фотон энергиясы үлкен: 2 → 1 ме, әлде 6 → 2 ме?</summary><p>2 → 1 өтуінде: шамамен 10,2 эВ. Ал 6 → 2 өтуінде шамамен 3,02 эВ.</p></details>
+</section>
+
+<p class="sub">Модель туралы: орбита радиустары өзара масштабта (n² бойынша), ядро мен электрон үлкейтілген, қозғалыс жылдамдығы баяулатылған. Бор моделі сутегі тәрізді атомдарды ғана жақсы сипаттайды. Қазіргі кванттық механикада электронның нақты орбитасы жоқ, оның орнына ықтималдық бұлты қарастырылады.</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=(v,n)=>v.toFixed(n).replace('.',',');
+
+/* ---------- физика ---------- */
+const RH=1.09677583e7, HC=1239.84198, E1=13.598;
+const E=n=>-E1/(n*n);
+const lambda=(m,n)=>1e9/(RH*(1/(m*m)-1/(n*n)));   // нм, вакуумда
+const SERIES=['','Лайман (УК)','Бальмер','Пашен (ИҚ)','Брэкет (ИҚ)','Пфунд (ИҚ)'];
+const grating=l=>Math.asin(l*1e-9*600e3)*180/Math.PI;
+function rgb(l){
+  if(l<380)return [150,125,200]; if(l>750)return [150,55,55];
+  let r=0,g=0,b=0;
+  if(l<440){r=(440-l)/60;b=1}else if(l<490){g=(l-440)/50;b=1}else if(l<510){g=1;b=(510-l)/20}
+  else if(l<580){r=(l-510)/70;g=1}else if(l<645){r=1;g=(645-l)/65}else r=1;
+  const k=l<420?.55+.45*(l-380)/40:l>700?.55+.45*(750-l)/50:1;
+  return [r,g,b].map(c=>Math.round(255*Math.pow(c*k,.8)));
+}
+const css=l=>'rgb('+rgb(l).join(',')+')';
+const hex=l=>{const c=rgb(l);return (c[0]<<16)|(c[1]<<8)|c[2];};
+const BALMER=[3,4,5,6].map(n=>({n,l:lambda(2,n)}));
+const seen=new Map(); // "m-n" -> λ
+
+const S={view:'atom',n:3,power:true,auto:false,last:null};
+
+/* ---------- 2D диаграммалар ---------- */
+function ctx(id){
+  const c=$(id),d=Math.min(2,window.devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;
+  c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);g.font='11px "IBM Plex Mono",monospace';g.textBaseline='middle';return [g,w,h];
+}
+function drawLevels(){
+  const [g,w,h]=ctx('lev'), pos=[0,.45,.66,.78,.87,.95];
+  const Y=n=>h-22-pos[n-1]*(h-40), L=38, R=w-70;
+  for(let n=1;n<=6;n++){
+    g.strokeStyle=n===S.n?'#ff6b8f':'#4a4e70';g.lineWidth=n===S.n?2.5:1;g.beginPath();g.moveTo(L,Y(n));g.lineTo(R,Y(n));g.stroke();
+    g.fillStyle=n===S.n?'#ff6b8f':'#9a9bb5';g.textAlign='right';g.fillText('n='+n,L-5,Y(n));
+    g.textAlign='left';g.fillText(fmt(E(n),2)+' эВ',R+6,Y(n));
+  }
+  const t=S.last; if(!t)return;
+  const x=L+(R-L)*.5, y0=Y(t.from), y1=Y(t.to), s=Math.sign(y1-y0);
+  g.strokeStyle=g.fillStyle=css(t.l);g.lineWidth=2.5;g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();
+  g.beginPath();g.moveTo(x,y1);g.lineTo(x-5,y1-8*s);g.lineTo(x+5,y1-8*s);g.fill();
+}
+function drawSpectra(){
+  let [g,w,h]=ctx('vis');
+  const X=l=>8+(l-380)/370*(w-16);
+  g.fillStyle='#000';g.fillRect(8,6,w-16,72);
+  BALMER.forEach((b,i)=>{
+    g.shadowColor=g.fillStyle=css(b.l);g.shadowBlur=8;g.fillRect(X(b.l)-1.5,6,3,72);g.shadowBlur=0;
+    g.textAlign='center';g.fillStyle='#ecebf4';g.fillText('H'+'αβγδ'[i],X(b.l),86);
+  });
+  g.fillStyle='#9a9bb5';g.textAlign='center';[400,500,600,700].forEach(l=>g.fillText(l+' нм',X(l),101));
+  [g,w,h]=ctx('all');
+  const a=Math.log10(80),b=Math.log10(9000), XL=l=>8+(Math.log10(l)-a)/(b-a)*(w-16);
+  g.fillStyle='#000';g.fillRect(8,6,w-16,72);
+  g.fillStyle='rgba(255,255,255,.09)';g.fillRect(XL(380),6,XL(750)-XL(380),72);
+  seen.forEach(l=>{g.fillStyle=css(l);g.fillRect(XL(l)-1,6,2,72);});
+  g.fillStyle='#9a9bb5';g.textAlign='center';[100,300,1000,3000].forEach(l=>g.fillText(l+' нм',XL(l),91));
+  g.fillText('УК',XL(180),18);g.fillText('ИҚ',XL(5000),18);
+  if(!seen.size){g.fillText('Әзірге сызық жоқ',w/2,45);}
+}
+function readouts(){
+  const n=S.n;
+  $('dn').textContent=n; $('dr').textContent=fmt(0.052918*n*n,3)+' нм';
+  $('dv').textContent=fmt(2.1877/n,2)+' ·10⁶ м/с'; $('de').textContent=fmt(E(n),2)+' эВ';
+  const t=S.last;
+  $('tr').textContent=t?t.from+' → '+t.to:'—';
+  $('tk').textContent=t?(t.to<t.from?'сәуле шығару':'жұту'):'—';
+  $('te').textContent=t?fmt(HC/t.l,2)+' эВ':'—';
+  $('tl').textContent=t?fmt(t.l,1)+' нм':'—';
+  $('ts').textContent=t?SERIES[Math.min(t.from,t.to)]:'—';
+  [...$('levels').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n));
+  drawLevels(); drawSpectra();
+}
+BALMER.forEach(b=>$('a'+b.n).textContent=fmt(b.l,1)+' нм · '+fmt(grating(b.l),1)+'°');
+for(let n=1;n<=6;n++){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{setAuto(false);jump(n);};$('levels').appendChild(b);}
+
+let jump=n=>{
+  if(n===S.n)return false;
+  const from=S.n, l=lambda(Math.min(from,n),Math.max(from,n));
+  S.n=n; S.last={from,to:n,l};
+  if(n<from)seen.set(n+'-'+from,l);
+  readouts(); return true;
+};
+function setAuto(v){S.auto=v;$('auto').setAttribute('aria-pressed',v);}
+$('auto').onclick=()=>setAuto(!S.auto);
+$('clear').onclick=()=>{seen.clear();S.last=null;readouts();};
+
+readouts();
+window.__bohr={lambda,E,grating};
+new ResizeObserver(()=>{drawLevels();drawSpectra();}).observe($('lev'));
+
+/* ---------- 3D ---------- */
+const stage=$('stage');
+if(!window.THREE||!THREE.OrbitControls){$('hint').textContent='3D кітапханасы жүктелмеді. Интернетті тексеріп, бетті қайта ашыңыз.';return;}
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){$('hint').textContent='Бұл құрылғыда 3D графика (WebGL) қосылмаған.';return;}
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+
+function makeEnv(){
+  const s=new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(40,24,40),new THREE.MeshBasicMaterial({color:0x1b1d2a,side:THREE.BackSide})));
+  const lamp=(w,h,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m);};
+  lamp(16,5,0,11,0,0xffffff);lamp(4,12,-19,2,4,0xffe0c0);lamp(4,12,19,3,-4,0xbcd0ff);lamp(16,3,0,3,19,0x8a8ca0);
+  return new THREE.PMREMGenerator(renderer).fromScene(s,0.04).texture;
+}
+const env=makeEnv();
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;}
+const glowTex=tex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.3,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);});
+const glow=(color,size,op)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op===undefined?1:op}));s.scale.set(size,size,1);return s;};
+const std=(color,metalness,roughness,extra)=>new THREE.MeshStandardMaterial(Object.assign({color,metalness,roughness,envMap:env},extra||{}));
+function mesh(geo,mat,parent,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+
+/* ===== атом ===== */
+const atom=new THREE.Scene(); atom.background=new THREE.Color(0x07080d);
+const atomCam=new THREE.PerspectiveCamera(40,1,0.1,300);
+atom.add(new THREE.HemisphereLight(0xdfe6ff,0x201018,.7));
+const al=new THREE.DirectionalLight(0xffffff,1); al.position.set(5,10,6); atom.add(al);
+const RAD=n=>.28*n*n;
+mesh(new THREE.SphereGeometry(.13,32,32),std(0xff5a48,.2,.35,{emissive:0x801808}),atom);
+atom.add(glow(0xff6a50,.8,.6));
+const orbits=[];
+for(let n=1;n<=6;n++){
+  const m=new THREE.Mesh(new THREE.TorusGeometry(RAD(n),.018,8,220),new THREE.MeshBasicMaterial({color:0x565b86,transparent:true,opacity:.75}));
+  m.rotation.x=Math.PI/2; atom.add(m); orbits.push(m);
+}
+const electron=mesh(new THREE.SphereGeometry(.1,24,24),std(0x62d6e8,.2,.3,{emissive:0x1a8a9c}),atom);
+electron.add(glow(0x62d6e8,.75));
+const TRAIL=40, trailPos=new Float32Array(TRAIL*3);
+const trailGeo=new THREE.BufferGeometry(); trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));
+const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0x62d6e8,transparent:true,opacity:.55,blending:THREE.AdditiveBlending})); trail.frustumCulled=false; atom.add(trail);
+let ang=0, radius=RAD(S.n), flight=null;
+const photons=[];
+function makePhoton(l,out){
+  const N=120, geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
+  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:hex(l),transparent:true,blending:THREE.AdditiveBlending})); line.frustumCulled=false;
+  const head=glow(hex(l),1.1); atom.add(line,head);
+  // көрнекі толқын қадамы λ-мен бірге өседі (логарифмдік)
+  const wave=.25+.55*Math.log10(l/90);
+  photons.push({line,head,out,t:0,N,wave,origin:new THREE.Vector3(),dir:new THREE.Vector3()});
+  return photons[photons.length-1];
+}
+const baseJump=jump;
+jump=n=>{
+  const from=S.n, r0=radius;
+  if(!baseJump(n))return false;
+  const p=makePhoton(S.last.l,n<from);
+  const here=new THREE.Vector3(Math.cos(ang)*r0,0,Math.sin(ang)*r0);
+  p.origin.copy(here); p.dir.copy(here).normalize();
+  // жұту кезінде фотон алдымен келіп жетеді, содан кейін электрон секіреді
+  flight={r0,r1:RAD(n),t:n<from?0:-0.7};
+  return true;
+};
+function stepAtom(dt){
+  if(flight){flight.t+=dt/0.35;const k=Math.min(1,Math.max(0,flight.t));radius=flight.r0+(flight.r1-flight.r0)*k*k*(3-2*k);if(k>=1)flight=null;}
+  ang+=dt*7/Math.pow(radius/RAD(1),0.75);
+  electron.position.set(Math.cos(ang)*radius,0,Math.sin(ang)*radius);
+  trailPos.copyWithin(3,0,(TRAIL-1)*3); trailPos.set([electron.position.x,0,electron.position.z],0); trailGeo.attributes.position.needsUpdate=true;
+  orbits.forEach((o,i)=>{o.material.color.set(i+1===S.n?0xff6b8f:0x565b86);});
+  for(let i=photons.length-1;i>=0;i--){
+    const p=photons[i]; p.t+=dt;
+    const speed=p.out?7:9, travel=p.out?p.t*speed:Math.max(0,11-p.t*speed*1.8);
+    const side=new THREE.Vector3(-p.dir.z,0,p.dir.x), a=p.line.geometry.attributes.position, len=2.6;
+    for(let j=0;j<p.N;j++){
+      const u=j/(p.N-1), s=travel+(p.out?-u*len:u*len), envl=Math.sin(Math.PI*u);
+      const off=Math.sin(u*len/p.wave*2*Math.PI-p.t*22)*.24*envl;
+      const v=p.origin.clone().addScaledVector(p.dir,Math.max(0,s)).addScaledVector(side,off);
+      a.setXYZ(j,v.x,off*.6,v.z);
+    }
+    a.needsUpdate=true;
+    p.head.position.copy(p.origin).addScaledVector(p.dir,travel);
+    if(p.t>(p.out?2.6:.75)){atom.remove(p.line,p.head);p.line.geometry.dispose();p.line.material.dispose();p.head.material.dispose();photons.splice(i,1);}
+  }
+}
+for(let i=0;i<TRAIL;i++){ang+=.035;trailPos.set([Math.cos(ang)*radius,0,Math.sin(ang)*radius],(TRAIL-1-i)*3);}
+let autoT=0;
+function stepAuto(dt){
+  if(!S.auto)return; autoT+=dt; if(autoT<1.7)return; autoT=0;
+  if(S.n===1) jump(2+Math.floor(Math.random()*5));
+  else jump(1+Math.floor(Math.random()*(S.n-1)));
+}
+
+/* ===== спектр қондырғысы ===== */
+const lab=new THREE.Scene(); lab.background=new THREE.Color(0x07080d);
+const labCam=new THREE.PerspectiveCamera(40,1,0.1,200);
+lab.add(new THREE.HemisphereLight(0xc8d4ff,0x1a1008,.3));
+const key=new THREE.DirectionalLight(0xfff0dc,.9); key.position.set(-5,10,7); key.castShadow=true; key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-10,right:10,top:10,bottom:-10}); key.shadow.bias=-.0004; lab.add(key);
+const wood=tex(1024,1024,(g,w,h)=>{g.fillStyle='#2e211a';g.fillRect(0,0,w,h);for(let i=0;i<800;i++){g.strokeStyle=`rgba(${Math.random()<.5?'10,6,4':'104,72,46'},${Math.random()*.22})`;g.lineWidth=Math.random()*3+.5;const y=Math.random()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+Math.random()*14-7,w*.7,y+Math.random()*14-7,w,y);g.stroke();}});
+mesh(new THREE.BoxGeometry(17,.5,15),std(0xffffff,.05,.55,{map:wood}),lab,0,-1.75,0);
+const black=std(0x16171c,.5,.45), steel=std(0x9aa0aa,1,.28), brass=std(0xb8893b,1,.3);
+const TZ=5, GZ=2, SZ=-4;   // түтік, тор, экран
+// қуат көзі мен түтік ұстағышы
+mesh(new THREE.BoxGeometry(2.4,.9,1.4),std(0x2c3550,.4,.45),lab,0,-1.05,TZ);
+[-.6,.6].forEach(x=>mesh(new THREE.CylinderGeometry(.13,.13,.14,24),brass,lab,x,-1.0,TZ+.74).rotation.x=Math.PI/2);
+const led=new THREE.Mesh(new THREE.SphereGeometry(.07,12,12),new THREE.MeshBasicMaterial({color:0x66ff88})); led.position.set(0,-.82,TZ+.72); lab.add(led);
+mesh(new THREE.CylinderGeometry(.07,.07,2.5,16),steel,lab,-.75,.35,TZ);
+[-.85,1.35].forEach(y=>mesh(new THREE.BoxGeometry(.85,.09,.14),steel,lab,-.38,y,TZ));
+// сутегі разрядтық түтігі
+const profile=[[.001,-.85],[.2,-.82],[.22,-.55],[.065,-.4],[.065,.9],[.22,1.05],[.2,1.32],[.001,1.35]].map(p=>new THREE.Vector2(p[0],p[1]));
+const glassMat=new THREE.MeshPhysicalMaterial({color:0xdfeaff,roughness:.04,metalness:0,transparent:true,opacity:.22,envMap:env,envMapIntensity:2.4,side:THREE.DoubleSide,depthWrite:false});
+const gt=new THREE.Mesh(new THREE.LatheGeometry(profile,48),glassMat); gt.position.z=TZ; lab.add(gt);
+[-.78,1.28].forEach(y=>mesh(new THREE.CylinderGeometry(.09,.09,.18,20),steel,lab,0,y,TZ));
+const plasmaMat=new THREE.MeshBasicMaterial({color:0xffb0d0});
+const plasma=new THREE.Mesh(new THREE.CylinderGeometry(.042,.042,1.4,16),plasmaMat); plasma.position.set(0,.25,TZ); lab.add(plasma);
+const halos=[]; for(let i=0;i<9;i++){const g=glow(0xff4f9a,.75,.35);g.position.set(0,-.35+i*.15,TZ);lab.add(g);halos.push(g);}
+const tubeLight=new THREE.PointLight(0xff5fa0,1.6,7,2); tubeLight.position.set(0,.3,TZ); lab.add(tubeLight);
+// саңылау
+[-.34,.34].forEach(x=>mesh(new THREE.BoxGeometry(.62,1.7,.07),black,lab,x,.2,3.7));
+mesh(new THREE.BoxGeometry(.2,.9,.14),black,lab,0,-1.05,3.7);
+// дифракциялық тор
+const gratTex=tex(256,256,g=>{g.clearRect(0,0,256,256);g.fillStyle='rgba(190,220,255,.35)';for(let x=0;x<256;x+=6)g.fillRect(x,0,2,256);});
+const gp=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.4),new THREE.MeshBasicMaterial({map:gratTex,transparent:true,side:THREE.DoubleSide,depthWrite:false})); gp.position.set(0,.25,GZ); lab.add(gp);
+[[0,.99,1.28,.09],[0,-.49,1.28,.09],[-.6,.25,.09,1.55],[.6,.25,.09,1.55]].forEach(a=>mesh(new THREE.BoxGeometry(a[2],a[3],.1),brass,lab,a[0],a[1],GZ));
+mesh(new THREE.CylinderGeometry(.07,.07,1,16),steel,lab,0,-1,GZ);
+// экран: бұрыштар тор теңдеуі бойынша
+const D=GZ-SZ, SW=8.4;
+const screenX=l=>D*Math.tan(grating(l)*Math.PI/180);
+const screenTex=tex(2048,512,(g,w,h)=>{
+  g.fillStyle='#15161d';g.fillRect(0,0,w,h);
+  const X=x=>(x/SW+.5)*w;
+  const line=(x,c,wd)=>{g.shadowColor=c;g.shadowBlur=26;g.fillStyle=c;for(let k=0;k<2;k++)g.fillRect(X(x)-wd/2,90,wd,300);g.shadowBlur=0;};
+  line(0,'#ffb0d0',16);
+  g.font='600 40px monospace';g.textAlign='center';
+  BALMER.forEach((b,i)=>[-1,1].forEach(s=>{line(s*screenX(b.l),css(b.l),10);g.fillStyle='#ecebf4';g.fillText('H'+'αβγδ'[i],X(s*screenX(b.l)),i%2?445:60);}));
+  g.fillStyle='#9a9bb5';g.fillText('k = 0',X(0),450);
+});
+const screenOff=tex(8,8,g=>{g.fillStyle='#15161d';g.fillRect(0,0,8,8);});
+const screenMat=new THREE.MeshBasicMaterial({map:screenTex,toneMapped:false});
+const sm=new THREE.Mesh(new THREE.PlaneGeometry(SW,2.1),screenMat); sm.position.set(0,.35,SZ); lab.add(sm);
+mesh(new THREE.BoxGeometry(SW+.2,2.3,.1),black,lab,0,.35,SZ-.07);
+[-3,3].forEach(x=>mesh(new THREE.BoxGeometry(.2,.9,.4),black,lab,x,-1.1,SZ-.1));
+// сәулелер
+const rays=new THREE.Group(); lab.add(rays);
+function ray(a,b,color,op,rad){
+  const d=b.clone().sub(a), m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,d.length(),8,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));
+  m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()); rays.add(m);
+}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ray(V(0,.25,TZ),V(0,.25,GZ),0xff90c0,.5,.035);
+ray(V(0,.25,GZ),V(0,.25,SZ),0xff90c0,.4,.028);
+BALMER.forEach(b=>[-1,1].forEach(s=>ray(V(0,.25,GZ),V(s*screenX(b.l),.25,SZ),hex(b.l),.7,.017)));
+function setPower(v){
+  S.power=v; $('power').setAttribute('aria-pressed',v); $('power').textContent=v?'Кернеу қосулы':'Кернеу өшірулі';
+  rays.visible=plasma.visible=v; halos.forEach(h=>h.visible=v); tubeLight.intensity=v?1.6:0;
+  screenMat.map=v?screenTex:screenOff; led.material.color.set(v?0x66ff88:0x44222a);
+}
+$('power').onclick=()=>setPower(!S.power);
+
+/* ---------- камера, белгілер ---------- */
+const o1=new THREE.OrbitControls(atomCam,renderer.domElement), o2=new THREE.OrbitControls(labCam,renderer.domElement);
+[o1,o2].forEach(o=>{o.enableDamping=true;o.enablePan=false;});
+o1.minDistance=5;o1.maxDistance=70;o2.minDistance=6;o2.maxDistance=45;o2.maxPolarAngle=1.5;o2.target.set(0,-.3,.3);
+function frame(){
+  const w=stage.clientWidth,h=stage.clientHeight,a=w/h;
+  renderer.setSize(w,h); [atomCam,labCam].forEach(c=>{c.aspect=a;c.updateProjectionMatrix();});
+  atomCam.position.set(0,25,20).multiplyScalar(Math.min(2.1,Math.max(1,1.35/a))); o1.target.set(0,0,1.3);
+  labCam.position.set(7.5,7,13).multiplyScalar(Math.min(2,Math.max(1,1.4/a)));
+  o1.update();o2.update();
+}
+const TAGS={
+  atom:[['Ядро (протон)',0,-1.7,0],['n = 3',0,0,-RAD(3)],['n = 4',0,0,-RAD(4)],['n = 5',0,0,-RAD(5)],['n = 6',0,0,-RAD(6)]],
+  lab:[['H₂ разрядтық түтігі',0,2.1,TZ],['Саңылау',0,-.85,3.7],['Дифракциялық тор',0,1.35,GZ],['Экран',0,1.8,SZ]]
+};
+let tagEls=[];
+function setView(v){
+  S.view=v; $('vAtom').setAttribute('aria-pressed',v==='atom'); $('vLab').setAttribute('aria-pressed',v==='lab');
+  $('atomCtl').hidden=v!=='atom'; $('labCtl').hidden=v!=='lab'; o1.enabled=v==='atom'; o2.enabled=v==='lab';
+  tagEls.forEach(t=>t.el.remove());
+  tagEls=TAGS[v].map(d=>{const el=document.createElement('div');el.className='tag';el.textContent=d[0];stage.appendChild(el);return {el,d};});
+  $('hint').textContent=v==='atom'?'Деңгей нөмірін басыңыз. Айналдыруға және жақындатуға болады.':'Сызықтардың орны тор теңдеуі бойынша есептелген. Қондырғыны айналдырып қараңыз.';
+}
+$('vAtom').onclick=()=>setView('atom'); $('vLab').onclick=()=>setView('lab');
+const v3=new THREE.Vector3();
+function placeTags(cam){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  for(const {el,d} of tagEls){
+    v3.set(d[1],d[2],d[3]).project(cam);
+    el.hidden=v3.z>1||Math.abs(v3.x)>.98||Math.abs(v3.y)>.96;
+    el.style.left=(v3.x+1)/2*w+'px'; el.style.top=(1-v3.y)/2*h+'px';
+  }
+}
+setView('atom'); frame(); new ResizeObserver(frame).observe(stage);
+let last=performance.now(), T=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(now-last)/1000); last=now; T+=dt;
+  const isA=S.view==='atom';
+  stepAtom(dt); if(isA)stepAuto(dt);
+  if(!isA&&S.power){const f=.92+.08*Math.sin(T*37)*Math.sin(T*13);halos.forEach(h=>h.material.opacity=.35*f);tubeLight.intensity=1.6*f;}
+  (isA?o1:o2).update();
+  renderer.render(isA?atom:lab,isA?atomCam:labCam);
+  placeTags(isA?atomCam:labCam);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
