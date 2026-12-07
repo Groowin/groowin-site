@@ -1,0 +1,504 @@
+<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Санақ жүйесі және Галилей принципі</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: a 16:9 experiment stage is the focus. Controls and readings sit in a column on its right, the graph under it. On phones everything stacks. Dark lab look. */
+:root{color-scheme:dark;--bg:#0a0d14;--panel:#121722;--line:#27304a;--fg:#e9edf6;--mute:#93a0b8;--acc:#6ea8ff;--hot:#ffb454;--ok:#7be0a0;--rx:#ff7a6b;--ry:#62b4ff;
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);padding-block:10px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1680px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:clamp(20px,2.6vw,26px);margin:0;line-height:1.2}
+h2{font-size:16px;margin:0 0 8px}
+h3{font:500 13px var(--sans);color:var(--mute);margin:0}
+p{margin:0}
+.sub{color:var(--mute);font-size:13px}
+button{font:500 13px var(--sans);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#06101f}
+button.go{background:var(--hot);border-color:var(--hot);color:#1a1004;font-weight:700}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 304px;grid-template-areas:"head head" "stage side" "graph side";gap:10px;background:var(--bg)}
+#app:fullscreen{padding:10px;overflow:auto}
+header{position:relative}.by{position:absolute;right:0;top:-12px;font:500 11px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;opacity:.38;pointer-events:none;user-select:none}
+header{grid-area:head;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.stage{grid-area:stage;position:relative;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#9ec2e4;min-width:0}
+.stage canvas{display:block;position:absolute;inset:0;touch-action:none}
+.hud{position:absolute;left:10px;top:10px;font:12px/1.5 var(--mono);background:rgba(6,9,16,.78);border:1px solid var(--line);border-radius:6px;padding:5px 9px;pointer-events:none;white-space:pre}
+.key{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:2px;font:11px/1.35 var(--mono);background:rgba(6,9,16,.78);border:1px solid var(--line);border-radius:6px;padding:5px 9px;pointer-events:none}
+.key i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.hint{position:absolute;left:12px;bottom:8px;right:12px;font-size:12px;color:#0b2038;pointer-events:none;text-shadow:0 0 4px rgba(255,255,255,.6)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.side{grid-area:side;display:flex;flex-direction:column;gap:11px;align-self:stretch}
+.side .row{display:flex;flex-direction:column;gap:3px}
+.row label{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.row label b{font:600 13px var(--mono);color:var(--fg)}
+.row input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+.u{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;gap:8px;align-items:center}
+.u button{padding:2px 0}
+.status{font:600 14px var(--sans);padding:7px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg)}
+.status.yes{color:var(--ok);border-color:#2c5a43}
+.status.no{color:var(--hot);border-color:#6a4a22}
+dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0}
+dt{color:var(--mute);font-size:13px}dd{margin:0;font:600 13px var(--mono);text-align:right}
+.graph{grid-area:graph;position:relative;height:230px}
+.graph .gh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.graph canvas{position:absolute;left:14px;top:42px;width:calc(100% - 28px);height:calc(100% - 52px);display:block}
+@media (max-width:900px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "stage" "side" "graph"}
+ .graph{height:290px}
+}
+@media (max-width:560px){.hint{display:none}.hud{font-size:10px;padding:3px 6px}.key{display:none}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.eq{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:16px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0}
+.eq sub{font-size:.7em;line-height:0}.eq small{margin-left:auto;font:12px var(--sans);color:var(--mute)}
+.f{display:inline-flex;flex-direction:column;align-items:center;line-height:1.3}
+.f>span:first-child{border-bottom:1.5px solid currentColor;padding:0 6px 2px}
+.f>span:last-child{padding:2px 6px 0}
+summary{cursor:pointer;padding:6px 0}
+details p{color:var(--mute);padding-bottom:8px}
+select{font:500 13px var(--sans);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 6px;width:100%;min-width:0}
+.g3{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 8px;font-size:13px}
+.g3>span{color:var(--mute)}.g3 i{font:600 13px var(--mono);text-align:right;font-style:normal}
+.g3 b{font:700 13px var(--mono);text-align:right}.ca{color:#ffb454}.cb{color:#62d6e8}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+select:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.sqrt{display:inline-flex;align-items:center}
+.sqrt>.rad{font-size:1.5em;line-height:1;margin-right:1px}
+.sqrt>.in{border-top:1.5px solid currentColor;padding:0 4px;margin-top:2px}
+@media (max-width:560px){.graph{height:330px}.graph canvas{top:86px;height:calc(100% - 96px)}}
+
+</style>
+
+<main>
+<div id="app">
+  <header>
+<span class="by">Askerov Almas</span>
+    <div><h1>Санақ жүйесі және Галилей принципі</h1><p class="sub">Кинематика · 1.4 · қозғалыстың салыстырмалылығы, жылдамдықтарды қосу</p></div>
+    <button id="full">Толық экран</button>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="hud" id="hud"></div>
+    <div class="key" id="key"></div>
+    <div class="hint" id="hint">Алаңды тышқанмен немесе саусақпен айналдырыңыз, дөңгелекпен жақындатыңыз.</div>
+  </div>
+
+  <section class="card graph" aria-label="Графиктер">
+    <div class="gh">
+      <h3 id="gt">Доптың траекториясы y(x)</h3>
+      <div class="seg"><button id="tYX" aria-pressed="true">y(x)</button><button id="tVX" aria-pressed="false">vₓ(t) Жерде</button><button id="tYT" aria-pressed="false">y(t)</button></div>
+    </div>
+    <canvas id="plot"></canvas>
+  </section>
+
+  <aside class="card side" aria-label="Параметрлер">
+    <div class="row"><h3>Санақ жүйесі</h3><div class="seg"><button id="fE" aria-pressed="true">Жер</button><button id="fT" aria-pressed="false">Вагон</button></div></div>
+    <div class="row">
+      <label for="V">Вагон жылдамдығы V <b id="VV"></b></label>
+      <div class="u"><button id="Vm" aria-label="Азайту">−</button><input type="range" id="V" min="0" max="40" step="1" value="10"><button id="Vp" aria-label="Арттыру">+</button></div>
+    </div>
+    <div class="row">
+      <label for="w">Допты лақтыру жылдамдығы w (тік) <b id="wV"></b></label>
+      <div class="u"><button id="wm" aria-label="Азайту">−</button><input type="range" id="w" min="2" max="12" step="0.5" value="6"><button id="wp" aria-label="Арттыру">+</button></div>
+    </div>
+    <div class="row">
+      <label for="a">Вагон үдеуі a <b id="aV"></b></label>
+      <div class="u"><button id="am" aria-label="Азайту">−</button><input type="range" id="a" min="0" max="4" step="0.1" value="0"><button id="ap" aria-label="Арттыру">+</button></div>
+    </div>
+    <div class="seg"><button id="vec" aria-pressed="true">Векторлар</button></div>
+    <div class="seg"><button id="go" class="go">Бастау</button><button id="pause">Кідірту</button></div>
+    <div class="row"><label for="ts">Уақыт t <b id="tV2"></b></label><input type="range" id="ts" min="0" max="1000" step="1" value="0"></div>
+    <div class="row"><h3>Жылдамдық</h3><div class="seg" id="speeds"></div></div>
+    <div class="status" id="status"></div>
+    <dl>
+      <dt id="rfrt">Вагонның жылдамдығы</dt><dd id="rfr"></dd>
+      <dt>Доп: x</dt><dd id="rbx"></dd>
+      <dt>Доп: y</dt><dd id="rby"></dd>
+      <dt>Доп: vₓ</dt><dd id="rbvx"></dd>
+      <dt>Доп: v_y</dt><dd id="rbvy"></dd>
+    </dl>
+    <dl>
+      <dt>Ұшу уақыты</dt><dd id="rtf"></dd>
+      <dt>Ең үлкен биіктік</dt><dd id="rH"></dd>
+      <dt>Жерде жүрген қашықтық</dt><dd id="rL"></dd>
+      <dt>Вагонда артта қалу</dt><dd id="rdx"></dd>
+    </dl>
+  </aside>
+</div>
+
+<div class="two">
+  <section class="card">
+    <h2>Не болып жатыр</h2>
+    <p>Платформадағы вагон тұрақты V жылдамдықпен жүріп барады, вагондағы құрылғы допты тік жоғары лақтырады. Вагондағы бақылаушы допты тік көтеріліп, сол орынға қайта түсіп жатқанын көреді. Жерде тұрған бақылаушы допты парабола бойымен ұшып жатқанын көреді: допқа лақтыру сәтінде вагонның көлденең жылдамдығы берілген, ал ол ұшу кезінде өзгермейді. Екі суреттің де фактілері бірдей: доп қолға түседі. «Жер» және «Вагон» түймелерімен санақ жүйесін ауыстырып, әртүрлі траекторияларды салыстырыңыз. Бұл Галилей принципі: бірқалыпты және түзу қозғалатын жүйелерде механикалық тәжірибелердің нәтижесі бірдей. Вагонның үдеуін a ≠ 0 етсеңіз, жүйе инерциялық болудан қалады: доп вагонның артында түседі, вагондағы бақылаушы оны «бір күш тартып тұрғандай» көреді.</p>
+  </section>
+  <section class="card">
+    <h2>Формулалар</h2>
+    <div class="eq"><span>x′ = x − V t,   v′ = v − V</span><small>Галилей түрлендіруі</small></div>
+    <div class="eq"><span>v = v′ + V</span><small>жылдамдықтарды қосу</small></div>
+    <div class="eq"><span>t<sub>ұшу</sub> =</span><span class="f"><span>2w</span><span>g</span></span><span>,  H =</span><span class="f"><span>w²</span><span>2g</span></span><small>тік қозғалыс (екі жүйеде бірдей)</small></div>
+    <div class="eq"><span>Жерде: y =</span><span class="f"><span>w</span><span>V</span></span><span>x −</span><span class="f"><span>g</span><span>2V²</span></span><span>x²</span><small>траектория</small></div>
+    <div class="eq"><span>v =</span><span class="sqrt"><span class="rad">√</span><span class="in">V² + w²</span></span><small>лақтыру сәтіндегі жылдамдық (Жерде)</small></div>
+    <div class="eq"><span>a ≠ 0:  Δx =</span><span class="f"><span>a t²</span><span>2</span></span><span>=</span><span class="f"><span>2 a w²</span><span>g²</span></span><small>вагондағы допты ұстау қателігі</small></div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Бақылау сұрақтары</h2>
+  <details><summary>Неге вагонда доп тік қозғалады, ал Жерде парабола бойымен?</summary><p>Доптың көлденең жылдамдығы вагонның жылдамдығына тең және ұшу кезінде өзгермейді (көлденең бағытта күш жоқ). Вагонмен бірге қозғалатын бақылаушы үшін көлденең орын ауыстыру нөлге тең: доп тік жүреді. Жердегі бақылаушы көлденең V·t және тік w t − g t²/2 қозғалыстарын қосып, параболаны көреді.</p></details>
+  <details><summary>Вагонның ішінде тәжірибе жасап, вагон тұр ма, әлде бірқалыпты жүріп барады ма, анықтауға бола ма?</summary><p>Жоқ. Галилей принципі бойынша барлық инерциялық санақ жүйелерінде механика заңдары бірдей, сондықтан вагон ішіндегі механикалық тәжірибе мұны ажырата алмайды. Вагон үдей бастағанда (a ≠ 0) тәжірибе нәтижесі өзгереді: үдеуді сезінуге болады.</p></details>
+  <details><summary>a = 1 м/с², w = 6 м/с болса, доп вагонның артында қанша қашықтыққа түседі?</summary><p>Ұшу уақыты t = 2w/g = 12/9,81 ≈ 1,22 с. Вагон допқа қарағанда Δx = a t²/2 ≈ 0,75 м артқа түседі, яғни доп вагонға қатысты 0,75 м артқа ығысады. Модельде осы мәндерді қойып, «Вагонда артта қалу» көрсеткішін тексеріңіз.</p></details>
+  <details><summary>V = 15 м/с, w = 6 м/с болса, Жердегі бақылаушы доптың лақтыру сәтіндегі жылдамдығын қандай деп өлшейді?</summary><p>Жылдамдықтар векторлық қосылады: v = √(V² + w²) = √(225 + 36) ≈ 16,2 м/с, көкжиекпен бұрышы arctg(6/15) ≈ 22°. Вагонның ішінде бақылаушы 6 м/с көреді.</p></details>
+</section>
+
+<p class="sub">Модель туралы: ауа кедергісі жоқ, вагон бірқалыпты немесе тұрақты a үдеумен жүреді, доп вагонның ортасынан лақтырылады. Үдемелі вагонда доп вагонның артқы шетінен асса, жерге түседі. Дене мен құралдардың өлшемі көрнекілік үшін таңдалған.</p>
+</main>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=(v,n)=>{let s=v.toFixed(n);if(/^-0([.]0*)?$/.test(s))s=s.slice(1);return s.replace('.',',');};
+const D2R=Math.PI/180;
+const niceStep=(x,n)=>{const raw=Math.max(x,1e-6)/n,e=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/e;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*e;};
+const tickFmt=v=>Math.abs(v)<1e-9?'0':(Math.abs(v)>=10||Number.isInteger(v)?String(Math.round(v*10)/10):String(Math.round(v*100)/100)).replace('.',',');
+/* −/+ батырмалы жүгірткі */
+function bindR(id,S,key,step,lo,hi,cb){
+  const r=Math.round,q=v=>r(v*100)/100;
+  $(id).oninput=e=>{S[key]=+e.target.value;cb();};
+  $(id+'m').onclick=()=>{S[key]=Math.max(lo,q(S[key]-step));cb();};
+  $(id+'p').onclick=()=>{S[key]=Math.min(hi,q(S[key]+step));cb();};
+}
+function bindFull(){
+  if(!$('app').requestFullscreen)$('full').hidden=true;
+  $('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen();if(p)p.catch(()=>{$('full').textContent='Қолжетімсіз';});};
+}
+/* график: cfg={x0,x1,y0,y1,series:[{pts,col,w,dash}],legend:[[col,text]],xl,yl,over:(ctx,px,py)=>{}} */
+function drawGraph(c,cfg){
+  const d=Math.min(2,window.devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+  c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);x.font='11px "IBM Plex Mono",monospace';x.textBaseline='middle';
+  const L=42,Rm=12,Tm=20,Bm=28,pw=w-L-Rm,ph=h-Tm-Bm;
+  let {x0,x1,y0,y1}=cfg;
+  if(y1-y0<1e-9){y1=y0+1;}
+  const px=v=>L+(v-x0)/(x1-x0||1)*pw,py=v=>Tm+ph-(v-y0)/(y1-y0||1)*ph;
+  const sx=niceStep(x1-x0,6),sy=niceStep(y1-y0,4);
+  x.strokeStyle='#27304a';x.fillStyle='#93a0b8';x.lineWidth=1;
+  x.textAlign='center';for(let v=Math.ceil(x0/sx-1e-9)*sx;v<=x1+1e-9;v+=sx){x.beginPath();x.moveTo(px(v),Tm);x.lineTo(px(v),Tm+ph);x.stroke();x.fillText(tickFmt(v),px(v),Tm+ph+10);}
+  x.textAlign='right';for(let v=Math.ceil(y0/sy-1e-9)*sy;v<=y1+1e-9;v+=sy){x.beginPath();x.moveTo(L,py(v));x.lineTo(w-Rm,py(v));x.stroke();x.fillText(tickFmt(v),L-5,py(v));}
+  if(y0<0&&y1>0){x.strokeStyle='#4b5578';x.beginPath();x.moveTo(L,py(0));x.lineTo(w-Rm,py(0));x.stroke();}
+  x.textAlign='center';x.fillText(cfg.xl||'',L+pw/2,h-5);
+  x.textAlign='left';x.fillText(cfg.yl||'',2,7);
+  let lx=L+pw-4;x.textAlign='right';const lg=cfg.legend||[];
+  for(let i=lg.length-1;i>=0;i--){const tw=x.measureText(lg[i][1]).width;x.fillStyle='#93a0b8';x.fillText(lg[i][1],lx,8);x.fillStyle=lg[i][0];x.fillRect(lx-tw-16,6,11,3);lx-=tw+26;}
+  x.save();x.beginPath();x.rect(L,Tm,pw,ph);x.clip();
+  cfg.series.forEach(s=>{x.strokeStyle=s.col;x.lineWidth=s.w||2;x.setLineDash(s.dash||[]);x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(px(p[0]),py(p[1])):x.moveTo(px(p[0]),py(p[1])));x.stroke();});
+  x.setLineDash([]);
+  if(cfg.over)cfg.over(x,px,py,{L,Tm,pw,ph});
+  x.restore();
+}
+
+function initScene(stage){
+let renderer=null;if(window.THREE&&THREE.OrbitControls){try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){}}
+if(!renderer)return null;
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const HAZE=0xbcd5ea;
+scene.background=new THREE.Color(HAZE);scene.fog=new THREE.Fog(HAZE,60,300);
+const cam=new THREE.PerspectiveCamera(34,16/9,.1,3000);
+function tex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');if(draw)draw(g,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}return t;}
+function makeEnv(){
+  const s=new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(60,40,60),new THREE.MeshBasicMaterial({color:0x8fb4d8,side:THREE.BackSide})));
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshBasicMaterial({color:0x4a6a35}));fl.rotation.x=-Math.PI/2;fl.position.y=-12;s.add(fl);
+  const sun=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.MeshBasicMaterial({color:0xfff3d8,side:THREE.DoubleSide}));sun.position.set(-14,24,10);sun.lookAt(0,0,0);s.add(sun);
+  return new THREE.PMREMGenerator(renderer).fromScene(s,.04).texture;
+}
+const env=makeEnv();
+const std=(color,metalness,roughness,extra)=>new THREE.MeshStandardMaterial(Object.assign({color,metalness,roughness,envMap:env,envMapIntensity:.5},extra||{}));
+// аспан
+const skyTex=tex(8,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2d63ad');gr.addColorStop(.28,'#5f97d2');gr.addColorStop(.46,'#a9cbe8');gr.addColorStop(.5,'#c9def0');gr.addColorStop(1,'#c9def0');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(1800,32,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));sky.renderOrder=-10;scene.add(sky);
+const glowTex=tex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,246,220,.7)');r.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=r;g.fillRect(0,0,64,64);});
+const sunS=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));sunS.scale.set(420,420,1);sunS.position.set(-900,700,-1100);scene.add(sunS);
+const mtn=tex(2048,160,(g,w,h)=>{
+  const ridge=(base,amp,col,seed)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,h);for(let i=0;i<=w;i+=8){const t=i/w*Math.PI*2;const y=base-amp*(.5+.5*Math.sin(t*3+seed))*(.6+.4*Math.sin(t*11+seed*2))-amp*.35*Math.abs(Math.sin(t*23+seed*3));g.lineTo(i,y);}g.lineTo(w,h);g.closePath();g.fill();};
+  ridge(h*.98,h*.78,'rgba(118,146,178,.9)',1.3);ridge(h*1.0,h*.45,'rgba(138,164,190,.95)',4.1);
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(.55,'rgba(201,222,240,0)');gr.addColorStop(1,'rgba(201,222,240,.95)');g.globalCompositeOperation='source-atop';g.fillStyle=gr;g.fillRect(0,0,w,h);
+});
+const mt=new THREE.Mesh(new THREE.CylinderGeometry(1750,1750,300,96,1,true),new THREE.MeshBasicMaterial({map:mtn,side:THREE.BackSide,transparent:true,fog:false,depthWrite:false,toneMapped:false}));mt.position.y=120;mt.renderOrder=-9;scene.add(mt);
+const cloudTex=tex(256,128,g=>{for(let i=0;i<26;i++){const x=40+Math.random()*176,y=48+Math.random()*34,r=18+Math.random()*26,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}});
+for(let i=0;i<9;i++){const c=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,fog:false,opacity:.85,toneMapped:false}));const an=(-.9+i*.23)*1.0;c.position.set(Math.sin(an)*1500+(Math.random()-.5)*200,230+Math.random()*220,-Math.cos(an)*1500);c.scale.set(520+Math.random()*260,200+Math.random()*80,1);c.renderOrder=-8;scene.add(c);}
+// жер
+const grass=tex(512,512,(g,w,h)=>{
+  g.fillStyle='#4a6d33';g.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){g.fillStyle=`rgba(${60+Math.random()*30|0},${95+Math.random()*30|0},${40+Math.random()*20|0},.25)`;g.beginPath();g.arc(Math.random()*w,Math.random()*h,10+Math.random()*30,0,7);g.fill();}
+  for(let i=0;i<14000;i++){const l=Math.random();g.fillStyle=`rgba(${(l<.5?40:110)+Math.random()*40|0},${(l<.5?80:150)+Math.random()*40|0},${30+Math.random()*25|0},${.25+Math.random()*.4})`;g.fillRect(Math.random()*w,Math.random()*h,1.5,2+Math.random()*4);}
+},true);
+grass.repeat.set(550,550);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(4400,4400),new THREE.MeshStandardMaterial({map:grass,roughness:1,metalness:0,envMap:env,envMapIntensity:.25}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+scene.add(new THREE.HemisphereLight(0xbcd8ff,0x4a5a30,.5));
+const sun=new THREE.DirectionalLight(0xfff0d8,1.15);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;scene.add(sun);scene.add(sun.target);
+const fill=new THREE.DirectionalLight(0xa8c8ff,.22);fill.position.set(10,6,20);scene.add(fill);
+
+const dyn=new THREE.Group();scene.add(dyn);
+function clearDyn(){
+  const mats=new Set(),geos=new Set();
+  dyn.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m));});
+  geos.forEach(g=>g.dispose());mats.forEach(m=>{if(m.map&&m.map!==glowTex)m.map.dispose();m.dispose();});
+  while(dyn.children.length)dyn.remove(dyn.children[0]);
+}
+function lbl(text,color,hh){
+  const c=document.createElement('canvas'),g=c.getContext('2d'),F=56;g.font='700 '+F+'px "IBM Plex Mono",monospace';
+  const tw=Math.ceil(g.measureText(text).width)+28;c.width=tw;c.height=F+24;
+  g.font='700 '+F+'px "IBM Plex Mono",monospace';g.textBaseline='middle';g.textAlign='center';
+  g.fillStyle='rgba(8,12,22,.72)';const r=18;g.beginPath();g.moveTo(r,2);g.arcTo(tw-2,2,tw-2,c.height-2,r);g.arcTo(tw-2,c.height-2,2,c.height-2,r);g.arcTo(2,c.height-2,2,2,r);g.arcTo(2,2,tw-2,2,r);g.fill();
+  g.fillStyle=color||'#fff';g.fillText(text,tw/2,c.height/2+2);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,fog:false}));
+  s.scale.set(c.width/c.height*hh,hh,1);s.renderOrder=20;return s;
+}
+function arrow(color){
+  const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color,toneMapped:false});
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10),m),head=new THREE.Mesh(new THREE.ConeGeometry(1,1,16),m);
+  g.add(shaft,head);g.userData={shaft,head};return g;
+}
+function setArrow(a,px,py,vx,vy,k,u){
+  const len=Math.hypot(vx,vy)*k;if(len<.12*u){a.visible=false;return;}
+  a.visible=true;a.position.set(px,py,0);a.rotation.z=Math.atan2(vy,vx)-Math.PI/2;
+  const hl=Math.min(len*.5,.55*u),sr=.075*u,hr=.2*u;
+  a.userData.shaft.scale.set(sr,len-hl,sr);a.userData.shaft.position.y=(len-hl)/2;
+  a.userData.head.scale.set(hr,hl,hr);a.userData.head.position.y=len-hl/2;
+}
+function dashLine(color,op){
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+  const l=new THREE.Line(g,new THREE.LineDashedMaterial({color,dashSize:1,gapSize:1,transparent:true,opacity:op,fog:false}));l.frustumCulled=false;return l;
+}
+function setLine(l,a,b,u){
+  const p=l.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;
+  l.material.dashSize=.35*u;l.material.gapSize=.3*u;l.computeLineDistances();
+}
+const orbit=new THREE.OrbitControls(cam,renderer.domElement);
+orbit.enableDamping=true;orbit.enablePan=false;orbit.maxPolarAngle=1.5;
+return {renderer,scene,cam,orbit,env,std,tex,sun,dyn,clearDyn,lbl,arrow,setArrow,dashLine,setLine,HAZE};
+}
+
+const g=9.81,T0=.5;
+const S={V:10,w:6,a:0,frame:'E',vec:true,speed:1,t:0,playing:false,tab:'yx'};
+const XT=t=>S.V*t+S.a*t*t/2, VT=t=>S.V+S.a*t;
+const tf=()=>2*S.w/g, H=()=>S.w*S.w/(2*g), Te=()=>T0+tf()+.8;
+/* доптың күйі: x (жерде), y (деканың үстінде), vx, vy, күй */
+function ball(t,Lc){
+  const T=tf(),tau=t-T0;
+  if(tau<=0)return{x:XT(t),y:0,vx:VT(t),vy:0,st:0};
+  const xl=XT(T0),vl=VT(T0);
+  if(tau<T)return{x:xl+vl*tau,y:S.w*tau-g*tau*tau/2,vx:vl,vy:S.w-g*tau,st:1};
+  const rel=-S.a*T*T/2;
+  if(Math.abs(rel)<=Lc/2-.01)return{x:XT(t)+rel,y:0,vx:VT(t),vy:0,st:2,rel};
+  return{x:xl+vl*tau,y:0,vx:vl,vy:0,st:3,rel};
+}
+const bx0=(t,Lc)=>{const b=ball(t,Lc);return S.frame==='T'?b.x-XT(t):b.x;};
+
+/* ---------- басқару ---------- */
+[[.25,'0,25×'],[.5,'0,5×'],[1,'1×'],[2,'2×']].forEach(p=>{const b=document.createElement('button');b.id='s'+p[0];b.textContent=p[1];b.onclick=()=>{S.speed=p[0];ui();};$('speeds').appendChild(b);});
+bindR('V',S,'V',1,0,40,()=>changed());bindR('w',S,'w',.5,2,12,()=>changed());bindR('a',S,'a',.1,0,4,()=>changed());
+$('fE').onclick=()=>{S.frame='E';frameChg();};$('fT').onclick=()=>{S.frame='T';frameChg();};
+function frameChg(){ui();if(scene3d)scene3d.build();}
+$('vec').onclick=()=>{S.vec=!S.vec;ui();};
+$('go').onclick=()=>{S.t=0;S.playing=true;ui();};
+$('pause').onclick=()=>{if(S.t>0&&S.t<Te())S.playing=!S.playing;ui();};
+$('ts').oninput=e=>{S.playing=false;S.t=+e.target.value/1000*Te();ui();};
+$('tYX').onclick=()=>setTab('yx');$('tVX').onclick=()=>setTab('vx');$('tYT').onclick=()=>setTab('yt');
+function setTab(t){S.tab=t;$('tYX').setAttribute('aria-pressed',t==='yx');$('tVX').setAttribute('aria-pressed',t==='vx');$('tYT').setAttribute('aria-pressed',t==='yt');drawPlot();}
+bindFull();
+function changed(){S.t=0;S.playing=false;ui();if(scene3d)scene3d.build();}
+const LC0=6; // вагон ұзындығы u-мен
+let curLc=3;
+
+/* ---------- көрсеткіштер ---------- */
+function ui(){
+  const t=S.t,b=ball(t,curLc),T=tf(),E=S.frame==='E';
+  const vxF=E?b.vx:b.vx-VT(t),xF=E?b.x:b.x-XT(t);
+  $('VV').textContent=fmt(S.V,0)+' м/с';$('wV').textContent=fmt(S.w,1)+' м/с';$('aV').textContent=fmt(S.a,1)+' м/с²';
+  $('V').value=S.V;$('w').value=S.w;$('a').value=S.a;
+  $('tV2').textContent=fmt(t,2)+' / '+fmt(Te(),2)+' с';$('ts').value=Math.round(t/Te()*1000);
+  $('fE').setAttribute('aria-pressed',E);$('fT').setAttribute('aria-pressed',!E);
+  $('rfrt').textContent=E?'Вагонның жылдамдығы':'Жердің жылдамдығы';
+  $('rfr').textContent=fmt(E?VT(t):-VT(t),2)+' м/с';
+  $('rbx').textContent=fmt(xF,2)+' м';$('rby').textContent=fmt(b.y,2)+' м';
+  $('rbvx').textContent=fmt(vxF,2)+' м/с';$('rbvy').textContent=fmt(b.vy,2)+' м/с';
+  $('rtf').textContent=fmt(T,2)+' с';$('rH').textContent=fmt(H(),2)+' м';
+  $('rL').textContent=fmt(XT(T0)*0+VT(T0)*T,2)+' м';$('rdx').textContent=fmt(S.a*T*T/2,2)+' м';
+  const done=t>=Te()-1e-9,st=$('status');
+  st.className='status '+(S.playing||done?'yes':'no');
+  st.textContent=t<=0&&!S.playing?'Дайын: «Бастау» батырмасын басыңыз':b.st===0?'Вагон жүріп барады…':b.st===1?'Доп ұшуда…':b.st===2?(S.a===0?'Доп қолға қайта түсті':'Доп вагонда артта түсті'):'Доп вагонның артынан асып, жерге түсті';
+  $('go').textContent=done?'Қайта бастау':'Бастау';
+  $('pause').textContent=S.playing?'Кідірту':'Жалғастыру';$('pause').disabled=!(t>0&&t<Te());
+  $('vec').setAttribute('aria-pressed',S.vec);
+  [.25,.5,1,2].forEach(k=>$('s'+k).setAttribute('aria-pressed',k===S.speed));
+  $('hud').textContent='Санақ жүйесі: '+(E?'Жер':'Вагон')+'\nt = '+fmt(t,2)+' с\nдоп: x = '+fmt(xF,1)+' м  y = '+fmt(b.y,2)+' м';
+  drawPlot();
+}
+
+/* ---------- график ---------- */
+function drawPlot(){
+  const T=tf(),N=160,E=S.frame==='E',te=Te(),t=Math.min(S.t,te);
+  let cfg;
+  const marker=(x,px,py,m,xv)=>{x.strokeStyle='#ffb454';x.lineWidth=1;x.setLineDash([4,4]);x.beginPath();x.moveTo(px(xv),m.Tm);x.lineTo(px(xv),m.Tm+m.ph);x.stroke();x.setLineDash([]);};
+  const dotAt=(x,px,py,X,Y,c)=>{x.fillStyle=c||'#fff';x.beginPath();x.arc(px(X),py(Y),4.6,0,7);x.fill();x.strokeStyle='#0a0d14';x.lineWidth=1.2;x.stroke();};
+  if(S.tab==='yx'){
+    $('gt').textContent=E?'Траектория y(x): Жер санақ жүйесі':'Траектория y(x): вагон санақ жүйесі';
+    const pts=[],xl=VT(T0),f=tau=>E?XT(T0)+xl*tau:-S.a*tau*tau/2;
+    for(let i=0;i<=N;i++){const tau=T*i/N;pts.push([f(tau)-f(0),S.w*tau-g*tau*tau/2]);}
+    let x0=Math.min(0,...pts.map(p=>p[0])),x1=Math.max(0.001,...pts.map(p=>p[0]));if(x1-x0<1){x1=x0+1;}
+    const cur=(()=>{const tau=Math.max(0,Math.min(T,t-T0));return[f(tau)-f(0),S.w*tau-g*tau*tau/2];})();
+    cfg={x0,x1,y0:0,y1:Math.max(H(),.5)*1.15,xl:'x, м (лақтыру нүктесінен)',yl:'y, м',legend:[['#ffb454',E?'Жерде: парабола':'Вагонда']],series:[{pts,col:'#ffb454',w:2.6}],
+      over:(x,px,py,m)=>{if(t>=T0)dotAt(x,px,py,cur[0],cur[1]);}};
+  }else if(S.tab==='vx'){
+    $('gt').textContent='Көлденең жылдамдық vₓ(t), Жер санақ жүйесі';
+    const bp=[],tp=[];let hi=0;
+    for(let i=0;i<=N;i++){const tt=te*i/N,b=ball(tt,curLc);bp.push([tt,b.vx]);tp.push([tt,VT(tt)]);hi=Math.max(hi,b.vx,VT(tt));}
+    cfg={x0:0,x1:te,y0:0,y1:Math.max(hi*1.15,1),xl:'t, с',yl:'м/с',legend:[['#ffb454','доп'],['#62d6e8','вагон']],series:[{pts:tp,col:'#62d6e8',w:2.2,dash:[6,4]},{pts:bp,col:'#ffb454',w:2.6}],
+      over:(x,px,py,m)=>{marker(x,px,py,m,t);dotAt(x,px,py,t,ball(t,curLc).vx,'#ffb454');dotAt(x,px,py,t,VT(t),'#62d6e8');}};
+  }else{
+    $('gt').textContent='Биіктік y(t): екі санақ жүйесінде бірдей';
+    const pts=[];for(let i=0;i<=N;i++){const tt=te*i/N;pts.push([tt,ball(tt,curLc).y]);}
+    cfg={x0:0,x1:te,y0:0,y1:Math.max(H(),.5)*1.15,xl:'t, с',yl:'y, м',legend:[['#ffb454','y(t)']],series:[{pts,col:'#ffb454',w:2.6}],
+      over:(x,px,py,m)=>{marker(x,px,py,m,t);dotAt(x,px,py,t,ball(t,curLc).y);}};
+  }
+  drawGraph($('plot'),cfg);
+}
+new ResizeObserver(drawPlot).observe($('plot'));
+
+/* ---------- 3D ---------- */
+const stage=$('stage');
+let scene3d=null,last=performance.now();
+const I=initScene(stage);
+setTab('yx');ui();
+window.__lab={S,ball,XT,VT,ui,changed};
+function tickSim(dt){
+  if(!S.playing)return;
+  S.t+=dt*S.speed;
+  if(S.t>=Te()){S.t=Te();S.playing=false;}
+  ui();
+}
+if(!I){
+  $('hint').textContent='3D графика жүктелмеді. Интернетті тексеріп, бетті қайта ашыңыз. График пен есептеулер жұмыс істейді.';
+  (function f(n){tickSim(Math.min(.1,(n-last)/1000));last=n;requestAnimationFrame(f);})(last);
+  return;
+}
+const {renderer,scene,cam,orbit,std,tex,sun,dyn,clearDyn,lbl,arrow,setArrow,dashLine,setLine}=I;
+let B={},fitT=0;
+scene3d={build(){
+  clearDyn();
+  const Dt=XT(Te()),Hh=H(),u=Math.max(.45,(Dt+12)/30,Hh/4),Lc=LC0*u,r=.36*u;
+  curLc=Lc;
+  const hd=.8*u,y0c=hd+.3*u+r,E=S.frame==='E';
+  const span=Dt+10*Lc;B={u,Lc,r,hd,y0c,Dt,span};
+  scene.fog.near=span*2.5;scene.fog.far=span*13;
+  sun.position.set(-.3*span,.9*span,.8*span);sun.target.position.set(Dt/2,0,0);
+  const sc=sun.shadow.camera,ex=Math.max(span*.5,12*u);Object.assign(sc,{left:-ex,right:ex,top:ex,bottom:-ex,near:1,far:4*span});sc.updateProjectionMatrix();
+  // қоршаған орта (Жерге байланған): рельс, шпалдар, бағандар
+  B.scn=new THREE.Group();dyn.add(B.scn);
+  const xa=-3.6*Lc,xb=Dt+3.6*Lc,len=xb-xa,cx=(xa+xb)/2;
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(len,.12*u,2.6*u),new THREE.MeshStandardMaterial({color:0x6f6a60,roughness:1}));bed.position.set(cx,.06*u,0);bed.receiveShadow=true;B.scn.add(bed);
+  [-1,1].forEach(s=>{const rl=new THREE.Mesh(new THREE.BoxGeometry(len,.1*u,.1*u),std(0xb7bcc3,1,.35));rl.position.set(cx,.17*u,s*.62*u);B.scn.add(rl);});
+  const sl=.55*u,slm=new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:.95});
+  const nsl=Math.min(900,Math.floor(len/sl));
+  const slg=new THREE.InstancedMesh(new THREE.BoxGeometry(.2*u,.08*u,1.9*u),slm,nsl);const mt=new THREE.Matrix4();
+  for(let i=0;i<nsl;i++){mt.makeTranslation(xa+i*sl,.14*u,0);slg.setMatrixAt(i,mt);}slg.receiveShadow=true;B.scn.add(slg);
+  const D=niceStep(Lc*.9,1);
+  for(let d=Math.ceil(xa/D)*D;d<=xb;d+=D){
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.16*u,1.5*u,.16*u),std(0xd9422f,0,.6));post.position.set(d,.75*u,2.6*u);post.castShadow=true;B.scn.add(post);
+    const l=lbl(String(Math.round(d*100)/100).replace('.',',')+' м','#ffffff',.8*u);l.position.set(d,1.9*u,2.6*u);B.scn.add(l);
+  }
+  // вагон
+  B.car=new THREE.Group();dyn.add(B.car);
+  const dk=new THREE.Mesh(new THREE.BoxGeometry(Lc,.22*u,2.2*u),std(0x2e5fa8,.3,.5));dk.position.y=hd-.11*u;dk.castShadow=dk.receiveShadow=true;B.car.add(dk);
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(Lc*.96,.14*u,1.5*u),std(0x23282f,.6,.5));fr.position.y=hd-.3*u;B.car.add(fr);
+  B.wh=[];
+  [-.32,.32].forEach(f=>[-1,1].forEach(s=>{
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(.38*u,.38*u,.12*u,24),std(0x1a1d21,.5,.5));w.rotation.x=Math.PI/2;w.position.set(f*Lc,.38*u,s*.85*u);w.castShadow=true;B.car.add(w);
+    const sp=new THREE.Mesh(new THREE.BoxGeometry(.6*u,.1*u,.14*u),std(0xb8bdc4,1,.3));sp.position.copy(w.position);B.car.add(sp);B.wh.push(sp);}));
+  // борт қоршаулар
+  [-1,1].forEach(s=>{const rl=new THREE.Mesh(new THREE.BoxGeometry(Lc,.06*u,.06*u),std(0xe0e3e8,.6,.4));rl.position.set(0,hd+.5*u,s*1.05*u);B.car.add(rl);
+    [-.5,0,.5].forEach(k=>{const pst=new THREE.Mesh(new THREE.BoxGeometry(.06*u,.5*u,.06*u),std(0xe0e3e8,.6,.4));pst.position.set(k*(Lc-.1*u),hd+.25*u,s*1.05*u);B.car.add(pst);});});
+  // лақтырғыш
+  const tube=new THREE.Mesh(new THREE.CylinderGeometry(.22*u,.28*u,.3*u,24),std(0x23282f,.7,.4));tube.position.y=hd+.15*u;tube.castShadow=true;B.car.add(tube);
+  const top=Hh+r*2+1.0*u,pl=dashLine(0xffffff,.8);setLine(pl,new THREE.Vector3(0,y0c,0),new THREE.Vector3(0,y0c+top,0),u);B.car.add(pl);
+  const pol=new THREE.Mesh(new THREE.CylinderGeometry(.03*u,.03*u,top+.2*u,8),new THREE.MeshBasicMaterial({color:0x7be0a0,transparent:true,opacity:.35,fog:false}));pol.position.y=y0c+(top)/2;B.car.add(pol);
+  const sc2=lbl('вагондағы тік','#9cf0be',.5*u);sc2.position.set(0,y0c+top+.5*u,0);B.car.add(sc2);
+  // доп
+  B.ball=new THREE.Mesh(new THREE.SphereGeometry(r,36,24),std(0xd9441c,.1,.3));B.ball.castShadow=true;dyn.add(B.ball);
+  // болжалды траектория, нүктелер
+  const T=tf(),N=80,ff=tau=>E?XT(T0)+VT(T0)*tau:-S.a*tau*tau/2,pts=[];
+  for(let i=0;i<=N;i++){const tau=T*i/N;pts.push(new THREE.Vector3(ff(tau),y0c+S.w*tau-g*tau*tau/2,0));}
+  const pr=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0xffffff,dashSize:.35*u,gapSize:.3*u,transparent:true,opacity:.55,fog:false}));pr.computeLineDistances();dyn.add(pr);
+  const dts=.25;B.strobe=[];
+  for(let tau=dts;tau<T-.05;tau+=dts){const m=new THREE.Mesh(new THREE.SphereGeometry(.3*r,10,8),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));m.position.set(ff(tau),y0c+S.w*tau-g*tau*tau/2,0);m.userData.t=T0+tau;dyn.add(m);B.strobe.push(m);}
+  B.NP=100;B.tg=new THREE.BufferGeometry();B.tg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(B.NP*3),3));
+  B.trail=new THREE.Points(B.tg,new THREE.PointsMaterial({color:0xff8a1e,size:.2*u,sizeAttenuation:true,toneMapped:false,fog:false}));B.trail.frustumCulled=false;dyn.add(B.trail);
+  // векторлар
+  let vm=1;for(let i=0;i<=60;i++){const tt=Te()*i/60,b=ball(tt,Lc);vm=Math.max(vm,Math.abs(E?b.vx:b.vx-VT(tt)),Math.abs(b.vy),E?VT(tt):Math.abs(VT(tt)));}
+  B.k=3.6*u/vm;
+  B.af=arrow(0x62d6e8);B.ab=arrow(0xffd24a);dyn.add(B.af,B.ab);
+  B.lf=lbl(E?'v вагон (Жерге қатысты)':'v Жер (вагонға қатысты)','#7fe3f5',.55*u);dyn.add(B.lf);
+  scene3d.fit();scene3d.place();
+},
+place(){
+  if(!B.car)return;
+  const u=B.u,t=S.t,E=S.frame==='E',xt=XT(t),off=E?0:xt,b=ball(t,B.Lc),vt=VT(t);
+  B.scn.position.x=-off;B.car.position.x=xt-off;
+  B.wh.forEach(s=>s.rotation.z=-xt/(.38*u));
+  const bx=b.x-off,by=B.y0c+b.y;
+  B.ball.position.set(bx,by,0);
+  B.strobe.forEach(m=>m.visible=m.userData.t<=t+1e-9);
+  // із
+  const tp=B.tg.attributes.position,tau=Math.max(0,Math.min(tf(),t-T0));
+  for(let k=0;k<B.NP;k++){const q=T0+tau*k/(B.NP-1),bb=ball(q,B.Lc);tp.setXYZ(k,bb.x-(E?0:XT(q)),B.y0c+bb.y,0);}tp.needsUpdate=true;B.trail.visible=t>T0;
+  B.af.visible=B.ab.visible=B.lf.visible=S.vec;
+  if(S.vec){
+    const vf=E?vt:-vt,top=B.y0c+H()+2.2*u;
+    setArrow(B.af,B.car.position.x,B.hd+1.3*u,vf,0,B.k,u);
+    B.lf.position.set(B.car.position.x+vf*B.k*.5,B.hd+1.3*u+.7*u,0);
+    setArrow(B.ab,bx,by,E?b.vx:b.vx-vt,b.vy,B.k,u);
+  }
+},
+fit(){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!B.u)return;
+  const a=w/h,t=Math.tan(cam.fov*Math.PI/360),u=B.u,E=S.frame==='E';
+  const x0=E?-1.2*B.Lc:-1.5*B.Lc,x1=E?B.Dt+1.2*B.Lc:1.5*B.Lc,y0=-.4*u,y1=B.y0c+H()+3.4*u;
+  const dist=Math.max((x1-x0)*1.04/(2*t*a),(y1-y0)*1.14/(2*t));
+  B.want={tx:(x0+x1)/2,ty:(y0+y1)/2,dist};orbit.minDistance=Math.max(2,u*3);orbit.maxDistance=dist*3;fitT=1.4;
+}};
+const dir0=new THREE.Vector3(-.12,.2,1).normalize();
+cam.position.set(0,0,0);
+function frame(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();scene3d.fit();}
+scene3d.build();frame();
+if(B.want){orbit.target.set(B.want.tx,B.want.ty,0);cam.position.copy(orbit.target).addScaledVector(dir0,B.want.dist);orbit.update();}
+new ResizeObserver(frame).observe(stage);
+$('key').innerHTML='<span><i style="background:#ffd24a"></i>v доп</span><span><i style="background:#62d6e8"></i>v санақ жүйесі</span>';
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  tickSim(dt);
+  if(fitT>0&&B.want){
+    fitT-=dt;const k=Math.min(1,dt*6),off=cam.position.clone().sub(orbit.target),cur=off.length();off.normalize();
+    orbit.target.x+=(B.want.tx-orbit.target.x)*k;orbit.target.y+=(B.want.ty-orbit.target.y)*k;
+    cam.position.copy(orbit.target).addScaledVector(off,cur+(B.want.dist-cur)*k);
+  }
+  scene3d.place();orbit.update();renderer.render(scene,cam);
+}
+requestAnimationFrame(loop);
+setTimeout(()=>{S.t=0;S.playing=true;ui();},700);
+
+})();
+</script>
+</body></html>
