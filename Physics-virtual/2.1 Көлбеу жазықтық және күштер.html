@@ -1,0 +1,473 @@
+<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Көлбеу жазықтық және күштер</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: a 16:9 experiment stage is the focus. Controls and readings sit in a column on its right, the graph under it. On phones everything stacks. Dark lab look. */
+:root{color-scheme:dark;--bg:#0a0d14;--panel:#121722;--line:#27304a;--fg:#e9edf6;--mute:#93a0b8;--acc:#6ea8ff;--hot:#ffb454;--ok:#7be0a0;--rx:#ff7a6b;--ry:#62b4ff;
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);padding-block:10px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1680px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:clamp(20px,2.6vw,26px);margin:0;line-height:1.2}
+h2{font-size:16px;margin:0 0 8px}
+h3{font:500 13px var(--sans);color:var(--mute);margin:0}
+p{margin:0}
+.sub{color:var(--mute);font-size:13px}
+button{font:500 13px var(--sans);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#06101f}
+button.go{background:var(--hot);border-color:var(--hot);color:#1a1004;font-weight:700}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 304px;grid-template-areas:"head head" "stage side" "graph side";gap:10px;background:var(--bg)}
+#app:fullscreen{padding:10px;overflow:auto}
+header{position:relative}.by{position:absolute;right:0;top:-12px;font:500 11px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;opacity:.38;pointer-events:none;user-select:none}
+header{grid-area:head;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.stage{grid-area:stage;position:relative;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#9ec2e4;min-width:0}
+.stage canvas{display:block;position:absolute;inset:0;touch-action:none}
+.hud{position:absolute;left:10px;top:10px;font:12px/1.5 var(--mono);background:rgba(6,9,16,.78);border:1px solid var(--line);border-radius:6px;padding:5px 9px;pointer-events:none;white-space:pre}
+.key{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:2px;font:11px/1.35 var(--mono);background:rgba(6,9,16,.78);border:1px solid var(--line);border-radius:6px;padding:5px 9px;pointer-events:none}
+.key i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.hint{position:absolute;left:12px;bottom:8px;right:12px;font-size:12px;color:#0b2038;pointer-events:none;text-shadow:0 0 4px rgba(255,255,255,.6)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.side{grid-area:side;display:flex;flex-direction:column;gap:11px;align-self:stretch}
+.side .row{display:flex;flex-direction:column;gap:3px}
+.row label{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.row label b{font:600 13px var(--mono);color:var(--fg)}
+.row input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+.u{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;gap:8px;align-items:center}
+.u button{padding:2px 0}
+.status{font:600 14px var(--sans);padding:7px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg)}
+.status.yes{color:var(--ok);border-color:#2c5a43}
+.status.no{color:var(--hot);border-color:#6a4a22}
+dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0}
+dt{color:var(--mute);font-size:13px}dd{margin:0;font:600 13px var(--mono);text-align:right}
+.graph{grid-area:graph;position:relative;height:230px}
+.graph .gh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.graph canvas{position:absolute;left:14px;top:42px;width:calc(100% - 28px);height:calc(100% - 52px);display:block}
+@media (max-width:900px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "stage" "side" "graph"}
+ .graph{height:290px}
+}
+@media (max-width:560px){.hint{display:none}.hud{font-size:10px;padding:3px 6px}.key{display:none}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.eq{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:16px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0}
+.eq sub{font-size:.7em;line-height:0}.eq small{margin-left:auto;font:12px var(--sans);color:var(--mute)}
+.f{display:inline-flex;flex-direction:column;align-items:center;line-height:1.3}
+.f>span:first-child{border-bottom:1.5px solid currentColor;padding:0 6px 2px}
+.f>span:last-child{padding:2px 6px 0}
+summary{cursor:pointer;padding:6px 0}
+details p{color:var(--mute);padding-bottom:8px}
+select{font:500 13px var(--sans);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 6px;width:100%;min-width:0}
+.g3{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 8px;font-size:13px}
+.g3>span{color:var(--mute)}.g3 i{font:600 13px var(--mono);text-align:right;font-style:normal}
+.g3 b{font:700 13px var(--mono);text-align:right}.ca{color:#ffb454}.cb{color:#62d6e8}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+select:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.sqrt{display:inline-flex;align-items:center}
+.sqrt>.rad{font-size:1.5em;line-height:1;margin-right:1px}
+.sqrt>.in{border-top:1.5px solid currentColor;padding:0 4px;margin-top:2px}
+@media (max-width:560px){.graph{height:330px}.graph canvas{top:86px;height:calc(100% - 96px)}}
+
+</style>
+
+<main>
+<div id="app">
+  <header>
+<span class="by">Askerov Almas</span>
+    <div><h1>Көлбеу жазықтық және күштер</h1><p class="sub">Динамика · 2.1 · Ньютон заңдары, ауырлық, реакция, үйкеліс күштері</p></div>
+    <button id="full">Толық экран</button>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="hud" id="hud"></div>
+    <div class="key" id="key"></div>
+    <div class="hint" id="hint">Алаңды тышқанмен немесе саусақпен айналдырыңыз, дөңгелекпен жақындатыңыз.</div>
+  </div>
+
+  <section class="card graph" aria-label="Графиктер">
+    <div class="gh">
+      <h3 id="gt">Жылдамдық v(t)</h3>
+      <div class="seg"><button id="tV" aria-pressed="true">v(t)</button><button id="tA" aria-pressed="false">a(t)</button><button id="tAA" aria-pressed="false">a(α)</button></div>
+    </div>
+    <canvas id="plot"></canvas>
+  </section>
+
+  <aside class="card side" aria-label="Параметрлер">
+    <div class="row">
+      <label for="al">Көлбеу бұрышы α <b id="alV"></b></label>
+      <div class="u"><button id="alm" aria-label="Азайту">−</button><input type="range" id="al" min="0" max="60" step="1" value="30"><button id="alp" aria-label="Арттыру">+</button></div>
+    </div>
+    <div class="row">
+      <label for="m">Масса m <b id="mV"></b></label>
+      <div class="u"><button id="mm" aria-label="Азайту">−</button><input type="range" id="m" min="0.5" max="10" step="0.5" value="2"><button id="mp" aria-label="Арттыру">+</button></div>
+    </div>
+    <div class="row">
+      <label for="mu">Үйкеліс коэффициенті μ <b id="muV"></b></label>
+      <div class="u"><button id="mum" aria-label="Азайту">−</button><input type="range" id="mu" min="0" max="1" step="0.05" value="0.2"><button id="mup" aria-label="Арттыру">+</button></div>
+    </div>
+    <div class="row">
+      <label for="F">Тарту күші F (көлбеу бойымен, жоғары +) <b id="FV"></b></label>
+      <div class="u"><button id="Fm" aria-label="Азайту">−</button><input type="range" id="F" min="-40" max="60" step="1" value="0"><button id="Fp" aria-label="Арттыру">+</button></div>
+    </div>
+    <div class="seg"><button id="vec" aria-pressed="true">Күштер</button><button id="comp" aria-pressed="false">mg құраушылары</button></div>
+    <div class="seg"><button id="go" class="go">Қайта бастау</button><button id="pause">Кідірту</button></div>
+    <div class="row"><h3>Жылдамдық</h3><div class="seg" id="speeds"></div></div>
+    <div class="status" id="status"></div>
+    <dl>
+      <dt>Ауырлық күші mg</dt><dd id="rmg"></dd>
+      <dt>Көлбеу бойымен mg·sinα</dt><dd id="rpar"></dd>
+      <dt>Реакция N = mg·cosα</dt><dd id="rN"></dd>
+      <dt>Үйкеліс күші F<sub>үйк</sub></dt><dd id="rf"></dd>
+      <dt>Үйкелістің ең үлкені μN</dt><dd id="rfmax"></dd>
+      <dt>Тең әсерлі күш ΣF</dt><dd id="rnet"></dd>
+    </dl>
+    <dl>
+      <dt>Үдеу a</dt><dd id="ra"></dd>
+      <dt>Жылдамдық v</dt><dd id="rv"></dd>
+      <dt>Орын s</dt><dd id="rs"></dd>
+      <dt>Сырғу бұрышы arctg μ</dt><dd id="rcr"></dd>
+    </dl>
+  </aside>
+</div>
+
+<div class="two">
+  <section class="card">
+    <h2>Не болып жатыр</h2>
+    <p>Көлбеу жазықтықтағы блокқа бірнеше күш әсер етеді: тігінен төмен ауырлық күші mg (қызыл), жазықтыққа перпендикуляр реакция күші N (көк), жазықтық бойымен үйкеліс күші (сарғыш) және сіз қосатын тарту күші F (көгілдір). Ауырлық күші екі құраушыға жіктеледі: жазықтық бойымен mg·sinα және жазықтыққа перпендикуляр mg·cosα. Перпендикуляр құраушыны N теңестіреді, ал бойымен құраушы мен F-тің айырмасын үйкеліс (ол μN-нен аспайынша) теңестіреді; сонда блок тыныш тұрады, яғни Ньютонның бірінші заңы орындалады. Тең әсерлі күш ΣF нөлден өзгеше болса, блок Ньютонның екінші заңы бойынша a = ΣF/m үдеумен қозғалады. Үдеу графигіндегі a(α) қойындысынан сырғу басталатын бұрышты көруге болады.</p>
+  </section>
+  <section class="card">
+    <h2>Формулалар</h2>
+    <div class="eq"><span>a =</span><span class="f"><span>ΣF</span><span>m</span></span><small>Ньютонның II заңы</small></div>
+    <div class="eq"><span>N = m g cosα,   F<sub>∥</sub> = m g sinα</span><small>ауырлықтың құраушылары</small></div>
+    <div class="eq"><span>F<sub>үйк</sub> ≤ μ N = μ m g cosα</span><small>үйкеліс күші</small></div>
+    <div class="eq"><span>a =</span><span class="f"><span>F − m g sinα − μ m g cosα</span><span>m</span></span><small>жоғары жүргенде</small></div>
+    <div class="eq"><span>F = 0:  a = g (sinα − μ cosα)</span><small>массаға тәуелсіз</small></div>
+    <div class="eq"><span>tg α<sub>кр</sub> = μ</span><small>сырғи бастайтын бұрыш</small></div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Бақылау сұрақтары</h2>
+  <details><summary>α = 30°, μ = 0,2, F = 0 болса, блок қандай үдеумен сырғиды?</summary><p>a = g (sinα − μ cosα) = 9,81·(0,5 − 0,2·0,866) ≈ 3,2 м/с². Модельде осы мәндерді қойып, үдеу көрсеткішін салыстырыңыз. Массаны өзгертіп көріңіз: үдеу өзгермейді.</p></details>
+  <details><summary>Блок тыныш тұрса, үйкеліс күші неге тең? Қай бұрышта ол сырғи бастайды?</summary><p>Тыныштықта үйкеліс күші mg·sinα-ға тең және жоғары бағытталған (F = 0 кезінде). Ол μN-нен аспайды, сондықтан сырғу mg sinα > μ mg cosα, яғни tg α > μ болғанда басталады. μ = 0,5 болса, α<sub>кр</sub> = arctg 0,5 ≈ 26,6°.</p></details>
+  <details><summary>m = 2 кг, α = 30°, μ = 0,2 болса, блокты жоғары бірқалыпты тарту үшін F қанша болу керек?</summary><p>Бірқалыпты қозғалыста a = 0: F = mg (sinα + μ cosα) = 2·9,81·(0,5 + 0,173) ≈ 13,2 Н. Модельде F = 13 Н қойып, жылдамдық графигін бақылаңыз.</p></details>
+  <details><summary>Реакция күші N мен ауырлық күші mg Ньютонның үшінші заңы бойынша жұп болады ма?</summary><p>Жоқ. Үшінші заңның жұбы әртүрлі денелерге түсіріледі: блоктың жазықтыққа әсері мен жазықтықтың блокқа әсері (N). mg мен N екеуі де блокқа түседі, олар тек көлбеу емес жазықтықта шамасы бойынша тең, ал көлбеуде N = mg cosα болғандықтан тең емес.</p></details>
+</section>
+
+<p class="sub">Модель туралы: блок материалдық нүкте, үйкеліс құрғақ (сырғанау және тыныштық үйкелісінің коэффициенттері бірдей, μ), g = 9,81 м/с². Көлбеу жазықтықтың ұзындығы 12 м, блок ұшына жеткенде тоқтайды. Көрсеткілердің ұзындығы күшке пропорционал, ең үлкен күш үшін ұзындығы бірдей алынады.</p>
+</main>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=(v,n)=>{let s=v.toFixed(n);if(/^-0([.]0*)?$/.test(s))s=s.slice(1);return s.replace('.',',');};
+const D2R=Math.PI/180;
+const niceStep=(x,n)=>{const raw=Math.max(x,1e-6)/n,e=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/e;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*e;};
+const tickFmt=v=>Math.abs(v)<1e-9?'0':(Math.abs(v)>=10||Number.isInteger(v)?String(Math.round(v*10)/10):String(Math.round(v*100)/100)).replace('.',',');
+/* −/+ батырмалы жүгірткі */
+function bindR(id,S,key,step,lo,hi,cb){
+  const r=Math.round,q=v=>r(v*100)/100;
+  $(id).oninput=e=>{S[key]=+e.target.value;cb();};
+  $(id+'m').onclick=()=>{S[key]=Math.max(lo,q(S[key]-step));cb();};
+  $(id+'p').onclick=()=>{S[key]=Math.min(hi,q(S[key]+step));cb();};
+}
+function bindFull(){
+  if(!$('app').requestFullscreen)$('full').hidden=true;
+  $('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen();if(p)p.catch(()=>{$('full').textContent='Қолжетімсіз';});};
+}
+/* график: cfg={x0,x1,y0,y1,series:[{pts,col,w,dash}],legend:[[col,text]],xl,yl,over:(ctx,px,py)=>{}} */
+function drawGraph(c,cfg){
+  const d=Math.min(2,window.devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+  c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);x.font='11px "IBM Plex Mono",monospace';x.textBaseline='middle';
+  const L=42,Rm=12,Tm=20,Bm=28,pw=w-L-Rm,ph=h-Tm-Bm;
+  let {x0,x1,y0,y1}=cfg;
+  if(y1-y0<1e-9){y1=y0+1;}
+  const px=v=>L+(v-x0)/(x1-x0||1)*pw,py=v=>Tm+ph-(v-y0)/(y1-y0||1)*ph;
+  const sx=niceStep(x1-x0,6),sy=niceStep(y1-y0,4);
+  x.strokeStyle='#27304a';x.fillStyle='#93a0b8';x.lineWidth=1;
+  x.textAlign='center';for(let v=Math.ceil(x0/sx-1e-9)*sx;v<=x1+1e-9;v+=sx){x.beginPath();x.moveTo(px(v),Tm);x.lineTo(px(v),Tm+ph);x.stroke();x.fillText(tickFmt(v),px(v),Tm+ph+10);}
+  x.textAlign='right';for(let v=Math.ceil(y0/sy-1e-9)*sy;v<=y1+1e-9;v+=sy){x.beginPath();x.moveTo(L,py(v));x.lineTo(w-Rm,py(v));x.stroke();x.fillText(tickFmt(v),L-5,py(v));}
+  if(y0<0&&y1>0){x.strokeStyle='#4b5578';x.beginPath();x.moveTo(L,py(0));x.lineTo(w-Rm,py(0));x.stroke();}
+  x.textAlign='center';x.fillText(cfg.xl||'',L+pw/2,h-5);
+  x.textAlign='left';x.fillText(cfg.yl||'',2,7);
+  let lx=L+pw-4;x.textAlign='right';const lg=cfg.legend||[];
+  for(let i=lg.length-1;i>=0;i--){const tw=x.measureText(lg[i][1]).width;x.fillStyle='#93a0b8';x.fillText(lg[i][1],lx,8);x.fillStyle=lg[i][0];x.fillRect(lx-tw-16,6,11,3);lx-=tw+26;}
+  x.save();x.beginPath();x.rect(L,Tm,pw,ph);x.clip();
+  cfg.series.forEach(s=>{x.strokeStyle=s.col;x.lineWidth=s.w||2;x.setLineDash(s.dash||[]);x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(px(p[0]),py(p[1])):x.moveTo(px(p[0]),py(p[1])));x.stroke();});
+  x.setLineDash([]);
+  if(cfg.over)cfg.over(x,px,py,{L,Tm,pw,ph});
+  x.restore();
+}
+
+function initScene(stage){
+let renderer=null;if(window.THREE&&THREE.OrbitControls){try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){}}
+if(!renderer)return null;
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const HAZE=0xbcd5ea;
+scene.background=new THREE.Color(HAZE);scene.fog=new THREE.Fog(HAZE,60,300);
+const cam=new THREE.PerspectiveCamera(34,16/9,.1,3000);
+function tex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');if(draw)draw(g,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}return t;}
+function makeEnv(){
+  const s=new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(60,40,60),new THREE.MeshBasicMaterial({color:0x8fb4d8,side:THREE.BackSide})));
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshBasicMaterial({color:0x4a6a35}));fl.rotation.x=-Math.PI/2;fl.position.y=-12;s.add(fl);
+  const sun=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.MeshBasicMaterial({color:0xfff3d8,side:THREE.DoubleSide}));sun.position.set(-14,24,10);sun.lookAt(0,0,0);s.add(sun);
+  return new THREE.PMREMGenerator(renderer).fromScene(s,.04).texture;
+}
+const env=makeEnv();
+const std=(color,metalness,roughness,extra)=>new THREE.MeshStandardMaterial(Object.assign({color,metalness,roughness,envMap:env,envMapIntensity:.5},extra||{}));
+// аспан
+const skyTex=tex(8,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2d63ad');gr.addColorStop(.28,'#5f97d2');gr.addColorStop(.46,'#a9cbe8');gr.addColorStop(.5,'#c9def0');gr.addColorStop(1,'#c9def0');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(1800,32,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));sky.renderOrder=-10;scene.add(sky);
+const glowTex=tex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,246,220,.7)');r.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=r;g.fillRect(0,0,64,64);});
+const sunS=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));sunS.scale.set(420,420,1);sunS.position.set(-900,700,-1100);scene.add(sunS);
+const mtn=tex(2048,160,(g,w,h)=>{
+  const ridge=(base,amp,col,seed)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,h);for(let i=0;i<=w;i+=8){const t=i/w*Math.PI*2;const y=base-amp*(.5+.5*Math.sin(t*3+seed))*(.6+.4*Math.sin(t*11+seed*2))-amp*.35*Math.abs(Math.sin(t*23+seed*3));g.lineTo(i,y);}g.lineTo(w,h);g.closePath();g.fill();};
+  ridge(h*.98,h*.78,'rgba(118,146,178,.9)',1.3);ridge(h*1.0,h*.45,'rgba(138,164,190,.95)',4.1);
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(.55,'rgba(201,222,240,0)');gr.addColorStop(1,'rgba(201,222,240,.95)');g.globalCompositeOperation='source-atop';g.fillStyle=gr;g.fillRect(0,0,w,h);
+});
+const mt=new THREE.Mesh(new THREE.CylinderGeometry(1750,1750,300,96,1,true),new THREE.MeshBasicMaterial({map:mtn,side:THREE.BackSide,transparent:true,fog:false,depthWrite:false,toneMapped:false}));mt.position.y=120;mt.renderOrder=-9;scene.add(mt);
+const cloudTex=tex(256,128,g=>{for(let i=0;i<26;i++){const x=40+Math.random()*176,y=48+Math.random()*34,r=18+Math.random()*26,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}});
+for(let i=0;i<9;i++){const c=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,fog:false,opacity:.85,toneMapped:false}));const an=(-.9+i*.23)*1.0;c.position.set(Math.sin(an)*1500+(Math.random()-.5)*200,230+Math.random()*220,-Math.cos(an)*1500);c.scale.set(520+Math.random()*260,200+Math.random()*80,1);c.renderOrder=-8;scene.add(c);}
+// жер
+const grass=tex(512,512,(g,w,h)=>{
+  g.fillStyle='#4a6d33';g.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){g.fillStyle=`rgba(${60+Math.random()*30|0},${95+Math.random()*30|0},${40+Math.random()*20|0},.25)`;g.beginPath();g.arc(Math.random()*w,Math.random()*h,10+Math.random()*30,0,7);g.fill();}
+  for(let i=0;i<14000;i++){const l=Math.random();g.fillStyle=`rgba(${(l<.5?40:110)+Math.random()*40|0},${(l<.5?80:150)+Math.random()*40|0},${30+Math.random()*25|0},${.25+Math.random()*.4})`;g.fillRect(Math.random()*w,Math.random()*h,1.5,2+Math.random()*4);}
+},true);
+grass.repeat.set(550,550);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(4400,4400),new THREE.MeshStandardMaterial({map:grass,roughness:1,metalness:0,envMap:env,envMapIntensity:.25}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+scene.add(new THREE.HemisphereLight(0xbcd8ff,0x4a5a30,.5));
+const sun=new THREE.DirectionalLight(0xfff0d8,1.15);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;scene.add(sun);scene.add(sun.target);
+const fill=new THREE.DirectionalLight(0xa8c8ff,.22);fill.position.set(10,6,20);scene.add(fill);
+
+const dyn=new THREE.Group();scene.add(dyn);
+function clearDyn(){
+  const mats=new Set(),geos=new Set();
+  dyn.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m));});
+  geos.forEach(g=>g.dispose());mats.forEach(m=>{if(m.map&&m.map!==glowTex)m.map.dispose();m.dispose();});
+  while(dyn.children.length)dyn.remove(dyn.children[0]);
+}
+function lbl(text,color,hh){
+  const c=document.createElement('canvas'),g=c.getContext('2d'),F=56;g.font='700 '+F+'px "IBM Plex Mono",monospace';
+  const tw=Math.ceil(g.measureText(text).width)+28;c.width=tw;c.height=F+24;
+  g.font='700 '+F+'px "IBM Plex Mono",monospace';g.textBaseline='middle';g.textAlign='center';
+  g.fillStyle='rgba(8,12,22,.72)';const r=18;g.beginPath();g.moveTo(r,2);g.arcTo(tw-2,2,tw-2,c.height-2,r);g.arcTo(tw-2,c.height-2,2,c.height-2,r);g.arcTo(2,c.height-2,2,2,r);g.arcTo(2,2,tw-2,2,r);g.fill();
+  g.fillStyle=color||'#fff';g.fillText(text,tw/2,c.height/2+2);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,fog:false}));
+  s.scale.set(c.width/c.height*hh,hh,1);s.renderOrder=20;return s;
+}
+function arrow(color){
+  const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color,toneMapped:false});
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10),m),head=new THREE.Mesh(new THREE.ConeGeometry(1,1,16),m);
+  g.add(shaft,head);g.userData={shaft,head};return g;
+}
+function setArrow(a,px,py,vx,vy,k,u){
+  const len=Math.hypot(vx,vy)*k;if(len<.12*u){a.visible=false;return;}
+  a.visible=true;a.position.set(px,py,0);a.rotation.z=Math.atan2(vy,vx)-Math.PI/2;
+  const hl=Math.min(len*.5,.55*u),sr=.075*u,hr=.2*u;
+  a.userData.shaft.scale.set(sr,len-hl,sr);a.userData.shaft.position.y=(len-hl)/2;
+  a.userData.head.scale.set(hr,hl,hr);a.userData.head.position.y=len-hl/2;
+}
+function dashLine(color,op){
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+  const l=new THREE.Line(g,new THREE.LineDashedMaterial({color,dashSize:1,gapSize:1,transparent:true,opacity:op,fog:false}));l.frustumCulled=false;return l;
+}
+function setLine(l,a,b,u){
+  const p=l.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;
+  l.material.dashSize=.35*u;l.material.gapSize=.3*u;l.computeLineDistances();
+}
+const orbit=new THREE.OrbitControls(cam,renderer.domElement);
+orbit.enableDamping=true;orbit.enablePan=false;orbit.maxPolarAngle=1.5;
+return {renderer,scene,cam,orbit,env,std,tex,sun,dyn,clearDyn,lbl,arrow,setArrow,dashLine,setLine,HAZE};
+}
+
+const g=9.81,LR=12;
+const S={al:30,m:2,mu:.2,F:0,vec:true,comp:false,speed:1,playing:true,tab:'v'};
+const P={s:6,v:0,a:0,f:0,net:0,t:0};
+let HIST=[];
+function forces(){const al=S.al*D2R,N=S.m*g*Math.cos(al);return{al,N,par:S.m*g*Math.sin(al),base:-S.m*g*Math.sin(al)+S.F};}
+function step(dt){
+  const m=S.m,{N,base}=forces(),mu=S.mu;let f,a;
+  if(Math.abs(P.v)<1e-9){
+    if(Math.abs(base)<=mu*N+1e-9){f=-base;a=0;P.v=0;}
+    else{f=-Math.sign(base)*mu*N;a=(base+f)/m;}
+  }else{f=-Math.sign(P.v)*mu*N;a=(base+f)/m;}
+  let wall=false;if((P.s<=0&&a<0&&P.v<=0)||(P.s>=LR&&a>0&&P.v>=0)){a=0;P.v=0;wall=true;f=-Math.sign(base)*Math.min(Math.abs(base),mu*N);}
+  const vn=P.v+a*dt;
+  if(P.v!==0&&vn*P.v<0){P.v=0;}else P.v=vn;
+  P.s+=P.v*dt;
+  if(P.s<0){P.s=0;P.v=0;}if(P.s>LR){P.s=LR;P.v=0;}
+  P.a=a;P.f=f;P.net=wall?0:base+f;P.t+=dt;
+}
+function resetBlock(){P.s=6;P.v=0;P.a=0;P.t=0;P.f=0;HIST=[];step(0);}
+const aAlpha=al=>{const a=al*D2R,N=S.m*g*Math.cos(a),base=-S.m*g*Math.sin(a)+S.F;return Math.abs(base)<=S.mu*N?0:(base-Math.sign(base)*S.mu*N)/S.m;};
+
+/* ---------- басқару ---------- */
+[[.5,'0,5×'],[1,'1×'],[2,'2×']].forEach(p=>{const b=document.createElement('button');b.id='s'+p[0];b.textContent=p[1];b.onclick=()=>{S.speed=p[0];ui();};$('speeds').appendChild(b);});
+bindR('al',S,'al',1,0,60,()=>changed());bindR('m',S,'m',.5,.5,10,()=>changed());bindR('mu',S,'mu',.05,0,1,()=>changed());bindR('F',S,'F',1,-40,60,()=>changed());
+$('vec').onclick=()=>{S.vec=!S.vec;ui();};
+$('comp').onclick=()=>{S.comp=!S.comp;ui();};
+$('go').onclick=()=>{resetBlock();S.playing=true;ui();};
+$('pause').onclick=()=>{S.playing=!S.playing;ui();};
+$('tV').onclick=()=>setTab('v');$('tA').onclick=()=>setTab('a');$('tAA').onclick=()=>setTab('aa');
+function setTab(t){S.tab=t;$('tV').setAttribute('aria-pressed',t==='v');$('tA').setAttribute('aria-pressed',t==='a');$('tAA').setAttribute('aria-pressed',t==='aa');
+  $('gt').textContent=t==='v'?'Жылдамдық v(t)':t==='a'?'Үдеу a(t)':'Үдеу a(α): тыныштан сырғығанда';drawPlot();}
+bindFull();
+function changed(){resetBlock();ui();if(scene3d)scene3d.build();}
+
+/* ---------- көрсеткіштер ---------- */
+function ui(){
+  const {N,par,base}=forces();
+  $('alV').textContent=fmt(S.al,0)+'°';$('mV').textContent=fmt(S.m,1)+' кг';$('muV').textContent=fmt(S.mu,2);$('FV').textContent=fmt(S.F,0)+' Н';
+  $('al').value=S.al;$('m').value=S.m;$('mu').value=S.mu;$('F').value=S.F;
+  $('rmg').textContent=fmt(S.m*g,2)+' Н';$('rpar').textContent=fmt(par,2)+' Н';$('rN').textContent=fmt(N,2)+' Н';
+  $('rf').textContent=fmt(P.f,2)+' Н';$('rfmax').textContent=fmt(S.mu*N,2)+' Н';$('rnet').textContent=fmt(P.net,2)+' Н';
+  $('ra').textContent=fmt(P.a,2)+' м/с²';$('rv').textContent=fmt(P.v,2)+' м/с';$('rs').textContent=fmt(P.s,2)+' м';
+  $('rcr').textContent=fmt(Math.atan(S.mu)/D2R,1)+'°';
+  const moving=Math.abs(P.v)>1e-6,st=$('status');
+  const atEnd=P.s<=0||P.s>=LR;
+  st.className='status '+(moving?'yes':'no');
+  st.textContent=atEnd&&!moving?'Блок жазықтықтың ұшында тоқтады':moving?(P.v>0?'Жоғары қозғалады':'Төмен сырғиды'):'Тыныштықта: күштер теңеседі (ΣF = 0)';
+  $('vec').setAttribute('aria-pressed',S.vec);$('comp').setAttribute('aria-pressed',S.comp);
+  $('pause').textContent=S.playing?'Кідірту':'Жалғастыру';
+  [.5,1,2].forEach(k=>$('s'+k).setAttribute('aria-pressed',k===S.speed));
+  $('hud').textContent='α = '+fmt(S.al,0)+'°   m = '+fmt(S.m,1)+' кг\nt = '+fmt(P.t,2)+' с   v = '+fmt(P.v,2)+' м/с\na = '+fmt(P.a,2)+' м/с²';
+  drawPlot();
+}
+
+/* ---------- график ---------- */
+function drawPlot(){
+  if(S.tab==='aa'){
+    const pts=[];for(let a=0;a<=60;a+=.5)pts.push([a,aAlpha(a)]);
+    let lo=Math.min(0,...pts.map(p=>p[1])),hi=Math.max(0.5,...pts.map(p=>p[1]));
+    const acr=Math.atan(S.mu)/D2R;
+    drawGraph($('plot'),{x0:0,x1:60,y0:lo-(hi-lo)*.08,y1:hi+(hi-lo)*.08,xl:'α, °',yl:'a, м/с²',legend:[['#ffb454','a(α)']],series:[{pts,col:'#ffb454',w:2.6}],
+      over:(x,px,py,m)=>{x.strokeStyle='rgba(255,255,255,.4)';x.setLineDash([4,4]);x.beginPath();x.moveTo(px(acr),m.Tm);x.lineTo(px(acr),m.Tm+m.ph);x.stroke();x.setLineDash([]);
+        x.fillStyle='#fff';x.beginPath();x.arc(px(S.al),py(aAlpha(S.al)),4.8,0,7);x.fill();}});
+    return;
+  }
+  const key=S.tab==='v'?'v':'a',t1=Math.max(10,P.t),t0=Math.max(0,t1-10),pts=HIST.filter(h=>h.t>=t0).map(h=>[h.t,h[key]]);
+  let lo=Math.min(0,...pts.map(p=>p[1])),hi=Math.max(0,...pts.map(p=>p[1]));if(hi-lo<1){hi=lo+1;}
+  drawGraph($('plot'),{x0:t0,x1:t0+10,y0:lo-(hi-lo)*.1,y1:hi+(hi-lo)*.1,xl:'t, с',yl:key==='v'?'v, м/с':'a, м/с²',legend:[['#ffb454',key==='v'?'v(t)':'a(t)']],series:[{pts:pts.length?pts:[[t0,0]],col:'#ffb454',w:2.6}],
+    over:(x,px,py)=>{if(pts.length){const p=pts[pts.length-1];x.fillStyle='#fff';x.beginPath();x.arc(px(p[0]),py(p[1]),4.8,0,7);x.fill();}}});
+}
+new ResizeObserver(drawPlot).observe($('plot'));
+
+/* ---------- 3D ---------- */
+const stage=$('stage');
+let scene3d=null,last=performance.now(),histAcc=0;
+const I=initScene(stage);
+resetBlock();setTab('v');ui();
+window.__lab={S,P,step,resetBlock,ui,changed,aAlpha};
+function tickSim(dt){
+  if(!S.playing)return;
+  let rem=Math.min(.05,dt)*S.speed;const h=1/240;
+  while(rem>1e-9){const d=Math.min(h,rem);step(d);rem-=d;histAcc+=d;if(histAcc>=1/30){histAcc=0;HIST.push({t:P.t,v:P.v,a:P.a});if(HIST.length>4000)HIST.shift();}}
+  ui();
+}
+if(!I){
+  $('hint').textContent='3D графика жүктелмеді. Интернетті тексеріп, бетті қайта ашыңыз. График пен есептеулер жұмыс істейді.';
+  (function f(n){tickSim((n-last)/1000);last=n;requestAnimationFrame(f);})(last);
+  return;
+}
+const {renderer,scene,cam,orbit,std,tex,sun,dyn,clearDyn,lbl,arrow,setArrow,dashLine,setLine}=I;
+let B={},fitT=0;
+scene3d={build(){
+  clearDyn();
+  const al=S.al*D2R,ca=Math.cos(al),sa=Math.sin(al),Lb=LR*ca,Hh=LR*sa,u=1,span=Math.max(Lb,Hh*1.6)+10;
+  B={al,ca,sa,Lb,Hh,u,span};scene.fog.near=span*2.5;scene.fog.far=span*13;
+  sun.position.set(-.3*span,1.0*span,.9*span);sun.target.position.set(Lb/2,0,0);
+  const sc=sun.shadow.camera,ex=span*.6;Object.assign(sc,{left:-ex,right:ex,top:ex,bottom:-ex,near:1,far:4*span});sc.updateProjectionMatrix();
+  // клин
+  const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(Lb,0);sh.lineTo(Lb,Math.max(Hh,.01));sh.lineTo(0,0);
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:4,bevelEnabled:false});geo.translate(0,0,-2);
+  const wedge=new THREE.Mesh(geo,[std(0x5d6b80,.1,.65),std(0x7a8ba3,.2,.5)]);wedge.castShadow=wedge.receiveShadow=true;dyn.add(wedge);
+  // бетінің сызықтары, өлшеуіш
+  const tn=new THREE.Vector3(-sa,ca,0),tt=new THREE.Vector3(ca,sa,0);
+  for(let s=0;s<=LR+1e-6;s+=1){
+    const big=s%2===0,tk=new THREE.Mesh(new THREE.BoxGeometry(big?.5:.3,.05,.06),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
+    tk.position.set(s*ca,s*sa,2.02);tk.rotation.z=al+Math.PI/2*0;tk.position.addScaledVector(tn,-.02);tk.rotation.z=al;dyn.add(tk);tk.rotateZ(Math.PI/2);
+    if(big&&s>0){const l=lbl(String(s),'#ffffff',.5);l.position.set(s*ca-sa*.0,s*sa,2.5);l.position.addScaledVector(tn,-.65);dyn.add(l);}
+  }
+  const front=new THREE.Mesh(new THREE.PlaneGeometry(.0001,.0001),new THREE.MeshBasicMaterial());dyn.add(front);
+  // төменгі және жоғарғы тоқтатқыштар
+  [0,LR].forEach(s=>{const st=new THREE.Mesh(new THREE.BoxGeometry(.3,.9,3.2),std(0xd9422f,0,.6));st.position.set(s*ca,s*sa,0).addScaledVector(tn,.45).addScaledVector(tt,s===0?-.15:.15);st.rotation.z=al;st.castShadow=true;dyn.add(st);});
+  // бұрыш доғасы
+  const ap=[];for(let i=0;i<=30;i++){const a=al*i/30;ap.push(new THREE.Vector3(4.2*Math.cos(a),4.2*Math.sin(a),2.05));}
+  if(al>.01){const arc=new THREE.Line(new THREE.BufferGeometry().setFromPoints(ap),new THREE.LineBasicMaterial({color:0xffe08a,fog:false}));dyn.add(arc);
+    const ho=dashLine(0xffffff,.6);setLine(ho,new THREE.Vector3(0,0,2.05),new THREE.Vector3(5.4,0,2.05),1);dyn.add(ho);
+    const l=lbl('α = '+fmt(S.al,0)+'°','#ffe08a',.7);l.position.set(-1.9,.5,2.6);dyn.add(l);}
+  // блок
+  B.block=new THREE.Group();dyn.add(B.block);
+  const bm=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.0,1.6),std(0xd08a38,.05,.55));bm.castShadow=true;B.block.add(bm);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(1.62,.14,1.62),std(0x3a2a18,0,.8));band.position.y=-.5+.07;B.block.add(band);
+  B.ml=lbl('m = '+fmt(S.m,1)+' кг','#ffffff',.55);B.block.add(B.ml);B.ml.position.set(0,.2,.85);
+  // векторлар
+  const cols=[0xff6b5e,0x5fa8ff,0xffa23a,0x62e0f2,0xffffff,0xffb4aa,0xffb4aa];
+  B.ar=cols.map(c=>{const a=arrow(c);dyn.add(a);return a;});
+  B.lb=['mg','N','F үйк','F','ΣF','mg∥','mg⊥'].map((t,i)=>{const l=lbl(t,['#ff8a7e','#7fbaff','#ffb866','#7fe6f5','#ffffff','#ffc9c2','#ffc9c2'][i],.6);dyn.add(l);return l;});
+  scene3d.fit();scene3d.place();
+},
+place(){
+  if(!B.block)return;
+  const {ca,sa}=B,al=B.al,s=P.s,cx=s*ca,cy=s*sa;
+  B.block.position.set(cx-sa*.5,cy+ca*.5,0);B.block.rotation.z=al;
+  const {N,par}=forces(),mg=S.m*g,cen=new THREE.Vector3(cx-sa*.5,cy+ca*.5,0),bot=new THREE.Vector3(cx,cy,0);
+  const k=3.4/Math.max(mg,Math.abs(S.F),N,1);
+  const vecs=[
+    [cen,0,-mg],
+    [cen,-sa*N*0+(-sa)*N,ca*N],
+    [bot,ca*P.f,sa*P.f],
+    [cen,ca*S.F,sa*S.F],
+    [cen,ca*P.net,sa*P.net],
+    [cen,ca*(-par),sa*(-par)],
+    [cen,sa*(mg*ca),-ca*(mg*ca)]
+  ];
+  vecs.forEach((v,i)=>{
+    const show=S.vec&&i<5||S.comp&&i>=5,len=Math.hypot(v[1],v[2])*k;
+    B.ar[i].visible=show&&len>=.12;B.lb[i].visible=B.ar[i].visible;
+    if(B.ar[i].visible){setArrow(B.ar[i],v[0].x,v[0].y,v[1],v[2],k,1);B.lb[i].position.set(v[0].x+v[1]*k+Math.sign(v[1]||1)*.05,v[0].y+v[2]*k+(v[2]>=0?.45:-.45),0.9+i*.01);}
+  });
+},
+fit(){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!B.span)return;
+  const a=w/h,t=Math.tan(cam.fov*Math.PI/360);
+  const x0=-3,x1=B.Lb+3,y0=-3.4,y1=B.Hh+4.6;
+  const dist=Math.max((x1-x0)*1.05/(2*t*a),(y1-y0)*1.12/(2*t));
+  B.want={tx:(x0+x1)/2,ty:(y0+y1)/2,dist};orbit.minDistance=4;orbit.maxDistance=dist*3;fitT=1.4;
+}};
+const dir0=new THREE.Vector3(-.08,.12,1).normalize();
+cam.position.set(0,0,0);
+function frame(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();scene3d.fit();}
+scene3d.build();frame();
+if(B.want){orbit.target.set(B.want.tx,B.want.ty,0);cam.position.copy(orbit.target).addScaledVector(dir0,B.want.dist);orbit.update();}
+new ResizeObserver(frame).observe(stage);
+$('key').innerHTML='<span><i style="background:#ff6b5e"></i>mg</span><span><i style="background:#5fa8ff"></i>N</span><span><i style="background:#ffa23a"></i>F үйк</span><span><i style="background:#62e0f2"></i>F</span><span><i style="background:#fff"></i>ΣF</span>';
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  tickSim(dt);
+  if(fitT>0&&B.want){
+    fitT-=dt;const k=Math.min(1,dt*6),off=cam.position.clone().sub(orbit.target),cur=off.length();off.normalize();
+    orbit.target.x+=(B.want.tx-orbit.target.x)*k;orbit.target.y+=(B.want.ty-orbit.target.y)*k;
+    cam.position.copy(orbit.target).addScaledVector(off,cur+(B.want.dist-cur)*k);
+  }
+  scene3d.place();orbit.update();renderer.render(scene,cam);
+}
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body></html>
