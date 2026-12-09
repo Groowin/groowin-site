@@ -1,0 +1,453 @@
+<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Броун қозғалысы және диффузия</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: a 16:9 experiment stage is the focus. Controls and readings sit in a column on its right, the graph under it. On phones everything stacks. Dark lab look. */
+:root{color-scheme:dark;--bg:#0a0d14;--panel:#121722;--line:#27304a;--fg:#e9edf6;--mute:#93a0b8;--acc:#6ea8ff;--hot:#ffb454;--ok:#7be0a0;--rx:#ff7a6b;--ry:#62b4ff;
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);padding-block:10px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1680px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:clamp(20px,2.6vw,26px);margin:0;line-height:1.2}
+h2{font-size:16px;margin:0 0 8px}
+h3{font:500 13px var(--sans);color:var(--mute);margin:0}
+p{margin:0}
+.sub{color:var(--mute);font-size:13px}
+button{font:500 13px var(--sans);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#06101f}
+button.go{background:var(--hot);border-color:var(--hot);color:#1a1004;font-weight:700}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 304px;grid-template-areas:"head head" "stage side" "graph side";gap:10px;background:var(--bg)}
+#app:fullscreen{padding:10px;overflow:auto}
+header{position:relative}.by{position:absolute;right:0;top:-12px;font:500 11px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;opacity:.38;pointer-events:none;user-select:none}
+header{grid-area:head;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.stage{grid-area:stage;position:relative;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#9ec2e4;min-width:0}
+.stage canvas{display:block;position:absolute;inset:0;touch-action:none}
+.hud{position:absolute;left:10px;top:10px;font:12px/1.5 var(--mono);background:rgba(6,9,16,.78);border:1px solid var(--line);border-radius:6px;padding:5px 9px;pointer-events:none;white-space:pre}
+.key{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:2px;font:11px/1.35 var(--mono);background:rgba(6,9,16,.78);border:1px solid var(--line);border-radius:6px;padding:5px 9px;pointer-events:none}
+.key i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.hint{position:absolute;left:12px;bottom:8px;right:12px;font-size:12px;color:#0b2038;pointer-events:none;text-shadow:0 0 4px rgba(255,255,255,.6)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.side{grid-area:side;display:flex;flex-direction:column;gap:11px;align-self:stretch}
+.side .row{display:flex;flex-direction:column;gap:3px}
+.row label{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.row label b{font:600 13px var(--mono);color:var(--fg)}
+.row input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+.u{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;gap:8px;align-items:center}
+.u button{padding:2px 0}
+.status{font:600 14px var(--sans);padding:7px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg)}
+.status.yes{color:var(--ok);border-color:#2c5a43}
+.status.no{color:var(--hot);border-color:#6a4a22}
+dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0}
+dt{color:var(--mute);font-size:13px}dd{margin:0;font:600 13px var(--mono);text-align:right}
+.graph{grid-area:graph;position:relative;height:230px}
+.graph .gh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.graph canvas{position:absolute;left:14px;top:42px;width:calc(100% - 28px);height:calc(100% - 52px);display:block}
+@media (max-width:900px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "stage" "side" "graph"}
+ .graph{height:290px}
+}
+@media (max-width:560px){.hint{display:none}.hud{font-size:10px;padding:3px 6px}.key{display:none}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.eq{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:16px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0}
+.eq sub{font-size:.7em;line-height:0}.eq small{margin-left:auto;font:12px var(--sans);color:var(--mute)}
+.f{display:inline-flex;flex-direction:column;align-items:center;line-height:1.3}
+.f>span:first-child{border-bottom:1.5px solid currentColor;padding:0 6px 2px}
+.f>span:last-child{padding:2px 6px 0}
+summary{cursor:pointer;padding:6px 0}
+details p{color:var(--mute);padding-bottom:8px}
+select{font:500 13px var(--sans);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 6px;width:100%;min-width:0}
+.g3{display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 8px;font-size:13px}
+.g3>span{color:var(--mute)}.g3 i{font:600 13px var(--mono);text-align:right;font-style:normal}
+.g3 b{font:700 13px var(--mono);text-align:right}.ca{color:#ffb454}.cb{color:#62d6e8}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+select:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.sqrt{display:inline-flex;align-items:center}
+.sqrt>.rad{font-size:1.5em;line-height:1;margin-right:1px}
+.sqrt>.in{border-top:1.5px solid currentColor;padding:0 4px;margin-top:2px}
+@media (max-width:560px){.graph{height:330px}.graph canvas{top:86px;height:calc(100% - 96px)}}
+
+.bars{display:grid;gap:5px}.bars>div{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;font:12px var(--mono);color:var(--mute)}.bars i{display:block;height:10px;border-radius:5px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.bars b{display:block;height:100%;width:0;transition:width .08s linear}
+
+#app{grid-template-areas:"head head" "stage side"}
+.side{height:0;min-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.graph{display:none}
+@media (max-width:900px){#app{grid-template-areas:"head" "stage" "side"}.side{height:auto;min-height:0;overflow:visible}}
+
+</style>
+
+<main>
+<div id="app">
+  <header>
+<span class="by">Askerov Almas</span>
+    <div><h1>Броун қозғалысы және диффузия</h1><p class="sub">МКТ және газ заңдары · 6.1 · Молекулалардың жылулық қозғалысы, температура</p></div>
+    <button id="full">Толық экран</button>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="hud" id="hud"></div>
+    <div class="key" id="key"></div>
+    <div class="hint" id="hint">Алаңды тышқанмен немесе саусақпен айналдырыңыз, дөңгелекпен жақындатыңыз.</div>
+  </div>
+
+  <aside class="card side" aria-label="Параметрлер">
+    <div class="row"><h3>Тәжірибе</h3>
+      <div class="seg"><button id="k1" aria-pressed="true">Броун қозғалысы</button><button id="k2" aria-pressed="false">Диффузия</button></div>
+      <div class="sub" id="kdesc"></div>
+    </div>
+    <div class="row">
+      <label for="T">Температура T <b id="TV"></b></label>
+      <div class="u"><button id="Tm" aria-label="Азайту">−</button><input type="range" id="T" min="100" max="600" step="25" value="300"><button id="Tp" aria-label="Арттыру">+</button></div>
+    </div>
+    <div class="row" id="rM">
+      <label for="M">Броун бөлшегінің массасы M <b id="MV"></b></label>
+      <div class="u"><button id="Mm" aria-label="Азайту">−</button><input type="range" id="M" min="5" max="100" step="5" value="30"><button id="Mp" aria-label="Арттыру">+</button></div>
+    </div>
+    <div class="seg"><button id="go" class="go"></button><button id="rs">Қайта қою</button><button id="vec" aria-pressed="true">Векторлар</button></div>
+    <div class="status" id="status"></div>
+    <dl>
+      <dt id="t_1"></dt><dd id="r_1"></dd>
+      <dt id="t_2"></dt><dd id="r_2"></dd>
+      <dt id="t_3"></dt><dd id="r_3"></dd>
+      <dt id="t_4"></dt><dd id="r_4"></dd>
+      <dt id="t_5"></dt><dd id="r_5"></dd>
+      <dt id="t_6"></dt><dd id="r_6"></dd>
+    </dl>
+  </aside>
+</div>
+
+<div class="two">
+  <section class="card">
+    <h2>Не болып жатыр</h2>
+    <p>Зат ұсақ бөлшектерден (молекулалардан) тұрады, олар үздіксіз және ретсіз қозғалады. Газдың молекулалары бір-бірімен және ыдыс қабырғасымен серпімді соқтығысады. Температура неғұрлым жоғары болса, молекулалардың орташа кинетикалық энергиясы соғұрлым артады: Eₖ = (3/2)kT, сондықтан жылдамдық √T-ға пропорционал өседі. «Броун қозғалысы» тәжірибесінде ірі бөлшекке (мысалы, түйіршікке) молекулалар барлық жағынан соққы береді. Соққылар әр сәтте бірдей болмайтындықтан, бөлшек ретсіз қозғалып, күрделі із қалдырады. Бұл қозғалыс молекулалардың бар екенінің дәлелі. Бөлшек жеңіл болған сайын, ол қарқынды қозғалады, ал температура артса, қозғалыс жылдамдайды. «Диффузия» тәжірибесінде қалқамен бөлінген екі түрлі газ араласады: қалқа алынғанда қызыл және көк молекулалар бір-біріне қарай жылжып, ақыры бүкіл көлемге бірдей таралады. Араласу жылдамдығы температураға байланысты, өйткені ыстық газда молекулалар жылдамырақ қозғалады. Моделде бөлшектер екі өлшемді жазықтықта қозғалады, ал есептеулерде азот молекуласының (N₂) нақты мәндері беріледі: жылдамдық (v<sub>rms</sub> = √(3kT/m)) шын мәнмен көрсетіледі, көрнекілік үшін қозғалыс баяулатылған.</p>
+  </section>
+  <section class="card">
+    <h2>Формулалар</h2>
+    <div class="eq"><span>E<sub>k</sub> =</span><span class="f"><span>3</span><span>2</span></span><span>k T</span><small>молекуланың орташа кинетикалық энергиясы</small></div>
+    <div class="eq"><span>v<sub>rms</sub> =</span><span class="sqrt"><span class="f"><span>3 k T</span><span>m</span></span></span><small>орташа квадраттық жылдамдық</small></div>
+    <div class="eq"><span>⟨r²⟩ = 6 D t</span><small>диффузия кезіндегі орын ауыстыру</small></div>
+    <div class="eq"><span>D =</span><span class="f"><span>k T</span><span>6 π η r</span></span><small>Эйнштейн формуласы</small></div>
+    <div class="eq"><span>T = t + 273</span><small>Кельвин шкаласы, K</small></div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Бақылау сұрақтары</h2>
+  <details><summary>300 К температурада азот молекуласының (m = 4,65·10⁻²⁶ кг) орташа квадраттық жылдамдығы қандай?</summary><p>v<sub>rms</sub> = √(3kT/m) = √(3·1,38·10⁻²³·300/4,65·10⁻²⁶) ≈ 517 м/с. Модельдегі «v<sub>rms</sub> (N₂)» жолымен салыстырыңыз.</p></details>
+  <details><summary>Температураны 4 есе арттырсақ, молекулалардың жылдамдығы қалай өзгереді?</summary><p>v ∼ √T, сондықтан жылдамдық 2 есе артады, ал кинетикалық энергия 4 есе артады. Модельде T = 150 К және 600 К қойып, жылдамдықты салыстырыңыз.</p></details>
+  <details><summary>Неге Броун бөлшегінің қозғалысы ретсіз?</summary><p>Бөлшекке барлық жағынан әртүрлі санды молекула соққы береді, соққылардың қорытқысы әр сәтте өзгеріп отырады, сондықтан бөлшек әр кезде басқа бағытқа ығысады.</p></details>
+  <details><summary>Неге ыстық суда қант тез ериді?</summary><p>Температура артқанда молекулалардың жылдамдығы артады, диффузия тезірек жүреді. «Диффузия» тәжірибесінде T = 100 К және 600 К кезіндегі араласу уақытын салыстырыңыз.</p></details>
+</section>
+
+<p class="sub">Модель туралы: бөлшектер қатты дөңгелек түрінде екі өлшемді жәшікте қозғалады, бір-бірімен және қабырғамен толық серпімді соқтығысады. Броун бөлшегі – массасы M (молекула массасынан есе артық) ірі дөңгелек. Нақты азот молекуласы үшін m = 4,65·10⁻²⁶ кг, k = 1,38·10⁻²³ Дж/К. Көрсетілген қозғалыс баяулатылған, ал жылдамдықтың шамалары «v<sub>rms</sub> (N₂)» жолында шын мәнмен беріледі.</p>
+</main>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=(v,n)=>{let s=v.toFixed(n);if(/^-0([.]0*)?$/.test(s))s=s.slice(1);return s.replace('.',',');};
+const D2R=Math.PI/180;
+const niceStep=(x,n)=>{const raw=Math.max(x,1e-6)/n,e=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/e;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*e;};
+const tickFmt=v=>Math.abs(v)<1e-9?'0':(Math.abs(v)>=10||Number.isInteger(v)?String(Math.round(v*10)/10):String(Math.round(v*100)/100)).replace('.',',');
+/* −/+ батырмалы жүгірткі */
+function bindR(id,S,key,step,lo,hi,cb){
+  const r=Math.round,q=v=>r(v*100)/100;
+  $(id).oninput=e=>{S[key]=+e.target.value;cb();};
+  $(id+'m').onclick=()=>{S[key]=Math.max(lo,q(S[key]-step));cb();};
+  $(id+'p').onclick=()=>{S[key]=Math.min(hi,q(S[key]+step));cb();};
+}
+function bindFull(){
+  if(!$('app').requestFullscreen)$('full').hidden=true;
+  $('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen();if(p)p.catch(()=>{$('full').textContent='Қолжетімсіз';});};
+}
+/* график: cfg={x0,x1,y0,y1,series:[{pts,col,w,dash}],legend:[[col,text]],xl,yl,over:(ctx,px,py)=>{}} */
+function drawGraph(c,cfg){
+  const d=Math.min(2,window.devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+  c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);x.font='11px "IBM Plex Mono",monospace';x.textBaseline='middle';
+  const L=42,Rm=12,Tm=20,Bm=28,pw=w-L-Rm,ph=h-Tm-Bm;
+  let {x0,x1,y0,y1}=cfg;
+  if(y1-y0<1e-9){y1=y0+1;}
+  const px=v=>L+(v-x0)/(x1-x0||1)*pw,py=v=>Tm+ph-(v-y0)/(y1-y0||1)*ph;
+  const sx=niceStep(x1-x0,6),sy=niceStep(y1-y0,4);
+  x.strokeStyle='#27304a';x.fillStyle='#93a0b8';x.lineWidth=1;
+  x.textAlign='center';for(let v=Math.ceil(x0/sx-1e-9)*sx;v<=x1+1e-9;v+=sx){x.beginPath();x.moveTo(px(v),Tm);x.lineTo(px(v),Tm+ph);x.stroke();x.fillText(tickFmt(v),px(v),Tm+ph+10);}
+  x.textAlign='right';for(let v=Math.ceil(y0/sy-1e-9)*sy;v<=y1+1e-9;v+=sy){x.beginPath();x.moveTo(L,py(v));x.lineTo(w-Rm,py(v));x.stroke();x.fillText(tickFmt(v),L-5,py(v));}
+  if(y0<0&&y1>0){x.strokeStyle='#4b5578';x.beginPath();x.moveTo(L,py(0));x.lineTo(w-Rm,py(0));x.stroke();}
+  x.textAlign='center';x.fillText(cfg.xl||'',L+pw/2,h-5);
+  x.textAlign='left';x.fillText(cfg.yl||'',2,7);
+  let lx=L+pw-4;x.textAlign='right';const lg=cfg.legend||[];
+  for(let i=lg.length-1;i>=0;i--){const tw=x.measureText(lg[i][1]).width;x.fillStyle='#93a0b8';x.fillText(lg[i][1],lx,8);x.fillStyle=lg[i][0];x.fillRect(lx-tw-16,6,11,3);lx-=tw+26;}
+  x.save();x.beginPath();x.rect(L,Tm,pw,ph);x.clip();
+  cfg.series.forEach(s=>{x.strokeStyle=s.col;x.lineWidth=s.w||2;x.setLineDash(s.dash||[]);x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(px(p[0]),py(p[1])):x.moveTo(px(p[0]),py(p[1])));x.stroke();});
+  x.setLineDash([]);
+  if(cfg.over)cfg.over(x,px,py,{L,Tm,pw,ph});
+  x.restore();
+}
+
+function initScene(stage){
+let renderer=null;if(window.THREE&&THREE.OrbitControls){try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){}}
+if(!renderer)return null;
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const HAZE=0xbcd5ea;
+scene.background=new THREE.Color(HAZE);scene.fog=new THREE.Fog(HAZE,60,300);
+const cam=new THREE.PerspectiveCamera(34,16/9,.1,3000);
+function tex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');if(draw)draw(g,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}return t;}
+function makeEnv(){
+  const s=new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(60,40,60),new THREE.MeshBasicMaterial({color:0x8fb4d8,side:THREE.BackSide})));
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshBasicMaterial({color:0x4a6a35}));fl.rotation.x=-Math.PI/2;fl.position.y=-12;s.add(fl);
+  const sun=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.MeshBasicMaterial({color:0xfff3d8,side:THREE.DoubleSide}));sun.position.set(-14,24,10);sun.lookAt(0,0,0);s.add(sun);
+  return new THREE.PMREMGenerator(renderer).fromScene(s,.04).texture;
+}
+const env=makeEnv();
+const std=(color,metalness,roughness,extra)=>new THREE.MeshStandardMaterial(Object.assign({color,metalness,roughness,envMap:env,envMapIntensity:.5},extra||{}));
+// аспан
+const skyTex=tex(8,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2d63ad');gr.addColorStop(.28,'#5f97d2');gr.addColorStop(.46,'#a9cbe8');gr.addColorStop(.5,'#c9def0');gr.addColorStop(1,'#c9def0');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(1800,32,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));sky.renderOrder=-10;scene.add(sky);
+const glowTex=tex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,246,220,.7)');r.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=r;g.fillRect(0,0,64,64);});
+const sunS=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));sunS.scale.set(420,420,1);sunS.position.set(-900,700,-1100);scene.add(sunS);
+const mtn=tex(2048,160,(g,w,h)=>{
+  const ridge=(base,amp,col,seed)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,h);for(let i=0;i<=w;i+=8){const t=i/w*Math.PI*2;const y=base-amp*(.5+.5*Math.sin(t*3+seed))*(.6+.4*Math.sin(t*11+seed*2))-amp*.35*Math.abs(Math.sin(t*23+seed*3));g.lineTo(i,y);}g.lineTo(w,h);g.closePath();g.fill();};
+  ridge(h*.98,h*.78,'rgba(118,146,178,.9)',1.3);ridge(h*1.0,h*.45,'rgba(138,164,190,.95)',4.1);
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(.55,'rgba(201,222,240,0)');gr.addColorStop(1,'rgba(201,222,240,.95)');g.globalCompositeOperation='source-atop';g.fillStyle=gr;g.fillRect(0,0,w,h);
+});
+const mt=new THREE.Mesh(new THREE.CylinderGeometry(1750,1750,300,96,1,true),new THREE.MeshBasicMaterial({map:mtn,side:THREE.BackSide,transparent:true,fog:false,depthWrite:false,toneMapped:false}));mt.position.y=120;mt.renderOrder=-9;scene.add(mt);
+const cloudTex=tex(256,128,g=>{for(let i=0;i<26;i++){const x=40+Math.random()*176,y=48+Math.random()*34,r=18+Math.random()*26,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}});
+for(let i=0;i<9;i++){const c=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,fog:false,opacity:.85,toneMapped:false}));const an=(-.9+i*.23)*1.0;c.position.set(Math.sin(an)*1500+(Math.random()-.5)*200,230+Math.random()*220,-Math.cos(an)*1500);c.scale.set(520+Math.random()*260,200+Math.random()*80,1);c.renderOrder=-8;scene.add(c);}
+// жер
+const grass=tex(512,512,(g,w,h)=>{
+  g.fillStyle='#4a6d33';g.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){g.fillStyle=`rgba(${60+Math.random()*30|0},${95+Math.random()*30|0},${40+Math.random()*20|0},.25)`;g.beginPath();g.arc(Math.random()*w,Math.random()*h,10+Math.random()*30,0,7);g.fill();}
+  for(let i=0;i<14000;i++){const l=Math.random();g.fillStyle=`rgba(${(l<.5?40:110)+Math.random()*40|0},${(l<.5?80:150)+Math.random()*40|0},${30+Math.random()*25|0},${.25+Math.random()*.4})`;g.fillRect(Math.random()*w,Math.random()*h,1.5,2+Math.random()*4);}
+},true);
+grass.repeat.set(550,550);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(4400,4400),new THREE.MeshStandardMaterial({map:grass,roughness:1,metalness:0,envMap:env,envMapIntensity:.25}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+scene.add(new THREE.HemisphereLight(0xbcd8ff,0x4a5a30,.5));
+const sun=new THREE.DirectionalLight(0xfff0d8,1.15);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;scene.add(sun);scene.add(sun.target);
+const fill=new THREE.DirectionalLight(0xa8c8ff,.22);fill.position.set(10,6,20);scene.add(fill);
+
+const dyn=new THREE.Group();scene.add(dyn);
+function clearDyn(){
+  const mats=new Set(),geos=new Set();
+  dyn.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m));});
+  geos.forEach(g=>g.dispose());mats.forEach(m=>{if(m.map&&m.map!==glowTex)m.map.dispose();m.dispose();});
+  while(dyn.children.length)dyn.remove(dyn.children[0]);
+}
+function lbl(text,color,hh){
+  const c=document.createElement('canvas'),g=c.getContext('2d'),F=56;g.font='700 '+F+'px "IBM Plex Mono",monospace';
+  const tw=Math.ceil(g.measureText(text).width)+28;c.width=tw;c.height=F+24;
+  g.font='700 '+F+'px "IBM Plex Mono",monospace';g.textBaseline='middle';g.textAlign='center';
+  g.fillStyle='rgba(8,12,22,.72)';const r=18;g.beginPath();g.moveTo(r,2);g.arcTo(tw-2,2,tw-2,c.height-2,r);g.arcTo(tw-2,c.height-2,2,c.height-2,r);g.arcTo(2,c.height-2,2,2,r);g.arcTo(2,2,tw-2,2,r);g.fill();
+  g.fillStyle=color||'#fff';g.fillText(text,tw/2,c.height/2+2);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,fog:false}));
+  s.scale.set(c.width/c.height*hh,hh,1);s.renderOrder=20;return s;
+}
+function arrow(color){
+  const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color,toneMapped:false});
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10),m),head=new THREE.Mesh(new THREE.ConeGeometry(1,1,16),m);
+  g.add(shaft,head);g.userData={shaft,head};return g;
+}
+function setArrow(a,px,py,vx,vy,k,u){
+  const len=Math.hypot(vx,vy)*k;if(len<.12*u){a.visible=false;return;}
+  a.visible=true;a.position.set(px,py,0);a.rotation.z=Math.atan2(vy,vx)-Math.PI/2;
+  const hl=Math.min(len*.5,.55*u),sr=.075*u,hr=.2*u;
+  a.userData.shaft.scale.set(sr,len-hl,sr);a.userData.shaft.position.y=(len-hl)/2;
+  a.userData.head.scale.set(hr,hl,hr);a.userData.head.position.y=len-hl/2;
+}
+function dashLine(color,op){
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+  const l=new THREE.Line(g,new THREE.LineDashedMaterial({color,dashSize:1,gapSize:1,transparent:true,opacity:op,fog:false}));l.frustumCulled=false;return l;
+}
+function setLine(l,a,b,u){
+  const p=l.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;
+  l.material.dashSize=.35*u;l.material.gapSize=.3*u;l.computeLineDistances();
+}
+const orbit=new THREE.OrbitControls(cam,renderer.domElement);
+orbit.enableDamping=true;orbit.enablePan=false;orbit.maxPolarAngle=1.5;
+return {renderer,scene,cam,orbit,env,std,tex,sun,dyn,clearDyn,lbl,arrow,setArrow,dashLine,setLine,HAZE};
+}
+
+/* зертхана орта: қабырға (тесікті тақта), ағаш үстел, жарық. Масштаб: 1 бірлік = 10 см */
+function studio(I,o){
+  o=o||{};const {scene,sun,tex,dyn}=I;
+  scene.children.slice().forEach(c=>{if(!c.isLight&&c!==sun.target&&c!==dyn)c.visible=false;});
+  scene.background=new THREE.Color(0x0e1522);scene.fog=null;
+  scene.traverse(l=>{if(l.isHemisphereLight){l.intensity=.5;l.color.set(0xdbe6ff);l.groundColor.set(0x2a3042);}else if(l.isDirectionalLight&&l!==sun)l.intensity=.15;});
+  sun.intensity=.95;sun.position.set(-9,18,15);sun.target.position.set(0,3,0);sun.castShadow=true;
+  const ex=o.shadow||16;Object.assign(sun.shadow.camera,{left:-ex,right:ex,top:ex,bottom:-ex*.6,near:1,far:70});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+  const wt=tex(1024,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1c2a45');gr.addColorStop(1,'#101828');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='rgba(130,160,210,.16)';for(let x=6;x<w;x+=12.8)for(let y=6;y<h;y+=12.8){g.beginPath();g.arc(x,y,1.6,0,7);g.fill();}});
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(80,40),new THREE.MeshBasicMaterial({map:wt,toneMapped:false}));wall.position.set(0,14,-9);scene.add(wall);
+  const wood=tex(512,256,(g,w,h)=>{g.fillStyle='#8c5b34';g.fillRect(0,0,w,h);for(let i=0;i<260;i++){const y=Math.random()*h,l=Math.random();g.strokeStyle=l<.5?'rgba(60,32,14,'+(.1+Math.random()*.2)+')':'rgba(190,130,80,'+(.08+Math.random()*.15)+')';g.lineWidth=.6+Math.random()*1.6;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+Math.random()*5-2.5,w*.7,y+Math.random()*5-2.5,w,y+Math.random()*3);g.stroke();}});
+  const table=new THREE.Mesh(new THREE.BoxGeometry(80,1.2,24),new THREE.MeshStandardMaterial({map:wood,roughness:.65,metalness:0}));table.position.set(0,-.6,3);table.receiveShadow=true;scene.add(table);
+  return{wall,table};
+}
+function envLow(scene,k){scene.traverse(o=>{if(o.material&&o.material.isMeshStandardMaterial)o.material.envMapIntensity=k;});}
+
+const KB=1.38e-23,MN2=4.65e-26;
+const BW=22,BH=12.4,BY=6.9,R=.16,N1=240,N2=300,V0=6;     /* жәшік, молекула радиусы, 300 К кезіндегі жылдамдық */
+const XL=-BW/2,XR=BW/2,YB=BY-BH/2,YT=BY+BH/2;
+const S={mode:1,T:300,M:30,vec:true,wall:true};
+const kd={1:'Үлкен бөлшекке молекулалар соққы береді, оның ізін бақылаңыз.',2:'Қалқаны алып, екі газдың араласуын бақылаңыз.'};
+let N=N1,px,py,vx,vy,pm,pr,grp;
+const P={t:0,coll:0,path:0,x0:0,y0:0,tr:[],cl:[]};
+function rnd(){let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function init(){
+  N=S.mode===1?N1+1:N2;px=new Float32Array(N);py=new Float32Array(N);vx=new Float32Array(N);vy=new Float32Array(N);pm=new Float32Array(N);pr=new Float32Array(N);grp=new Uint8Array(N);
+  const sc=V0/Math.sqrt(2)*Math.sqrt(S.T/300);
+  const place=(i,x0,x1,y0,y1,r)=>{for(let t=0;t<400;t++){const x=x0+r+Math.random()*(x1-x0-2*r),y=y0+r+Math.random()*(y1-y0-2*r);let ok=true;for(let j=0;j<i;j++){const dx=x-px[j],dy=y-py[j],rr=r+pr[j];if(dx*dx+dy*dy<rr*rr){ok=false;break;}}if(ok||t===399){px[i]=x;py[i]=y;return;}}};
+  let s0=0;
+  if(S.mode===1){
+    pm[0]=S.M;pr[0]=.3*Math.cbrt(S.M);px[0]=0;py[0]=BY;vx[0]=0;vy[0]=0;s0=1;
+    for(let i=1;i<N;i++){pm[i]=1;pr[i]=R;place(i,XL,XR,YB,YT,R);vx[i]=sc*rnd();vy[i]=sc*rnd();}
+  }else{
+    for(let i=0;i<N;i++){pm[i]=1;pr[i]=R;grp[i]=i<N/2?0:1;place(i,grp[i]?.15:XL,grp[i]?XR:-.15,YB,YT,R);vx[i]=sc*rnd();vy[i]=sc*rnd();}
+  }
+  P.t=0;P.coll=0;P.path=0;P.x0=px[0];P.y0=py[0];P.tr=[];P.cl=[];P.wall=S.wall=true;
+}
+function rescale(f){for(let i=0;i<N;i++){vx[i]*=f;vy[i]*=f;}}
+function stepOnce(dt){
+  for(let i=0;i<N;i++){
+    px[i]+=vx[i]*dt;py[i]+=vy[i]*dt;const r=pr[i];
+    if(px[i]<XL+r){px[i]=XL+r;vx[i]=Math.abs(vx[i]);}if(px[i]>XR-r){px[i]=XR-r;vx[i]=-Math.abs(vx[i]);}
+    if(py[i]<YB+r){py[i]=YB+r;vy[i]=Math.abs(vy[i]);}if(py[i]>YT-r){py[i]=YT-r;vy[i]=-Math.abs(vy[i]);}
+    if(S.mode===2&&S.wall){if(grp[i]===0&&px[i]>-r){px[i]=-r;vx[i]=-Math.abs(vx[i]);}if(grp[i]===1&&px[i]<r){px[i]=r;vx[i]=Math.abs(vx[i]);}}
+  }
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+    const dx=px[j]-px[i],rr=pr[i]+pr[j];if(dx>rr||dx<-rr)continue;
+    const dy=py[j]-py[i];const d2=dx*dx+dy*dy;if(d2>=rr*rr||d2<1e-12)continue;
+    const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,vn=(vx[i]-vx[j])*nx+(vy[i]-vy[j])*ny;
+    const mi=pm[i],mj=pm[j],ov=rr-d,w=mi+mj;
+    px[i]-=nx*ov*mj/w;py[i]-=ny*ov*mj/w;px[j]+=nx*ov*mi/w;py[j]+=ny*ov*mi/w;
+    if(vn>0){const J=2*vn/(1/mi+1/mj);vx[i]-=J/mi*nx;vy[i]-=J/mi*ny;vx[j]+=J/mj*nx;vy[j]+=J/mj*ny;if(S.mode===1&&i===0)P.coll++;}
+  }
+}
+let acc=0;
+function step(dt){
+  acc+=dt;const h=1/240;let n=0;
+  while(acc>=h&&n<16){stepOnce(h);acc-=h;P.t+=h;n++;
+    if(S.mode===1){P.path+=Math.hypot(vx[0],vy[0])*h;}}
+  if(S.mode===1){const l=P.tr[P.tr.length-1];if(!l||Math.hypot(px[0]-l[0],py[0]-l[1])>.04){P.tr.push([px[0],py[0]]);if(P.tr.length>2500)P.tr.shift();}}
+}
+function mixing(){let rr=0,nr=0;for(let i=0;i<N;i++)if(grp[i]===0){nr++;if(px[i]>0)rr++;}return rr/nr;}
+/* ---------- басқару ---------- */
+bindR('T',S,'T',25,100,600,()=>{const f=Math.sqrt(S.T/P.Tprev);rescale(f);P.Tprev=S.T;ui();});
+bindR('M',S,'M',5,5,100,()=>{init();P.Tprev=S.T;ui();rebuild();});
+$('vec').onclick=()=>{S.vec=!S.vec;ui();};
+$('go').onclick=()=>{if(S.mode===1){P.tr=[];P.x0=px[0];P.y0=py[0];P.path=0;P.t=0;P.coll=0;}else{S.wall=!S.wall;}ui();};
+$('rs').onclick=()=>{init();P.Tprev=S.T;ui();rebuild();};
+[1,2].forEach(k=>$('k'+k).onclick=()=>{S.mode=k;init();P.Tprev=S.T;applyMode();ui();rebuild();});
+function applyMode(){const m=S.mode;[1,2].forEach(k=>$('k'+k).setAttribute('aria-pressed',k===m));$('kdesc').textContent=kd[m];$('rM').hidden=m!==1;}
+const TT={1:['Температура T','v<sub>rms</sub> (N₂, шын мән)','Броун бөлшегінің жылдамдығы','Орын ауыстыру |Δr|','Жүрген жол s','Соқтығыс жиілігі'],
+ 2:['Температура T','v<sub>rms</sub> (N₂, шын мән)','Қызыл молекулалар сол жақта','Қызыл молекулалар оң жақта','Араласу дәрежесі','Уақыт t']};
+function ui(){
+  $('TV').textContent=S.T+' К';$('MV').textContent=S.M+' m';$('T').value=S.T;$('M').value=S.M;$('vec').setAttribute('aria-pressed',S.vec);
+  $('go').textContent=S.mode===1?'Ізді өшіру':(S.wall?'Қалқаны алу':'Қалқаны қою');
+  for(let i=1;i<=6;i++)$('t_'+i).innerHTML=TT[S.mode][i-1];
+  const vr=Math.sqrt(3*KB*S.T/MN2);
+  let R6,msg,hud;
+  if(S.mode===1){
+    const v=Math.hypot(vx[0],vy[0]),d=Math.hypot(px[0]-P.x0,py[0]-P.y0),f=P.t>.5?P.coll/P.t:0;
+    R6=[S.T+' К ('+(S.T-273)+' °C)',fmt(vr,0)+' м/с',fmt(v,2)+' u/с',fmt(d,2)+' u',fmt(P.path,1)+' u',fmt(f,0)+' с⁻¹ (модель)'];
+    msg='Бөлшек ретсіз қозғалады: |Δr| = '+fmt(d,2)+', s = '+fmt(P.path,1);hud='T = '+S.T+' К\nM = '+S.M+' m\nсоқтығыс: '+P.coll;
+  }else{
+    const m=mixing(),L=P.wall&&P.t<.01?1:1-m,Rr=m;
+    R6=[S.T+' К ('+(S.T-273)+' °C)',fmt(vr,0)+' м/с',fmt((1-m)*100,0)+' %',fmt(m*100,0)+' %',fmt(Math.min(1,2*Math.min(m,1-m)*(S.wall?0:1)*1+ (S.wall?0:0))*100,0)+' %',fmt(P.t,1)+' с'];
+    const mix=Math.min(1,2*Math.min(m,1-m));
+    R6[4]=fmt(mix*100,0)+' %';
+    msg=S.wall?'Қалқа тұр: газдар араласпайды':(mix>.9?'Газдар араласты (шамамен 50% / 50%)':'Диффузия жүріп жатыр');
+    hud='T = '+S.T+' К\nараласу: '+fmt(mix*100,0)+' %\nt = '+fmt(P.t,1)+' с';
+  }
+  for(let i=1;i<=6;i++)$('r_'+i).innerHTML=R6[i-1];
+  const st=$('status');st.className='status yes';st.textContent=msg;$('hud').textContent=hud;
+}
+/* ---------- 3D ---------- */
+const stage=$('stage');let last=performance.now();
+init();P.Tprev=S.T;
+const I=initScene(stage);
+bindFull();applyMode();ui();
+window.__lab={S,P,step,ui,init,mixing,v:()=>{let e=0;for(let i=(S.mode===1?1:0);i<N;i++)e+=vx[i]*vx[i]+vy[i]*vy[i];return Math.sqrt(e/(N-(S.mode===1?1:0)));},ke:()=>{let e=0;for(let i=0;i<N;i++)e+=.5*pm[i]*(vx[i]*vx[i]+vy[i]*vy[i]);return e;}};
+function tickSim(dt){step(Math.min(.05,dt));ui();}
+if(!I){
+  $('hint').textContent='3D графика жүктелмеді. Интернетті тексеріп, бетті қайта ашыңыз. Есептеулер жұмыс істейді.';
+  (function f(n){tickSim((n-last)/1000);last=n;requestAnimationFrame(f);})(last);
+  return;
+}
+const {renderer,scene,cam,orbit,std,tex,sun,dyn,clearDyn,lbl,arrow,setArrow,dashLine,setLine}=I;
+studio(I,{shadow:22});
+orbit.minDistance=8;orbit.maxDistance=70;orbit.maxPolarAngle=Math.PI*.55;orbit.minPolarAngle=.35;
+const B={want:null,c:{x:0,y:BY,hw:BW/2+1.6,hh:BH/2+2.3}};
+function setLbl(s,text,color,hh){if(s.userData.t===text)return;const nl=lbl(text,color,hh);if(s.material.map)s.material.map.dispose();s.material.map=nl.material.map;s.material.needsUpdate=true;s.scale.copy(nl.scale);s.userData.t=text;nl.material.dispose();}
+const DZ=1.4;
+function build(){
+  clearDyn();
+  const gl=new THREE.Mesh(new THREE.BoxGeometry(BW,BH,DZ),new THREE.MeshPhysicalMaterial({color:0xcfe6ff,transparent:true,opacity:.07,roughness:.05,side:THREE.DoubleSide,depthWrite:false}));gl.position.set(0,BY,0);dyn.add(gl);
+  const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(BW,BH,DZ)),new THREE.LineBasicMaterial({color:0xcfe6ff}));ed.position.set(0,BY,0);dyn.add(ed);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(BW+.8,.5,DZ+1),std(0x2a3142,.5,.5));base.position.set(0,YB-.25,0);base.castShadow=base.receiveShadow=true;dyn.add(base);
+  const n=S.mode===1?N-1:N,off=S.mode===1?1:0;
+  const geo=new THREE.SphereGeometry(R,14,10);
+  B.mol=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),n);B.mol.frustumCulled=false;dyn.add(B.mol);B.off=off;
+  const col=new THREE.Color();
+  for(let i=0;i<n;i++){col.set(S.mode===1?0x62b8ff:(grp[i]===0?0xff6b5e:0x4aa3ff));B.mol.setColorAt(i,col);}
+  B.mol.instanceColor.needsUpdate=true;
+  if(S.mode===1){
+    B.big=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),std(0xe0b040,.5,.35));B.big.castShadow=true;dyn.add(B.big);
+    B.line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffd166,transparent:true,opacity:.9,toneMapped:false}));B.line.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(2500*3),3));B.line.frustumCulled=false;dyn.add(B.line);
+    B.va=arrow(0xffffff);dyn.add(B.va);B.vl=lbl('v','#ffffff',.9);dyn.add(B.vl);
+    B.t0=lbl('бөлшек (M = '+S.M+' m)','#ffd166',.8);dyn.add(B.t0);
+  }else{
+    B.wl=new THREE.Mesh(new THREE.BoxGeometry(.25,BH,DZ+.2),std(0xb9c3d6,.6,.35));B.wl.position.set(0,BY,0);B.wl.castShadow=true;dyn.add(B.wl);
+    const a=lbl('газ A','#ff8a7e',1.0);a.position.set(-BW/4,YT+1,0);dyn.add(a);const b=lbl('газ B','#7fc0ff',1.0);b.position.set(BW/4,YT+1,0);dyn.add(b);
+  }
+  envLow(scene,.22);fit();
+}
+function rebuild(){build();}
+const dm=new THREE.Object3D();
+function place(){
+  const n=S.mode===1?N-1:N;
+  for(let i=0;i<n;i++){const k=i+B.off;dm.position.set(px[k],py[k],0);dm.updateMatrix();B.mol.setMatrixAt(i,dm.matrix);}
+  B.mol.instanceMatrix.needsUpdate=true;
+  if(S.mode===1){
+    B.big.position.set(px[0],py[0],0);B.big.scale.setScalar(pr[0]);
+    const tr=P.tr,pos=B.line.geometry.attributes.position;for(let i=0;i<tr.length;i++)pos.setXYZ(i,tr[i][0],tr[i][1],pr[0]*.6);pos.needsUpdate=true;B.line.geometry.setDrawRange(0,tr.length);
+    const v=Math.hypot(vx[0],vy[0]);setArrow(B.va,px[0],py[0],v?vx[0]:1,v?vy[0]:0,Math.min(3,v*1.2),.5);B.va.position.z=pr[0]+.2;B.va.visible=S.vec&&v>.1;
+    setLbl(B.vl,'v = '+fmt(v,2),'#ffffff',.9);B.vl.position.set(px[0]+pr[0]+1.4,py[0]+pr[0]+.8,0);B.vl.visible=S.vec;
+    B.t0.position.set(px[0],py[0]-pr[0]-.9,0);B.t0.visible=S.vec;
+  }else B.wl.visible=S.wall;
+}
+function fit(){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  const a=w/h,t=Math.tan(cam.fov*Math.PI/360);
+  B.want={tx:B.c.x,ty:B.c.y,dist:Math.max(B.c.hw/(t*a),B.c.hh/t)*1.03};B.fitT=1.3;
+}
+const dir0=new THREE.Vector3(0,.04,1).normalize();
+function frame(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();fit();}
+build();frame();
+orbit.target.set(B.want.tx,B.want.ty,0);cam.position.copy(orbit.target).addScaledVector(dir0,B.want.dist);orbit.update();
+new ResizeObserver(frame).observe(stage);
+$('key').innerHTML='<span><i style="background:#62b8ff"></i>молекула</span><span><i style="background:#e0b040"></i>Броун бөлшегі</span><span><i style="background:#ffd166"></i>бөлшектің ізі</span><span><i style="background:#fff"></i>жылдамдық v</span>';
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  tickSim(dt);place();
+  if(B.fitT>0&&B.want){B.fitT-=dt;const k=Math.min(1,dt*6),off=cam.position.clone().sub(orbit.target),cur=off.length();off.normalize();
+    orbit.target.x+=(B.want.tx-orbit.target.x)*k;orbit.target.y+=(B.want.ty-orbit.target.y)*k;cam.position.copy(orbit.target).addScaledVector(off,cur+(B.want.dist-cur)*k);}
+  orbit.update();renderer.render(scene,cam);
+}
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body></html>
