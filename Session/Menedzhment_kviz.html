@@ -634,9 +634,10 @@ const ERR = {
 const errText = e => ERR[e] || ('Қате: ' + e);
 
 let TOKEN = null, ME = null, chkTimer = null, ITEMS = [];
-const SUBJECTS = [['mgmt','Менеджмент','🧭'],['tech','Заманауи технология','🎓'],['phil','Ғылым тарихы мен философиясы','📜']];
+const SUBJECTS = [['mgmt','Менеджмент','🧭'],['tech','Заманауи технология','🎓'],['tech50','Заманауи технология (50 қайталанбайтын)','🎯','tech',1050],['phil','Ғылым тарихы мен философиясы','📜']];
 let curSubj = null;
-function subjList(){ return SUBJECTS.map(x => ({ key:x[0], name:x[1], icon:x[2], n:ITEMS.filter(q => (q.s || 'mgmt') === x[0]).length })).filter(x => x.n); }
+const inSubj = (q, x) => (q.s || 'mgmt') === (x[3] || x[0]) && (!x[4] || (q.gid ?? q.id) < x[4]);
+function subjList(){ return SUBJECTS.map(x => ({ key:x[0], name:x[1], icon:x[2], n:ITEMS.filter(q => inSubj(q, x)).length })).filter(x => x.n); }
 function openSubjects(){
   clearTimeout(S.timer);
   const L = subjList();
@@ -654,7 +655,7 @@ function openSubjects(){
 }
 function openSubject(key){
   const info = SUBJECTS.find(x => x[0] === key); curSubj = key;
-  ALL = ITEMS.filter(q => (q.s || 'mgmt') === key).sort((a, b) => (a.gid ?? a.id) - (b.gid ?? b.id));
+  ALL = ITEMS.filter(q => inSubj(q, info)).sort((a, b) => (a.gid ?? a.id) - (b.gid ?? b.id));
   ALL.forEach((q, i) => { if (q.gid === undefined) q.gid = q.id; q.id = i; });
   N = ALL.length;
   progKey = key === 'mgmt' ? 'mgmt_prog_' + ME.login : 'mgmt_prog_' + ME.login + '_' + key; loadP();
