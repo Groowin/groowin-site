@@ -2040,6 +2040,15 @@ html[data-decor=tale] .toast{background:#fff;color:var(--ink);border:1px solid v
 html[data-decor=tale] :is(#frameFx,#seasonFx){display:none!important}
 html[data-decor=tale] body.in-app :is(#role,#xp,.mainhead .role){background:#EEF1F8!important;color:#1F2A44!important;border:0!important;text-shadow:none!important}
 html[data-decor=tale] .brand :is(.bw,.bt)::before,html[data-decor=tale] .brand :is(.bw,.bt)::after{display:none!important}
+/* ===== Қысқы декор (желтоқсан–ақпан, Ертегі қосулы кезде) ===== */
+#bootFx{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,#DDEBFF,#F6F4FF 60%,#FFF6E4);color:#1F2A44;transition:opacity .45s;overflow:hidden}
+#bootFx.out{opacity:0;pointer-events:none}
+#bootFx img{width:min(46vw,230px);height:auto;animation:bfBob 1.8s ease-in-out infinite;filter:drop-shadow(0 14px 18px rgba(60,50,140,.25))}
+#bootFx b{font-size:1.6rem;font-weight:800;margin-top:8px}#bootFx span{color:#667391;font-weight:600}
+#bootFx i{position:absolute;top:-6%;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(120,150,230,.6);animation:bfFall 4s linear infinite}
+#bootFx i:nth-of-type(1){left:8%;animation-delay:0s}#bootFx i:nth-of-type(2){left:20%;animation-delay:1.2s;width:6px;height:6px}#bootFx i:nth-of-type(3){left:33%;animation-delay:.5s}#bootFx i:nth-of-type(4){left:46%;animation-delay:2.1s;width:5px;height:5px}#bootFx i:nth-of-type(5){left:60%;animation-delay:.9s}#bootFx i:nth-of-type(6){left:72%;animation-delay:1.7s;width:6px;height:6px}#bootFx i:nth-of-type(7){left:85%;animation-delay:.3s}#bootFx i:nth-of-type(8){left:94%;animation-delay:2.6s;width:5px;height:5px}
+@keyframes bfBob{50%{transform:translateY(-8px) rotate(1.5deg)}}@keyframes bfFall{to{transform:translate3d(24px,115vh,0)}}
+html[data-decor=tale][data-wint] body.in-app .hm-hero::after{background-image:url(img/owl-winter.webp)}
 /* ===== Ертегі: талисман, рейтинг, нәтиже ===== */
 @keyframes owlBob{50%{transform:translateY(-6px) rotate(-2deg)}}
 html[data-decor=tale] body.in-app .hm-hero{position:relative;padding-right:112px;min-height:100px}
@@ -2084,6 +2093,8 @@ html[data-decor=tale] #rankBody td:first-child{font-size:1.25rem;text-align:cent
 </style>
 </head>
 <body>
+<div id="bootFx" hidden aria-hidden="true"><img src="img/frost.webp" alt=""><b>Groowin</b><span>Жүктелуде…</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<script>(function(){try{var m=new Date().getMonth();if(localStorage.getItem('decor')==='tale'&&(m===11||m<2)&&!matchMedia('(prefers-reduced-motion:reduce)').matches){var b=document.getElementById('bootFx');b.hidden=false;var t0=Date.now();addEventListener('load',function(){setTimeout(function(){b.classList.add('out');setTimeout(function(){b.remove()},500)},Math.max(0,1100-(Date.now()-t0)))});setTimeout(function(){if(b.parentNode)b.remove()},9000)}else{document.getElementById('bootFx').remove()}}catch(e){}})()</script>
 <canvas id="sky" aria-hidden="true"></canvas>
 <nav id="tabbar" aria-label="Негізгі мәзір" hidden></nav>
 <button class="icon-btn" id="fsBtn" aria-label="Толық экран"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
@@ -4151,7 +4162,7 @@ function lessonMap(auto, fromI) {
     const lb = el('span', 'lm-l', ((STEP_META[s.k] || ['•'])[0]) + ' ' + (s.t || STEP_TYPES[s.k] || '')), nb = el('i', 'lm-b', j < cur ? '✓' : String(j + 1));
     b.append(im, nb, lb); b.onclick = () => { if (auto) return; close(); if (j !== lessonRun.i) goStep(j); }; area.appendChild(b);
   });
-  const owl = document.createElement('img'); owl.src = 'img/owl.svg'; owl.alt = ''; owl.className = 'lm-owl'; const [fx, fy] = pos(fromI != null && fromI >= 0 && fromI < n ? fromI : cur), [cx, cy] = pos(cur);
+  const owl = document.createElement('img'); owl.src = isWinter() ? 'img/owl-winter.webp' : 'img/owl.svg'; owl.alt = ''; owl.className = 'lm-owl'; const [fx, fy] = pos(fromI != null && fromI >= 0 && fromI < n ? fromI : cur), [cx, cy] = pos(cur);
   owl.style.left = fx + '%'; owl.style.top = fy + '%'; area.appendChild(owl); setTimeout(() => { owl.style.left = cx + '%'; owl.style.top = cy + '%'; }, 120);
   card.append(head, area); o.appendChild(card); o.onclick = e => { if (e.target === o) close(); }; document.body.appendChild(o);
   if (auto) tm0 = setTimeout(close, 2800);
@@ -8919,7 +8930,7 @@ function resultPop(score, max, xp) {
   document.querySelectorAll('.resPop').forEach(n => n.remove());
   const pct = score / max, stars = pct >= .8 ? 3 : pct >= .5 ? 2 : 1, msg = pct >= .8 ? 'Керемет!' : pct >= .5 ? 'Жарайсың!' : 'Тырыса бер!';
   const w = document.createElement('div'); w.className = 'resPop'; w.setAttribute('role', 'status');
-  const im = document.createElement('img'); im.src = pct >= .8 ? 'img/owl-cheer.svg' : pct >= .5 ? 'img/trophy.webp' : 'img/owl.svg'; im.alt = ''; im.className = 'rp-img';
+  const im = document.createElement('img'); im.src = pct >= .8 ? 'img/owl-cheer.svg' : pct >= .5 ? 'img/trophy.webp' : (isWinter() ? 'img/owl-winter.webp' : 'img/owl.svg'); im.alt = ''; im.className = 'rp-img';
   const h = document.createElement('div'); h.className = 'rp-h'; h.textContent = msg;
   const st = document.createElement('div'); st.className = 'rp-st'; st.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   const sc = document.createElement('div'); sc.className = 'rp-sc'; sc.textContent = score + ' / ' + max + (xp != null && meRole === 'student' ? ' · ' + xp + ' XP' : '');
@@ -8942,6 +8953,7 @@ function applyIcons() {
 }
 document.querySelectorAll('#icSeg button').forEach(b => b.onclick = () => { ls.set('icons', b.dataset.i); applyIcons(); });
 // ===== Декор: стикерлер (Таза / Жеңіл / Бай) =====
+const isWinter = () => { const m = new Date().getMonth(); return m === 11 || m < 2; };
 function decorMode() { return ls.get('decor') === 'tale' ? 'tale' : 'off'; }
 const EMPTY_RE = /^[^\n]{0,70}(жоқ|бос|табылмады)[.!…\s]*$/i, EMPTY_SKIP = /sql|update-|қате|рұқсат/i;
 function stkScan() {
@@ -8949,12 +8961,12 @@ function stkScan() {
     e.dataset.st = '1'; const t = (e.textContent || '').trim();
     if (t.length < 6 || !EMPTY_RE.test(t) || EMPTY_SKIP.test(t) || e.closest('#dcSeg,#themeSeg')) return;
     const k = /кітап|материал|файл/i.test(t) ? 'books' : /жоспар|қмж/i.test(t) ? 'scroll' : /ойын/i.test(t) ? 'wand' : /тапсырма|үй жұмыс/i.test(t) ? 'flag' : /рейтинг|нәтиже|оқушы|балл/i.test(t) ? 'gem' : /сабақ/i.test(t) ? 'rocket' : /жаңалық|хабарлама/i.test(t) ? 'balloon' : 'chest';
-    const im = document.createElement('img'); im.className = 'stk'; im.alt = ''; im.width = im.height = 92; im.loading = 'lazy'; im.src = 'img/' + k + (/^(books|rocket|box)$/.test(k) ? '.webp' : '.svg'); im.onerror = () => { im.remove(); e.classList.remove('hasStk'); };
+    const im = document.createElement('img'); im.className = 'stk'; im.alt = ''; im.width = im.height = 92; im.loading = 'lazy'; const kk = isWinter() && k === 'chest' ? 'gift' : k; im.src = 'img/' + kk + (/^(books|rocket|box|gift)$/.test(kk) ? '.webp' : '.svg'); im.onerror = () => { im.remove(); e.classList.remove('hasStk'); };
     e.classList.add('hasStk'); e.prepend(im);
   });
 }
 function applyDecor() {
-  const d = decorMode(); document.documentElement.dataset.decor = d;
+  const d = decorMode(); document.documentElement.dataset.decor = d; if (d === 'tale' && isWinter()) document.documentElement.dataset.wint = '1'; else delete document.documentElement.dataset.wint;
   const b = $('decorBtn'); if (b) { b.setAttribute('aria-pressed', String(d === 'tale')); b.textContent = '🏰 Ертегі декоры: ' + (d === 'tale' ? 'қосулы' : 'өшірулі'); }
   stkScan();
 }
