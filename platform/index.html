@@ -2048,6 +2048,12 @@ html[data-decor=tale] .brand :is(.bw,.bt)::before,html[data-decor=tale] .brand :
 #bootFx i{position:absolute;top:-6%;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(120,150,230,.6);animation:bfFall 4s linear infinite}
 #bootFx i:nth-of-type(1){left:8%;animation-delay:0s}#bootFx i:nth-of-type(2){left:20%;animation-delay:1.2s;width:6px;height:6px}#bootFx i:nth-of-type(3){left:33%;animation-delay:.5s}#bootFx i:nth-of-type(4){left:46%;animation-delay:2.1s;width:5px;height:5px}#bootFx i:nth-of-type(5){left:60%;animation-delay:.9s}#bootFx i:nth-of-type(6){left:72%;animation-delay:1.7s;width:6px;height:6px}#bootFx i:nth-of-type(7){left:85%;animation-delay:.3s}#bootFx i:nth-of-type(8){left:94%;animation-delay:2.6s;width:5px;height:5px}
 @keyframes bfBob{50%{transform:translateY(-8px) rotate(1.5deg)}}@keyframes bfFall{to{transform:translate3d(24px,115vh,0)}}
+.run-ld{display:flex;align-items:center;gap:10px}
+.rl-track{position:relative;display:block;width:84px;height:58px;overflow:hidden;flex:none}
+.rl-img{position:absolute;left:0;bottom:0;height:54px;width:auto;translate:-10px 0;opacity:0;animation:rlRun 2.2s linear infinite,rlHop .36s ease-in-out infinite;filter:drop-shadow(0 4px 5px rgba(60,50,140,.25))}
+@keyframes rlRun{0%{translate:-10px 0;opacity:0}12%{opacity:1}88%{opacity:1}100%{translate:36px 0;opacity:0}}
+@keyframes rlHop{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-6px) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.rl-img{animation:none;translate:20px 0;opacity:1}}
 html[data-decor=tale][data-wint] body.in-app .hm-hero::after{background-image:url(img/owl-winter.webp)}
 /* ===== Ертегі: талисман, рейтинг, нәтиже ===== */
 @keyframes owlBob{50%{transform:translateY(-6px) rotate(-2deg)}}
@@ -8965,13 +8971,21 @@ function stkScan() {
     e.classList.add('hasStk'); e.prepend(im);
   });
 }
+function ldScan() {
+  if (document.documentElement.dataset.wint !== '1') return;
+  document.querySelectorAll('p.sub:not(.run-ld),.sl-msg:not(.run-ld)').forEach(e => {
+    if (e.closest('#bootFx') || !/^\s*Жүктелуде/.test(e.textContent || '')) return;
+    e.classList.add('run-ld'); const t = document.createElement('span'); t.className = 'rl-track'; t.setAttribute('aria-hidden', 'true');
+    const im = document.createElement('img'); im.className = 'rl-img'; im.alt = ''; im.src = 'img/frost.webp'; t.appendChild(im); e.prepend(t);
+  });
+}
 function applyDecor() {
   const d = decorMode(); document.documentElement.dataset.decor = d; if (d === 'tale' && isWinter()) document.documentElement.dataset.wint = '1'; else delete document.documentElement.dataset.wint;
   const b = $('decorBtn'); if (b) { b.setAttribute('aria-pressed', String(d === 'tale')); b.textContent = '🏰 Ертегі декоры: ' + (d === 'tale' ? 'қосулы' : 'өшірулі'); }
-  stkScan();
+  stkScan(); ldScan();
 }
 $('decorBtn').onclick = () => { ls.set('decor', decorMode() === 'tale' ? 'off' : 'tale'); applyDecor(); };
-{ let tm = 0; new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(stkScan, 200); }).observe(document.body, { childList: true, subtree: true }); }
+{ let tm = 0; new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => { stkScan(); ldScan(); }, 120); }).observe(document.body, { childList: true, subtree: true }); }
 applyDecor();
 applyIcons();
 
