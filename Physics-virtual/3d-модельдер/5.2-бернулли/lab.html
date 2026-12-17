@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Үзіліссіздік және Бернулли теңдеуі · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+.xin{display:flex;gap:6px;margin-top:8px}.xin input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:inherit;padding:6px 8px;font:600 14px var(--mono)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Үзіліссіздік және Бернулли теңдеуі · 3D зертхана</h1><p class="sub">Гидродинамика · 5.2 · Вентури құбыры мен пьезометрлер, Торричелли ағысы, аэродинамикалық құбырдағы қанат</p></div>
+  <div class="hb"><a class="btn" href="5.1%20Қысым,%20Паскаль%20және%20Архимед%20күші%203D%20зертхана.html">← 5.1</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="5">5×</button><button data-sp="1" aria-pressed="true">1×</button><button data-sp="0.25">¼×</button><button data-sp="0.05">1/20×</button>
+    </div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tabs" id="mode"><button data-m="v" aria-pressed="true">Вентури</button><button data-m="t" aria-pressed="false">Торричелли</button><button data-m="w" aria-pressed="false">Қанат</button></div>
+      <div id="vBox">
+        <div class="lbl" style="margin-top:8px">Сорғы шығысы Q <b id="qV"></b></div>
+        <input type="range" id="q" min="0" max="0.8" step="0.01" value="0.4" aria-label="Шығыс">
+        <div class="lbl">Тарылу d₂/d₁ <b id="rV"></b></div>
+        <input type="range" id="r" min="0.4" max="1" step="0.02" value="0.6" aria-label="Тарылу">
+        <div class="row2"><button id="hideQ">🎲 Q-ны жасыру (тапсырма)</button></div>
+        <div class="xin" id="qBox" hidden><input id="qIn" inputmode="decimal" placeholder="Q = ? л/с" aria-label="Шығыс жауабы"><button id="qChk">Тексеру</button></div>
+      </div>
+      <div id="tBox" hidden>
+        <div class="lbl" style="margin-top:8px">Ашық тесік биіктігі y</div><div class="chips" id="holes"></div>
+        <div class="lbl">Су деңгейі H <b id="HV"></b></div>
+        <input type="range" id="H" min="0.1" max="0.42" step="0.005" value="0.4" aria-label="Су деңгейі">
+        <label class="tog"><input type="checkbox" id="tap" checked> Кран ашық (деңгей тұрақты)</label>
+        <p class="sub" style="margin:4px 0 0">Кранды жапсаңыз ыдыс босайды: H(t) графигі жазылады. Уақытты 5× жылдамдатуға болады.</p>
+      </div>
+      <div id="wBox" hidden>
+        <div class="lbl" style="margin-top:8px">Ауа жылдамдығы v <b id="vwV"></b></div>
+        <input type="range" id="vw" min="0" max="25" step="0.5" value="10" aria-label="Ауа жылдамдығы">
+        <div class="lbl">Шабуыл бұрышы α <b id="alV"></b></div>
+        <input type="range" id="al" min="-8" max="22" step="1" value="6" aria-label="Шабуыл бұрышы">
+      </div>
+      <div class="read">
+        <div><span id="l1"></span><b id="o1">—</b></div><div><span id="l2"></span><b id="o2">—</b></div><div><span id="l3"></span><b id="o3">—</b></div>
+        <div><span id="l4"></span><b id="o4">—</b></div><div><span id="l5"></span><b id="o5">—</b></div><div><span id="l6"></span><b id="o6">—</b></div>
+      </div>
+      <div class="row2" style="margin-top:10px"><button class="go" id="rec">＋ Кестеге жазу</button></div>
+      <p class="calc" id="calc">Сорғыны қосып, үш пьезометрдегі су бағаналарын салыстырыңыз: тар жерде қысым неге аз?</p>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">График</h2></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Нәтижелер</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead id="th"></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">«Кестеге жазу» батырмасымен өлшеулерді жазыңыз.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">S₁v₁ = S₂v₂ = Q<small>үзіліссіздік теңдеуі</small></div>
+    <div class="eq">p + ρv²/2 + ρgh = const<small>Бернулли теңдеуі</small></div>
+    <div class="eq">Q = S₂√(2gΔh / (1 − (S₂/S₁)²))<small>Вентури шығыс өлшегіші</small></div>
+    <div class="eq">v = √(2g(H − y)) ,  L = 2√((H − y)·y)<small>Торричелли формуласы, ағыс қашықтығы</small></div>
+    <div class="eq">F<sub>y</sub> = ½ρv²S·C<sub>y</sub><small>қанаттың көтеру күші</small></div>
+    <details><summary>Пьезометр нені көрсетеді?</summary><p>Түтіктегі су бағанасының биіктігі h = p/(ρg) — құбырдағы статикалық қысымға тең. Тар жерде ағыс жылдамырақ, сондықтан Бернулли бойынша қысым аз — бағана төмен түседі. Тым тарылса, қысым атмосферадан да төмендейді: түтік ауаны сорады (эжектор, пульверизатор).</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>Вентури: Q мен d₂/d₁ өзгертіп, h₁, h₂, h₃ бағаналарын жазыңыз. Δh бойынша Q-ны есептеңіз.</li>
+      <li>Торричелли: әр тесіктен ағыстың қашықтығын (L) науадағы сызғышпен өлшеңіз.</li>
+      <li>Кранды жауып, ыдыстың босау уақытын бақылаңыз.</li>
+      <li>Қанат: түтін сызықтарын бақылаңыз, көтеру күшінің v² мен α-ға тәуелділігін зерттеңіз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 5.2 Бернулли ===================== */
+const GLB_APP="__GLB_APP__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),G0=9.81;
+const st={mode:"v",speed:1,Q:.4,r:.6,hid:null,hi:3,H:.4,tap:true,vw:10,al:6};
+const rows=[];window.__st=st;
+const lab=await makeLab({stage:$("stage"),id:"5.2",focus:V(0,1.0,-.05),
+  cam:[V(0,1.6,1.45),V(0,1.0,-.05)],
+  cams:[{name:"Жалпы көрініс",p:V(0,1.6,1.45),t:V(0,1.0,-.05)},{name:"Вентури",p:V(-.45,1.27,.6),t:V(-.45,1.1,-.18)},{name:"Торричелли",p:V(.36,1.4,.44),t:V(.3,.98,-.1)},
+    {name:"Аэро құбыр",p:V(.62,1.03,.8),t:V(.57,.98,.22)},{name:"Бүкіл кабинет",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
+  board:(x,w,h)=>{x.font="600 58px 'IBM Plex Mono',monospace";x.fillText("S₁v₁ = S₂v₂",60,110);x.fillText("p + ρv²/2 + ρgh = const",60,210);x.fillText("v = √(2gh)",60,310);x.fillText("Fy = ½ρv²S·Cy",60,410);
+    x.lineWidth=6;x.beginPath();x.moveTo(1250,120);x.lineTo(1400,120);x.lineTo(1450,160);x.lineTo(1550,160);x.lineTo(1600,120);x.lineTo(1750,120);x.stroke();x.beginPath();x.moveTo(1250,260);x.lineTo(1400,260);x.lineTo(1450,220);x.lineTo(1550,220);x.lineTo(1600,260);x.lineTo(1750,260);x.stroke()},
+  help:`<p class="sub">Вентури құбыры: d₁ = 4 см, тарылуда d₂ ауыстырылады; үш пьезометр статикалық қысымды су бағанасымен көрсетеді. Торричелли ыдысы: ішкі диаметрі 12 см, тесіктер d = 8 мм, әр 5 см сайын. Аэродинамикалық құбыр: қанат хордасы 8 см, қанаттың ұзындығы 18 см, таразы көтеру күшін өлшейді.</p>`,
+  keys:[["1/2/3","режим"]],
+  tour:[{sel:"#stage",text:"Үстелде үш қондырғы: сол жақта — Вентури құбыры мен пьезометрлер, ортада — тесіктері бар Торричелли ыдысы, алдыңғы оң жақта — аэродинамикалық құбыр."},
+    {sel:"#q",text:"Сорғы шығысын өзгертіп, бояу бөлшектерінің жылдамдығын тар жерде бақылаңыз."},
+    {sel:"#mode",text:"Режимдер арасында ауысыңыз: камера сәйкес қондырғыға ұшады."},
+    {sel:"#rec",text:"Әр өлшеуді кестеге жазыңыз."}]});
+const {scene}=lab;
+const gA=await parseGLB(GLB_APP);scene.add(shadowAll(gA.scene));
+const glassM=new THREE.MeshPhysicalMaterial({color:0xe2f1ff,transparent:true,opacity:.16,roughness:.05,depthWrite:false,side:THREE.DoubleSide});
+const waterM=new THREE.MeshPhysicalMaterial({color:0x3f8fdc,transparent:true,opacity:.45,roughness:.1,depthWrite:false});
+const chrome=new THREE.MeshStandardMaterial({color:0xd5d8de,metalness:.95,roughness:.12});
+function lcd(w,h,px,py,pz,pw){const T=canvasTex(w,h,null);const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,pw*h/w),new THREE.MeshBasicMaterial({map:T.tex,toneMapped:false}));m.position.set(px,py,pz);scene.add(m);
+  return (lab1,val,lab2,val2)=>{const x=T.ctx;x.fillStyle="#18281c";x.fillRect(0,0,w,h);x.fillStyle="#6fa65e";x.font="600 24px 'IBM Plex Mono'";x.fillText(lab1,14,30);if(lab2)x.fillText(lab2,w/2+10,30);
+    x.fillStyle="#a6f08a";x.font="600 58px 'IBM Plex Mono'";x.fillText(val,14,h-22);if(lab2)x.fillText(val2,w/2+10,h-22);T.tex.needsUpdate=true}}
+
+/* ===== Вентури ===== */
+const PY=.93,PZ=-.18,X0=-.8,X1=-.1,R1=.02,TAPS=[-.7,-.47,-.17];
+const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+const rad=x=>{const R2=R1*st.r;if(x<-.62)return R1;if(x<-.52)return R1+(R2-R1)*sm((x+.62)/.1);if(x<-.42)return R2;if(x<-.24)return R2+(R1-R2)*sm((x+.42)/.18);return R1};
+let pipeG=null,pipeW=null;
+function buildPipe(){[pipeG,pipeW].forEach(m=>{if(m){scene.remove(m);m.geometry.dispose()}});const P=[],W=[];for(let i=0;i<=140;i++){const x=X0+(X1-X0)*i/140;P.push(new THREE.Vector2(rad(x)+.0025,x));W.push(new THREE.Vector2(rad(x)-.0004,x))}
+  pipeG=new THREE.Mesh(new THREE.LatheGeometry(P,28),glassM);pipeW=new THREE.Mesh(new THREE.LatheGeometry(W,28),waterM);[pipeG,pipeW].forEach(m=>{m.rotation.z=-Math.PI/2;m.position.set(0,PY,PZ);scene.add(m)});pipeG.renderOrder=3;pipeW.renderOrder=2}
+// шығу иіні науаға
+{const c=new THREE.CatmullRomCurve3([V(X1-.005,PY,PZ),V(X1+.03,PY,PZ),V(X1+.06,PY-.03,PZ),V(X1+.07,.86,PZ)]);const m=new THREE.Mesh(new THREE.TubeGeometry(c,20,R1+.0025,16,false),new THREE.MeshStandardMaterial({color:0xd9dbe0,roughness:.4}));scene.add(m)}
+const piezo=TAPS.map((x,i)=>{const g=new THREE.Mesh(new THREE.CylinderGeometry(.0055,.0055,1.5-PY,14,1,true),glassM);g.position.set(x,(1.5+PY)/2,PZ);g.renderOrder=3;scene.add(g);
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.0042,.0042,1,10),new THREE.MeshStandardMaterial({color:0x2f7fd0,roughness:.2,transparent:true,opacity:.85}));scene.add(w);
+  const lb=canvasTex(64,64,(c)=>{c.fillStyle="#1a1a1a";c.font="700 44px 'IBM Plex Sans'";c.fillText("h"+"₁₂₃"[i],2,46)});const l=new THREE.Mesh(new THREE.PlaneGeometry(.025,.025),new THREE.MeshBasicMaterial({map:lb.tex,transparent:true}));l.position.set(x+.02,1.49,-.2285);scene.add(l);
+  const sT=canvasTex(64,1024,(c,W,H)=>{c.fillStyle="#fbfaf5";c.fillRect(0,0,W,H);c.fillStyle="#1a1a1a";c.strokeStyle="#1a1a1a";c.font="600 24px 'IBM Plex Mono'";for(let mm=30;mm<=560;mm+=5){const y=H-(mm-30)/530*H;c.lineWidth=mm%50?1.5:3;c.beginPath();c.moveTo(0,y);c.lineTo(mm%10?10:(mm%50?18:26),y);c.stroke();if(mm%50===0)c.fillText(mm/10,28,y+8)}});
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(.022,.53),new THREE.MeshBasicMaterial({map:sT.tex,toneMapped:false}));s.position.set(x+.018,PY+.03+.265,-.2285);scene.add(s);return {w,h:.1}});
+const NP=200,dye=new Float32Array(NP*3),dyeS=[];for(let i=0;i<NP;i++)dyeS.push({x:X0+Math.random()*(X1-X0),u:Math.sqrt(Math.random())*.8,f:Math.random()*6.283});
+const dyeG=new THREE.BufferGeometry();dyeG.setAttribute("position",new THREE.BufferAttribute(dye,3));const dyePts=new THREE.Points(dyeG,new THREE.PointsMaterial({color:0xff3b6b,size:.0045,sizeAttenuation:true}));dyePts.renderOrder=4;dyePts.frustumCulled=false;scene.add(dyePts);
+const bubbles=[];for(let i=0;i<14;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.002,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));b.visible=false;scene.add(b);bubbles.push({m:b,t:Math.random()})}
+const vLCD=lcd(320,128,-.5,.836,.0505,.09);
+function heads(Ql,r){const A1=Math.PI*R1*R1,A2=A1*r*r,v1=Ql/1000/A1,v2=v1/(r*r);const h3=.10+.25*Ql*Ql;const h1=h3+.04*Ql*Ql+.15*(v2-v1)**2/(2*G0);const h2=h1-(v2*v2-v1*v1)/(2*G0)-.01*Ql*Ql;return {v1,v2,h1,h2,h3,A1,A2}}
+const vel=x=>{const Ql=st.hid??st.Q;return Ql/1000/(Math.PI*rad(x)**2)};
+const Qnow=()=>st.hid??st.Q;
+
+/* ===== Торричелли ===== */
+const VX=.1,VZ=-.1,VR=.06,VB=.83,HOLES=[.05,.1,.15,.2,.25,.3,.35],AV=Math.PI*VR*VR,AH=Math.PI*.004*.004,PHI=.97,MU=.62,TRAY=.822;
+const T={H:.4,t:0,drain:false,data:[],done:false,acc:0};
+{const g=new THREE.Mesh(new THREE.CylinderGeometry(VR+.003,VR+.003,.47,36,1,true),glassM);g.position.set(VX,VB+.235,VZ);g.renderOrder=3;scene.add(g);
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(VR+.006,VR+.006,.008,36),new THREE.MeshStandardMaterial({color:0x2a2e35,roughness:.5}));b.position.set(VX,VB-.001,VZ);scene.add(b)}
+const tW=new THREE.Mesh(new THREE.CylinderGeometry(VR,VR,1,36),waterM);tW.renderOrder=2;scene.add(tW);
+const plugs=HOLES.map((y,i)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.0055,.0045,.012,10),new THREE.MeshStandardMaterial({color:0xc23b2a,roughness:.8}));p.rotation.z=Math.PI/2;p.position.set(VX+VR+.007,VB+y,VZ);scene.add(p);return p});
+const hlT=canvasTex(64,1024,(c,W,H)=>{c.clearRect(0,0,W,H);c.fillStyle="#fff";c.strokeStyle="#fff";c.font="600 24px 'IBM Plex Mono'";for(let mm=0;mm<=450;mm+=5){const y=H-mm/450*H;c.lineWidth=mm%50?1.5:3;c.beginPath();c.moveTo(0,y);c.lineTo(mm%10?10:(mm%50?18:26),y);c.stroke();if(mm%50===0&&mm>0)c.fillText(mm/10,28,y+8)}});
+{const s=new THREE.Mesh(new THREE.PlaneGeometry(.022,.45),new THREE.MeshBasicMaterial({map:hlT.tex,transparent:true,toneMapped:false}));s.position.set(VX-.03,VB+.225,VZ+VR+.0045);scene.add(s)}
+const rT=canvasTex(2048,96,(c,W,H)=>{c.fillStyle="#f4ead0";c.fillRect(0,0,W,H);c.fillStyle="#1a1a1a";c.strokeStyle="#1a1a1a";c.font="600 30px 'IBM Plex Mono'";for(let mm=0;mm<=760;mm+=5){const x=mm/760*W;c.lineWidth=mm%50?2:4;c.beginPath();c.moveTo(x,0);c.lineTo(x,mm%10?18:(mm%50?32:46));c.stroke();if(mm%50===0&&mm>0)c.fillText(mm/10,x-16,80)}});
+{const s=new THREE.Mesh(new THREE.PlaneGeometry(.76,.036),new THREE.MeshStandardMaterial({map:rT.tex,roughness:.6}));s.rotation.x=-Math.PI/2;s.position.set(VX+VR+.004+.38,TRAY+.0006,VZ+.03);scene.add(s)}
+const tapJet=new THREE.Mesh(new THREE.CylinderGeometry(.0035,.003,1,10),waterM);scene.add(tapJet);
+let jet=null,jetKey="";const drops=[];for(let i=0;i<40;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.0025,6,4),new THREE.MeshStandardMaterial({color:0x6fb2ff,transparent:true,opacity:.8}));scene.add(d);drops.push({m:d,p:Math.random(),o:new THREE.Vector3((Math.random()-.5)*.004,(Math.random()-.5)*.004,(Math.random()-.5)*.004)})}
+const splash=new THREE.Mesh(new THREE.RingGeometry(.004,.012,20),new THREE.MeshBasicMaterial({color:0xcfe6ff,transparent:true,opacity:.7,side:THREE.DoubleSide}));splash.rotation.x=-Math.PI/2;scene.add(splash);
+const jetV=()=>{const y=HOLES[st.hi];return T.H>y+.001?PHI*Math.sqrt(2*G0*(T.H-y)):0};
+const jetL=()=>{const y=HOLES[st.hi];return jetV()*Math.sqrt(2*(VB+y-TRAY)/G0)};
+function buildJet(){const v=jetV(),y=HOLES[st.hi];const key=st.hi+"_"+v.toFixed(3);if(key===jetKey)return;jetKey=key;if(jet){scene.remove(jet);jet.geometry.dispose();jet=null}if(v<.05)return;
+  const tf=Math.sqrt(2*(VB+y-TRAY)/G0),pts=[];for(let i=0;i<=30;i++){const t=tf*i/30;pts.push(V(VX+VR+.004+v*t,VB+y-G0*t*t/2,VZ))}
+  jet=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,.0032,8,false),waterM);jet.renderOrder=2;scene.add(jet)}
+
+/* ===== Қанат ===== */
+const WX=.57,WY=.98,WZ=.22,CH=.08,SP=.18,AREA=CH*SP,RHO=1.2;
+{const g=new THREE.Mesh(new THREE.BoxGeometry(.6,.2,.2),glassM);g.position.set(WX,.98,WZ);g.renderOrder=3;scene.add(g)}
+const wingG=new THREE.Group();wingG.position.set(WX,WY,WZ);scene.add(wingG);
+{const sh=new THREE.Shape(),N=40,up=[],lo=[];for(let i=0;i<=N;i++){const b=Math.PI*i/N,x=(1-Math.cos(b))/2;const yt=5*.12*(.2969*Math.sqrt(x)-.126*x-.3516*x*x+.2843*x**3-.1015*x**4);const yc=x<.4?.04/.16*(.8*x-x*x):.04/.36*(.2+.8*x-x*x);up.push([x,yc+yt]);lo.push([x,yc-yt])}
+ up.forEach(([x,y],i)=>i?sh.lineTo((x-.25)*CH,y*CH):sh.moveTo((x-.25)*CH,y*CH));lo.slice().reverse().forEach(([x,y])=>sh.lineTo((x-.25)*CH,y*CH));
+ const geo=new THREE.ExtrudeGeometry(sh,{depth:SP,bevelEnabled:false});geo.translate(0,0,-SP/2);const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xe8ecf2,metalness:.3,roughness:.35}));m.castShadow=true;wingG.add(m);
+ window.__wingUp=up;window.__wingLo=lo}
+const strut=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,WY-.865,8),chrome);strut.position.set(WX,(WY+.865)/2,WZ);scene.add(strut);
+const rotor=new THREE.Group();rotor.position.set(.21,.98,WZ);scene.add(rotor);for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(.008,.1,.03),new THREE.MeshStandardMaterial({color:0x9aa3b0,metalness:.6,roughness:.3}));b.position.y=.05;const p=new THREE.Group();p.rotation.x=i*Math.PI*2/5;b.rotation.y=.5;p.add(b);rotor.add(p)}
+{const hub=new THREE.Mesh(new THREE.SphereGeometry(.025,16,10),new THREE.MeshStandardMaterial({color:0xd12a1f,metalness:.4,roughness:.3}));hub.position.set(.215,.98,WZ);scene.add(hub)}
+const NR=11,NC=46,SZ=WZ+.095,smoke=new Float32Array(NR*NC*3),smokeS=[];for(let j=0;j<NR;j++)for(let i=0;i<NC;i++)smokeS.push({y0:.9+j*.016,x:.28+(.86-.28)*i/NC,j:Math.random()});
+const smG=new THREE.BufferGeometry();smG.setAttribute("position",new THREE.BufferAttribute(smoke,3));const smP=new THREE.Points(smG,new THREE.PointsMaterial({color:0xffffff,size:.0045,transparent:true,opacity:.9}));smP.renderOrder=4;smP.frustumCulled=false;scene.add(smP);
+const wLCD=lcd(512,128,WX,.835,.4005,.15);
+const CL=a=>a<=14?.058*(a+4):Math.max(.55,1.044-.06*(a-14));
+const CD=a=>.03+CL(a)**2/5.65+(a>14?.02*(a-14):0);
+const lift=()=>.5*RHO*st.vw*st.vw*AREA*CL(st.al),drag=()=>.5*RHO*st.vw*st.vw*AREA*CD(st.al);
+function disp(x,y0,jit){const a=st.al*Math.PI/180,cl=CL(st.al);const xr=(x-WX)/CH,d=(y0-WY)/CH;
+  let y=y0+(-.14*CH*cl*Math.tanh(2*xr))/(1+.8*Math.abs(d)),x2=x;
+  // профильді айналып өту
+  const ca=Math.cos(a),sa=Math.sin(a);const px=x-WX,py=y-WY;const xw=px*ca-py*sa,yw=px*sa+py*ca;const u=xw/CH+.25;
+  if(u>-.15&&u<1.15){const uu=Math.max(0,Math.min(1,u));const ki=Math.max(0,Math.min(40,Math.round(Math.acos(1-2*uu)/Math.PI*40)));const U=window.__wingUp,L=window.__wingLo;const yu=U[ki][1]*CH+.0025,yl=L[ki][1]*CH-.0025;
+    const mid=(yu+yl)/2;let yn=yw;const fade=u<0?1+u/.15:u>1?1-(u-1)/.15:1;if(yw>mid&&yw<yu+.004)yn=yw+(yu+.004-yw)*fade;if(yw<=mid&&yw>yl-.004)yn=yw-(yw-(yl-.004))*fade;
+    y=WY+(-xw*sa+yn*ca);x2=WX+xw*ca+yn*sa}
+  if(jit&&st.al>14&&d>-.3&&xr>.2)y+=(Math.random()-.4)*.004*(st.al-14)/3;return [x2,y]}
+function smokeAt(s,dt){const cl=CL(st.al),v=st.vw;const xr=(s.x-WX)/CH,d=(s.y0-WY)/CH;const bump=Math.exp(-((xr/.9)**2));
+  const f=d>0?1+.55*cl*bump/(1+1.2*Math.abs(d)):1-.3*cl*bump/(1+1.2*Math.abs(d));
+  s.x+=Math.max(.15,f)*v*.06*dt;if(s.x>.86)s.x-=.58;const r=disp(s.x,s.y0,true);s.x2=r[0];return r[1]}
+const NL=90,lines=[];for(let j=0;j<NR;j++){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(NL*3),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.75}));l.frustumCulled=false;scene.add(l);lines.push(l)}
+function drawLines(){lines.forEach((l,j)=>{const y0=.9+j*.016,P=l.geometry.attributes.position.array;for(let i=0;i<NL;i++){const r=disp(.28+.58*i/(NL-1),y0,true);P[i*3]=r[0];P[i*3+1]=r[1];P[i*3+2]=SZ-.002}l.geometry.attributes.position.needsUpdate=true;l.visible=st.vw>.3})}
+
+/* --- Интерфейс --- */
+HOLES.forEach((y,i)=>{const b=document.createElement("button");b.textContent=y*100+" см";b.dataset.i=i;$("holes").appendChild(b)});
+$("holes").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.hi=+b.dataset.i;jetKey="";noiseBurst(.1,700,.03);sync()};
+$("q").oninput=e=>{st.Q=+e.target.value;sync()};$("r").oninput=e=>{st.r=+e.target.value;buildPipe();sync()};
+$("H").oninput=e=>{st.H=+e.target.value;if(st.tap)T.drain=false;sync()};
+$("tap").onchange=e=>{st.tap=e.target.checked;if(!st.tap){T.drain=true;T.t=0;T.data=[[0,T.H]];T.done=false;T.H0=T.H;toast("Кран жабылды — ыдыс босап жатыр")}else{T.drain=false}sync();drawGraph()};
+$("vw").oninput=e=>{st.vw=+e.target.value;sync()};$("al").oninput=e=>{st.al=+e.target.value;sync()};
+$("hideQ").onclick=()=>{st.hid=Math.round((.2+Math.random()*.55)*100)/100;$("qBox").hidden=false;$("q").disabled=true;sync();$("calc").innerHTML="Сорғы белгісіз шығыспен жұмыс істеп тұр. Пьезометрлер бойынша Δh = h₁ − h₂ өлшеп, Q-ны есептеңіз."};
+$("qChk").onclick=()=>{const v=+$("qIn").value.replace(",",".");if(!(v>0)||st.hid==null)return;const e=Math.abs(v/st.hid-1);if(e<.05){M.done("meas");$("calc").innerHTML=`Дұрыс! Q = ${fmt(st.hid,2)} л/с (сіздікі ${fmt(v,3)}, қателік ${fmt(e*100,1)}%).`;st.Q=st.hid;$("q").value=st.Q;st.hid=null;$("q").disabled=false;$("qBox").hidden=true;sync()}
+  else $("calc").innerHTML=`Әлі емес (${v>st.hid?"көп":"аз"}). Q = S₂√(2gΔh/(1 − (S₂/S₁)²)), S₂ = π(d₂/2)², d₁ = 4 см.`};
+$("mode").onclick=e=>{const b=e.target.closest("button");if(!b)return;setMode(b.dataset.m)};
+function setMode(m){st.mode=m;sync();lab.cam({v:1,t:2,w:3}[m]);renderTable();drawGraph();$("calc").innerHTML={v:"Сорғыны қосып, үш пьезометрдегі су бағаналарын салыстырыңыз: тар жерде қысым неге аз?",t:"Тесікті таңдап, ағыстың науаға түскен жерін сызғыштан оқыңыз.",w:"Ауаны қосып, түтін сызықтарын бақылаңыз: қанаттың үстінде ағыс жылдамырақ."}[m]}
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
+const LBL={v:["h₁, см","h₂, см","h₃, см","v₁, м/с","v₂, м/с","Δh₁₂, см"],t:["H, см","y, см","v, м/с","L, см","2√((H−y)y), см","t, с"],w:["Fy, Н","Fx, Н","Cy","q = ρv²/2, Па","v, м/с","α, °"]};
+function sync(){$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===st.mode));$("vBox").hidden=st.mode!=="v";$("tBox").hidden=st.mode!=="t";$("wBox").hidden=st.mode!=="w";
+  $("holes").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===st.hi));plugs.forEach((p,i)=>p.visible=i!==st.hi);
+  $("qV").textContent=st.hid!=null?"??? л/с":fmt(st.Q,2)+" л/с";$("rV").textContent=fmt(st.r,2)+" (d₂ = "+fmt(st.r*4,1)+" см)";$("HV").textContent=fmt((st.tap?st.H:T.H)*100,1)+" см";$("vwV").textContent=fmt(st.vw,1)+" м/с";$("alV").textContent=st.al+"°";
+  LBL[st.mode].forEach((t,i)=>$("l"+(i+1)).textContent=t)}
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const m={Digit1:"v",Digit2:"t",Digit3:"w"}[e.code];if(m)setMode(m)});
+
+/* --- Кесте, график --- */
+function rec(){let r;if(st.mode==="v"){const h=piezo.map(p=>p.h),H=heads(Qnow(),st.r);r={md:"v",Q:st.hid!=null?null:st.Q,r:st.r,h1:h[0],h2:h[1],h3:h[2],v1:H.v1,v2:H.v2};if(st.hid==null){if(st.Q===0)M.done("zero");const R=rows.filter(q=>q.md==="v"&&q.Q===st.Q);if(new Set(R.map(q=>q.r).concat([st.r])).size>=3)M.done("cont")}}
+  else if(st.mode==="t"){if(jetV()<.05){toast("Ағыс жоқ");return}const y=HOLES[st.hi];r={md:"t",H:T.H,y,L:jetL(),v:jetV(),Lt:2*Math.sqrt((T.H-y)*y)};const R=rows.filter(q=>q.md==="t"&&Math.abs(q.H-T.H)<.003).concat([r]);if(R.length>=3)M.done("tor");
+    if(R.length>=3){const best=R.reduce((a,b)=>b.L>a.L?b:a);if(new Set(R.map(q=>q.y)).size>=3&&Math.abs(best.y-T.H/2)<=.026&&best===r)M.done("max")}}
+  else{if(st.vw<1){toast("Ауа өшірулі");return}r={md:"w",v:st.vw,al:st.al,F:lift(),Fx:drag(),cy:CL(st.al)};const R=rows.filter(q=>q.md==="w");
+    if(R.some(q=>q.al===r.al&&Math.abs(q.v/r.v-2)<.05||q.al===r.al&&Math.abs(r.v/q.v-2)<.05))M.done("v2");if(r.F<0)M.done("neg");const all=R.concat([r]);if(all.some(q=>q.al>=16)&&all.some(q=>q.al>=12&&q.al<=14)){const a=all.filter(q=>q.al>=16).map(q=>q.cy),b=all.filter(q=>q.al>=12&&q.al<=14).map(q=>q.cy);if(Math.max(...a)<Math.max(...b))M.done("stall")}}
+  r.n=rows.length+1;rows.push(r);beep(900,.04,.04);renderTable();drawGraph()}
+$("rec").onclick=rec;
+function renderTable(){const H={v:"<tr><th>№</th><th>Q, л/с</th><th>d₂/d₁</th><th>h₁, см</th><th>h₂, см</th><th>h₃, см</th><th>Δh₁₂, см</th><th>v₁, м/с</th><th>v₂, м/с</th></tr>",t:"<tr><th>№</th><th>H, см</th><th>y, см</th><th>L, см</th><th>2√((H−y)y), см</th><th>v = √(2g(H−y)), м/с</th></tr>",w:"<tr><th>№</th><th>v, м/с</th><th>α, °</th><th>Fy, Н</th><th>Fx, Н</th><th>Cy</th></tr>"};
+  $("th").innerHTML=H[st.mode];const R=rows.filter(r=>r.md===st.mode);$("tEmpty").hidden=R.length>0;
+  $("tb").innerHTML=R.map(r=>r.md==="v"?`<tr><td>${r.n}</td><td>${r.Q==null?"?":fmt(r.Q,2)}</td><td>${fmt(r.r,2)}</td><td>${fmt(r.h1*100,1)}</td><td>${r.h2<0?"< 0":fmt(r.h2*100,1)}</td><td>${fmt(r.h3*100,1)}</td><td>${r.h2<0?"—":fmt((r.h1-r.h2)*100,1)}</td><td>${r.Q==null?"?":fmt(r.v1,2)}</td><td>${r.Q==null?"?":fmt(r.v2,2)}</td></tr>`:
+    r.md==="t"?`<tr><td>${r.n}</td><td>${fmt(r.H*100,1)}</td><td>${fmt(r.y*100,0)}</td><td>${fmt(r.L*100,1)}</td><td>${fmt(r.Lt*100,1)}</td><td>${fmt(Math.sqrt(2*G0*(r.H-r.y)),2)}</td></tr>`:
+    `<tr><td>${r.n}</td><td>${fmt(r.v,1)}</td><td>${r.al}</td><td>${fmt(r.F,2)}</td><td>${fmt(r.Fx,3)}</td><td>${fmt(r.cy,2)}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{for(let i=rows.length-1;i>=0;i--)if(rows[i].md===st.mode)rows.splice(i,1);renderTable();drawGraph()};
+$("csv").onclick=()=>{const L=rows.map(r=>r.md==="v"?[r.n,"Вентури",r.Q??"?",r.r,r.h1.toFixed(4),r.h2.toFixed(4),r.h3.toFixed(4)]:r.md==="t"?[r.n,"Торричелли",r.H.toFixed(3),r.y,r.L.toFixed(4)]:[r.n,"қанат",r.v,r.al,r.F.toFixed(3),r.Fx.toFixed(4)]);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+L.map(x=>x.join(";").replace(/\./g,",")).join("\n")],{type:"text/csv"}));a.download="бернулли.csv";a.click()};
+const gc=$("graph");
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const c=G.c;
+  if(st.mode==="v"){$("gTitle").textContent="Пьезометрлік сызық: қысым құбыр бойымен";G.axes(70,60,"x, см","h, см",0,-40);const H=heads(Qnow(),st.r);const pts=[];
+    const Ql=Qnow(),lt=H.h1-H.h3,l1=.01*Ql*Ql;for(let i=0;i<=140;i++){const x=X0+(X1-X0)*i/140,v=vel(x);const loss=x<-.42?l1*sm((x-TAPS[0])/(TAPS[1]-TAPS[0])):l1+(lt-l1)*sm((x+.42)/(TAPS[2]+.42));const h=H.h1-(v*v-H.v1*H.v1)/(2*G0)-loss;pts.push([G.X((x-X0)*100,70),G.Y(Math.max(-40,Math.min(60,h*100)),60,-40)])}
+    // контур: дәл есеп нүктелері
+    G.line(pts,"#6ea8ff88",1.5,[5,4]);piezo.forEach((p,i)=>G.dot(G.X((TAPS[i]-X0)*100,70),G.Y(Math.max(-40,p.h*100),60,-40),"#7be0a0",5));
+    const rp=[],rn=[];for(let i=0;i<=70;i++){const x=X0+(X1-X0)*i/70;rp.push([G.X((x-X0)*100,70),G.Y(-30+rad(x)*400,60,-40)]);rn.push([G.X((x-X0)*100,70),G.Y(-30-rad(x)*400,60,-40)])}G.line(rp,"#93a0b8",1.5);G.line(rn,"#93a0b8",1.5);
+    $("fit").textContent=`Жасыл нүктелер — пьезометрлер; үзік сызық — Бернулли бойынша идеал қысым. Төменде — құбырдың пішіні. Q·S: v₁ = ${fmt(H.v1,2)} м/с, v₂ = ${fmt(H.v2,2)} м/с.`}
+  else if(st.mode==="t"){if(T.drain||T.data.length>2){$("gTitle").textContent="Ыдыстың босауы H(t)";const tm=nice(Math.max(20,...T.data.map(d=>d[0]))),y=HOLES[st.hi];G.axes(tm,45,"t, с","H, см");G.line(T.data.map(d=>[G.X(d[0],tm),G.Y(d[1]*100,45)]),"#7be0a0",2);
+      const H0=T.H0??T.H,k=MU*AH/AV*Math.sqrt(2*G0),th=[];for(let i=0;i<=60;i++){const t=tm*i/60;const s=Math.sqrt(H0-y)-k*t/2;th.push([G.X(t,tm),G.Y((y+Math.max(0,s)**2)*100,45)])}G.line(th,"#ffb45488",1.5,[5,4]);
+      $("fit").textContent=`Үзік сызық — теория: √(H − y) уақытқа сызықты кемиді (μ = ${MU}). Ағыс әлсіреген сайын баяу ағады.`}
+    else{$("gTitle").textContent="Ағыс қашықтығы L тесік биіктігіне қарай";const Hs=T.H;G.axes(40,50,"y, см","L, см");const th=[];for(let i=0;i<=80;i++){const y=Hs*i/80;th.push([G.X(y*100,40),G.Y(2*PHI*Math.sqrt(Math.max(0,(Hs-y)*(y+.008)))*100,50)])}G.line(th,"#ffb45488",1.5,[5,4]);
+      rows.filter(r=>r.md==="t").forEach(r=>G.dot(G.X(r.y*100,40),G.Y(r.L*100,50),Math.abs(r.H-Hs)<.003?"#7be0a0":"#5a6680"));$("fit").textContent="Үзік сызық — теория (ағымдағы H). Ең алыс ағыс — y = H/2 тесігінен."}}
+  else{$("gTitle").textContent="Көтеру коэффициенті Cy(α)";G.axes(22,1.4,"α, °","Cy",-8,-.4);const th=[];for(let a=-8;a<=22;a+=.5)th.push([G.X(a,22,-8),G.Y(CL(a),1.4,-.4)]);G.line(th,"#ffb45488",1.5,[5,4]);
+    rows.filter(r=>r.md==="w").forEach(r=>G.dot(G.X(r.al,22,-8),G.Y(r.F/(.5*RHO*r.v*r.v*AREA),1.4,-.4),"#7be0a0"));G.dot(G.X(st.al,22,-8),G.Y(CL(st.al),1.4,-.4),"#fff",3);
+    $("fit").textContent="Cy = Fy/(½ρv²S) — жылдамдыққа тәуелсіз. α ≈ 14°-тан кейін ағын қанат бетінен үзіледі (срыв): көтеру күші кенет азаяды."}}
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"zero",t:"Ағыс жоқ",d:"Q = 0 кезінде пьезометрлерді жазыңыз: барлық бағана бірдей (гидростатика)."},
+  {id:"cont",t:"Үзіліссіздік",d:"Бір Q-да үш түрлі тарылумен жазыңыз: v₂ = v₁(d₁/d₂)²."},
+  {id:"suck",t:"Эжектор",d:"Тарылудағы қысымды атмосферадан төмен түсіріңіз (h₂ < 0)."},
+  {id:"meas",t:"Вентури шығыс өлшегіші",d:"Жасырын Q-ны пьезометрлер бойынша 5%-дан аз қателікпен табыңыз."},
+  {id:"tor",t:"Торричелли",d:"Бір H-та үш тесіктің ағыс қашықтығын жазыңыз."},
+  {id:"max",t:"Ең алыс ағыс",d:"H тұрақты болғанда ең алысқа ататын тесікті тауып жазыңыз (y = H/2)."},
+  {id:"drain",t:"Ыдыстың босауы",d:"Кранды жауып, су тесікке дейін ағып біткенше күтіңіз."},
+  {id:"v2",t:"Fy ~ v²",d:"Бір бұрышта v және 2v жылдамдықпен көтеру күшін жазыңыз: 4 есе артады."},
+  {id:"stall",t:"Срыв",d:"α = 12–14° және α ≥ 16° кездегі Cy-ты жазып, көтерудің азаюын көрсетіңіз."},
+  {id:"neg",t:"Теріс көтеру",d:"Қанат төмен тартылатын бұрышты табыңыз (Fy < 0)."}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-5.2-mis"});
+
+/* --- Кадр сайын --- */
+let gAcc=0,lAcc=0,spl=0;
+lab.onUpdate(dt0=>{const H=Math.min(.05,dt0)*st.speed;
+  // Вентури
+  const Hd=heads(Qnow(),st.r);[Hd.h1,Hd.h2,Hd.h3].forEach((h,i)=>{const p=piezo[i];p.h+=(h-p.h)*Math.min(1,H*2.5);const top=PY+Math.max(rad(TAPS[i]),Math.min(.56,p.h));const bot=PY+rad(TAPS[i]);p.w.visible=p.h>rad(TAPS[i])+.002;p.w.position.set(TAPS[i],(top+bot)/2,PZ);p.w.scale.y=Math.max(.001,top-bot)});
+  if(piezo[1].h<0&&st.mode==="v")M.done("suck");
+  for(let i=0;i<NP;i++){const s=dyeS[i];s.x+=vel(s.x)*H;if(s.x>X1){s.x=X0;s.u=Math.sqrt(Math.random())*.8;s.f=Math.random()*6.283}const r=rad(s.x)*s.u;dye[i*3]=s.x;dye[i*3+1]=PY+r*Math.cos(s.f);dye[i*3+2]=PZ+r*Math.sin(s.f)}dyeG.attributes.position.needsUpdate=true;
+  bubbles.forEach(b=>{b.m.visible=piezo[1].h<0;if(!b.m.visible)return;b.t+=H*1.5;if(b.t>1)b.t=0;const x=TAPS[1]+(Math.random()-.5)*.001;b.m.position.set(x+b.t*.15,PY+rad(TAPS[1])*(1-b.t*1.2),PZ+(Math.random()-.5)*.004)});
+  // Торричелли
+  if(st.tap){T.H+=(st.H-T.H)*Math.min(1,H*1.5);T.drain=false}else if(T.drain){const y=HOLES[st.hi];const n=20;for(let i=0;i<n;i++){const hh=T.H-y;if(hh<=0)break;T.H-=MU*AH*Math.sqrt(2*G0*hh)/AV*H/n}T.t+=H;T.acc+=H;if(T.acc>.25){T.acc=0;T.data.push([T.t,T.H])}
+    if(T.H-y<.0004&&!T.done){T.done=true;T.drain=false;M.done("drain");chime();$("calc").innerHTML=`Ыдыс тесікке дейін ${fmt(T.t,1)} с ішінде босады. Теория: t = (S/(μs))·√(2(H₀ − y)/g) = ${fmt(AV/(MU*AH)*Math.sqrt(2*((T.H0??.4)-y)/G0),1)} с.`;drawGraph()}}
+  tW.scale.y=Math.max(.001,T.H);tW.position.set(VX,VB+T.H/2,VZ);
+  tapJet.visible=st.tap&&Math.abs(st.H-T.H)<.2;{const top=1.335,bot=VB+T.H;tapJet.position.set(VX,(top+bot)/2,VZ);tapJet.scale.y=Math.max(.001,top-bot)}
+  buildJet();const v=jetV(),y=HOLES[st.hi],tf=Math.sqrt(2*(VB+y-TRAY)/G0);drops.forEach(d=>{d.m.visible=v>.05;if(!d.m.visible)return;d.p+=H/tf*.9;if(d.p>1)d.p-=1;const t=tf*d.p;d.m.position.set(VX+VR+.004+v*t,VB+y-G0*t*t/2,VZ).add(d.o)});
+  splash.visible=v>.05;if(splash.visible){spl+=dt0*4;const s=1+(spl%1)*1.5;splash.scale.set(s,s,s);splash.material.opacity=.7*(1-spl%1);splash.position.set(VX+VR+.004+jetL(),TRAY+.002,VZ)}
+  // Қанат
+  wingG.rotation.z=-st.al*Math.PI/180;rotor.rotation.x+=st.vw*H*3;
+  for(let k=0;k<smokeS.length;k++){const s=smokeS[k];const yy=smokeAt(s,H);smoke[k*3]=s.x2??s.x;smoke[k*3+1]=yy;smoke[k*3+2]=SZ}smG.attributes.position.needsUpdate=true;smP.visible=st.vw>.3;drawLines();
+  lAcc+=dt0;if(lAcc>.15){lAcc=0;vLCD("Q, л/с",st.hid!=null?"???":fmt(st.Q,2));wLCD("v, м/с",fmt(st.vw,1),"Fy, Н",fmt(lift(),2))}
+  gAcc+=dt0;if(gAcc>.2){gAcc=0;drawGraph()}});
+lab.after=()=>{if(st.mode==="v"){const h=piezo.map(p=>p.h),Hd=heads(Qnow(),st.r),hid=st.hid!=null;$("o1").textContent=fmt(h[0]*100,1);$("o2").textContent=h[1]<0?"< 0":fmt(h[1]*100,1);$("o3").textContent=fmt(h[2]*100,1);$("o4").textContent=hid?"?":fmt(Hd.v1,2);$("o5").textContent=hid?"?":fmt(Hd.v2,2);$("o6").textContent=h[1]<0?"—":fmt((h[0]-h[1])*100,1);
+    $("hud").textContent=`Вентури құбыры  d₁ = 4 см, d₂ = ${fmt(st.r*4,1)} см\nQ = ${hid?"???":fmt(st.Q,2)} л/с\nh₁ = ${fmt(h[0]*100,1)}  h₂ = ${h[1]<0?"<0":fmt(h[1]*100,1)}  h₃ = ${fmt(h[2]*100,1)} см`+(h[1]<0?"\nтарылуда вакуум: ауа сорылады!":"")}
+  else if(st.mode==="t"){const y=HOLES[st.hi],v=jetV();$("o1").textContent=fmt(T.H*100,1);$("o2").textContent=fmt(y*100,0);$("o3").textContent=fmt(v,2);$("o4").textContent=fmt(jetL()*100,1);$("o5").textContent=fmt(2*Math.sqrt(Math.max(0,(T.H-y)*y))*100,1);$("o6").textContent=T.drain||T.done?fmt(T.t,1):"—";
+    $("hud").textContent=`Торричелли ыдысы  H = ${fmt(T.H*100,1)} см\nтесік y = ${fmt(y*100,0)} см   v = ${fmt(v,2)} м/с\nағыс қашықтығы L = ${fmt(jetL()*100,1)} см`}
+  else{$("o1").textContent=fmt(lift(),2);$("o2").textContent=fmt(drag(),3);$("o3").textContent=fmt(CL(st.al),2);$("o4").textContent=fmt(.5*RHO*st.vw*st.vw,0);$("o5").textContent=fmt(st.vw,1);$("o6").textContent=st.al;
+    $("hud").textContent=`Аэродинамикалық құбыр\nv = ${fmt(st.vw,1)} м/с   α = ${st.al}°\nFy = ${fmt(lift(),2)} Н`+(st.al>14?"\nсрыв: ағын қанаттан үзілді":"")}};
+
+buildPipe();sync();renderTable();lab.cam(0);lab.start();
+lab.setHint("Режимді таңдап, қондырғыны зерттеңіз",6000);
+</script>
+</body>
+</html>
