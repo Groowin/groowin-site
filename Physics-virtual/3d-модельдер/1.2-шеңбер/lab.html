@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Шеңбер бойымен қозғалыс · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.flabel{position:absolute;transform:translate(10px,-50%);font:600 11px/1 var(--mono);padding:4px 6px;border-radius:5px;background:rgba(18,23,34,.88);border:1px solid #7a5a20;color:#ffd79a;pointer-events:none;white-space:nowrap}
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Шеңбер бойымен қозғалыс · 3D зертхана</h1><p class="sub">Кинематика · 1.2 · период, жиілік, бұрыштық және сызықтық жылдамдық, центрге тартқыш үдеу · айналмалы платформа, стробоскоп, динамометр</p></div>
+  <div class="hb"><a class="btn" href="1.1%20Еркін%20түсу%203D%20зертхана.html">← 1.1</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a><a class="btn" href="1.3%20Теңүдемелі%20қозғалыс%203D%20зертхана.html">1.3 →</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="1" aria-pressed="true">1×</button><button data-sp="0.25">¼×</button><button data-sp="0.05">1/20×</button>
+    </div>
+    <div class="flabel" id="fl" hidden></div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tabs"><button id="tabDyn" aria-pressed="true">Динамометр</button><button id="tabBall" aria-pressed="false">Жіптегі шар</button></div>
+      <div class="lbl">Мотор: айналым жиілігі <b id="rpmv"></b></div>
+      <input type="range" id="rpm" min="0" max="150" step="1" value="60" aria-label="Мотордың айналым жиілігі, айн/мин">
+      <div class="lbl">Радиус r <b id="rv"></b></div>
+      <input type="range" id="r" min="6" max="22" step="0.5" value="15" aria-label="Айналу радиусы, см">
+      <div id="massRow"><div class="lbl">Жүктің массасы</div><div class="chips" id="mass"></div></div>
+      <label class="tog"><input type="checkbox" id="vec" checked> Векторлар: v (жасыл), a (қызыл)</label>
+      <label class="tog"><input type="checkbox" id="trail" checked> Траектория ізі</label>
+      <div class="read">
+        <div><span>ν, Гц</span><b id="oNu">—</b></div><div><span>T, с</span><b id="oT">—</b></div><div><span>ω, рад/с</span><b id="oW">—</b></div>
+        <div><span>v, м/с</span><b id="oV">—</b></div><div><span>a, м/с²</span><b id="oA">—</b></div><div><span id="oFl">F, Н</span><b id="oF">—</b></div>
+      </div>
+      <div id="paneBall" hidden><div class="row2"><button class="go" id="cut">✂ Жіпті кесу <small style="opacity:.6;font-weight:500">(Space)</small></button></div><p class="calc" id="ballNote">Шар үйкеліссіз мөлдір дискіде жатыр, жіп оны центрде ұстап тұр. Жіпті кессек, шар қайда ұшады?</p></div>
+    </div>
+    <div class="card">
+      <h2>Айналым санағышы</h2>
+      <p class="sub">Оптикалық айыр шина ұшының әр өтуін санайды. Санауды бастап, 10 айналымнан кейін тоқтатыңыз.</p>
+      <div class="lcd"><span>N</span><b id="cN">0</b><span>t</span><b id="cT">0,000 с</b><span>T = t/N</span><b id="cP">—</b></div>
+      <div class="row2"><button id="cnt">▶ Санауды бастау <small style="opacity:.6">(C)</small></button><button id="rec" disabled>Кестеге жазу</button></div>
+    </div>
+    <div class="card">
+      <h2>Стробоскоп</h2>
+      <label class="tog"><input type="checkbox" id="strobe"> Стробоскопты қосу (бөлме қараңғыланады)</label>
+      <div class="lbl">Жарқыл жиілігі <b id="fsv"></b></div>
+      <input type="range" id="fs" min="0.2" max="6" step="0.01" value="1" aria-label="Стробоскоп жиілігі, Гц">
+      <div class="row2"><button id="fsm">−0,01</button><button id="fsp">+0,01</button><button id="fsx2">×2</button><button id="fsd2">÷2</button></div>
+      <p class="calc" id="strobeNote">Платформа «тоқтап қалғандай» көрінгенде, жарқыл жиілігі айналым жиілігіне тең болады.</p>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">F(ω²)</h2><div class="tabs" style="flex:none"><button id="gF" aria-pressed="true">F(ω²)</button><button id="gA" aria-pressed="false">a(r)</button><button id="gT" aria-pressed="false">θ(t)</button></div></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Өлшеу кестесі</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead><tr><th>№</th><th>m · r</th><th>N</th><th>t, с</th><th>T, с</th><th>ω, рад/с</th><th>a = ω²r</th><th>F, Н</th><th>m·a, Н</th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Айналымдарды санап, «Кестеге жазу» батырмасын басыңыз.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">T = t / N,  ν = 1 / T<small>период, жиілік</small></div>
+    <div class="eq">ω = 2π / T = 2πν<small>бұрыштық жылдамдық</small></div>
+    <div class="eq">v = ω·r<small>сызықтық жылдамдық</small></div>
+    <div class="eq">a = v² / r = ω²·r<small>центрге тартқыш үдеу</small></div>
+    <details><summary>Динамометр нені өлшейді?</summary><p>Жүкті шеңбер бойымен ұстап тұру үшін серіппе оны центрге қарай F = m·a = m·ω²·r күшпен тартады. Сондықтан динамометр көрсеткіші ω²-қа және r-ге тура пропорционал.</p></details>
+    <details><summary>Стробоскоп қалай жұмыс істейді?</summary><p>Шам жиі әрі қысқа жарқылдайды. Егер әр жарқыл платформа толық бір айналым жасаған сәтке дәл келсе, біз оны әр жолы бір орында көреміз: платформа «қатып қалады». Жарқыл сәл сирек болса, платформа баяу алға, сәл жиі болса, артқа айналғандай көрінеді.</p></details>
+    <details><summary>Жіп үзілсе шар қайда ұшады?</summary><p>Жанама бойымен! Центрге тартқыш күш жоғалған сәтте шар жылдамдығының бағытын сақтайды (инерция), яғни шеңберге жанама бағытта түзу ұшады.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><ol>
+      <li>Моторды 60 айн/мин-қа қойыңыз. Санағышпен 10 айналымның уақытын өлшеп, T-ны табыңыз.</li>
+      <li>«Кестеге жазу» батырмасын басыңыз: ω, a және динамометр көрсеткіші F жазылады.</li>
+      <li>Жылдамдықты өзгертіп, 4–5 өлшеу жасаңыз. F(ω²) графигі түзу ме? Еңісі m·r-ге тең бе?</li>
+      <li>Стробоскоппен платформаны «тоқтатыңыз»: ν-ді санағышсыз табыңыз.</li>
+      <li>«Жіптегі шар» бетінде жіпті кесіп, шардың траекториясын бақылаңыз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 1.2 Шеңбер бойымен қозғалыс ===================== */
+const GLB_APP="__GLB_APP__",GLB_ROTOR="__GLB_ROTOR__",GLB_RIDER="__GLB_RIDER__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),TAU=Math.PI*2;
+const RY=1.11, TABLE_Y=.81, DISK_R=.3;          // шинаның биіктігі, үстел беті, мөлдір диск радиусы
+const MASSES=[.05,.1,.2];
+const st={mode:"dyn",rpmT:60,w:0,th:0,r:.15,m:.1,speed:1,vec:true,trail:true,strobe:false,fs:1,time:0,
+  cnt:{on:false,armed:false,N:0,t0:0,t:0,last:0},hidden:false,hiddenRpm:0,graph:"F",ball:null,thHist:[]};
+const rows=[];
+let lastPass=0;
+
+const lab=await makeLab({stage:$("stage"),id:"1.2",focus:V(0,1.1,0),
+  cam:[V(1.25,1.6,1.55),V(0,1.0,0)],
+  cams:[{name:"Жалпы көрініс",p:V(1.25,1.6,1.55),t:V(0,1.0,0)},{name:"Жоғарыдан",p:V(.02,2.05,.18),t:V(0,1.1,0)},
+    {name:"Жүкке жақын",follow:()=>{const p=riderWorld();return {t:p,p:V(p.x*1.6+.35,p.y+.25,p.z*1.6+.45)}}},
+    {name:"Басқару блогы",p:V(.66,1.02,.62),t:V(.55,.86,.12)},{name:"Стробоскоп",p:V(-1.1,1.35,.55),t:V(-.1,1.08,-.1)},{name:"Шардың ұшуы",follow:()=>{const p=ball.position;return {t:p.clone(),p:V(p.x+.9,Math.max(.5,p.y+.55),p.z+1.1)}},on:()=>{if(st.mode!=="ball")setMode("ball")}},{name:"Бүкіл кабинет",p:V(3.4,2.6,4.2),t:V(-.6,1.0,-.6)}],
+  board:(x,w,h)=>{x.font="600 60px 'IBM Plex Mono',monospace";x.fillText("ω = 2π/T",60,110);x.fillText("v = ω·r",60,200);x.fillText("a = ω²·r = v²/r",60,290);x.font="44px 'IBM Plex Mono',monospace";x.fillText("T = t/N   ν = 1/T",60,380);
+    x.lineWidth=5;x.beginPath();x.arc(1000,290,170,0,TAU);x.stroke();x.beginPath();x.arc(1000,290,8,0,TAU);x.fill();
+    const a=-.6,px=1000+170*Math.cos(a),py=290+170*Math.sin(a);x.beginPath();x.moveTo(1000,290);x.lineTo(px,py);x.stroke();
+    const ar=(x1,y1,x2,y2)=>{x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();const t=Math.atan2(y2-y1,x2-x1);x.beginPath();x.moveTo(x2,y2);x.lineTo(x2-22*Math.cos(t-.4),y2-22*Math.sin(t-.4));x.lineTo(x2-22*Math.cos(t+.4),y2-22*Math.sin(t+.4));x.fill()};
+    ar(px,py,px+120*Math.sin(-a),py+120*Math.cos(-a)*-1);ar(px,py,px-(px-1000)*.45,py-(py-290)*.45);x.font="40px 'IBM Plex Mono',monospace";x.fillText("v",px+70,py-90);x.fillText("a",px-80,py+10);x.fillText("r",1060,250)},
+  help:`<p class="sub">Мотордың жиілігін, радиусты және массаны өзгертіңіз. Санағышпен периодты өлшеп, кестеге жазыңыз. Стробоскоппен платформаны «тоқтатуға» тырысыңыз. «Жіптегі шар» бетінде жіпті кесіп көріңіз.</p>`,
+  keys:[["Space","жіпті кесу / шарды қайта байлау"],["C","санауды бастау / тоқтату"],["↑ / ↓","мотор жиілігі ±5 айн/мин"],["S","стробоскопты қосу/өшіру"],["[ / ]","стробоскоп жиілігі ∓0,01 Гц"]],
+  tour:[{sel:"#stage",text:"Айналмалы платформа демонстрациялық үстелде тұр. Жоғарыдан қарау үшін «2» батырмасын басыңыз."},
+    {sel:"#rpm",text:"Мотордың айналым жиілігін осы жерден реттейсіз."},
+    {sel:"#cnt",text:"Айналым санағышы: санауды бастап, 10 айналымнан кейін тоқтатыңыз да, кестеге жазыңыз."},
+    {sel:"#strobe",text:"Стробоскоп — платформаны «тоқтатудың» сиқырлы тәсілі. Қосып көріңіз!"},
+    {sel:"#tabBall",text:"Мұнда жіпті кесіп, шардың қай бағытта ұшатынын көресіз."},
+    {sel:"#misCard",text:"Тапсырмаларды орындаңыз. Соңғысы — жасырын жылдамдықты табу!"}]});
+const {scene,camera,controls,renderer}=lab;
+
+/* --- Аспаптар --- */
+const [gA,gR,gD]=await Promise.all([parseGLB(GLB_APP),parseGLB(GLB_ROTOR),parseGLB(GLB_RIDER)]);
+scene.add(shadowAll(gA.scene));
+const rotor=new THREE.Group();rotor.position.set(0,RY,0);scene.add(rotor);
+const rotorModel=shadowAll(gR.scene);rotor.add(rotorModel);
+const rail=rotorModel.getObjectByName("rail");
+// Шина бойындағы сантиметр шкаласы
+const scT=canvasTex(1024,64,(x,w,h)=>{x.fillStyle="#d7dadf";x.fillRect(0,0,w,h);x.fillStyle="#1a1a1a";for(let cm=0;cm<=26;cm++){const X=(cm+.6)/27.2*w;x.fillRect(X-1,0,2,cm%5?18:34);if(cm%5===0&&cm){x.font="600 22px 'IBM Plex Mono',monospace";x.fillText(cm,X+4,56)}}});
+const scale=new THREE.Mesh(new THREE.PlaneGeometry(.272,.016),new THREE.MeshStandardMaterial({map:scT.tex,roughness:.5}));scale.rotation.x=-Math.PI/2;scale.position.set(.136+.006-.006,.0072,.0075);rotor.add(scale);
+// Жүк (рейтер)
+const rider=shadowAll(gD.scene);rotor.add(rider);
+// Серіппе (динамометр): x осі бойымен бірлік ұзындықтағы спираль
+const helix=new (class extends THREE.Curve{getPoint(t,o=new THREE.Vector3()){const a=t*TAU*16;return o.set(t,Math.cos(a)*.006,Math.sin(a)*.006)}})();
+const spring=new THREE.Mesh(new THREE.TubeGeometry(helix,600,.0011,6,false),new THREE.MeshStandardMaterial({color:0xc9ced6,metalness:.9,roughness:.25}));spring.position.set(.03,.016,0);spring.castShadow=true;rotor.add(spring);
+// Векторлар
+const arrV=new THREE.ArrowHelper(V(0,0,1),V(),.1,0x4fe08a,.025,.014),arrA=new THREE.ArrowHelper(V(-1,0,0),V(),.1,0xff5a4a,.025,.014);scene.add(arrV,arrA);
+// Мөлдір диск пен шар
+const disk=new THREE.Mesh(new THREE.CylinderGeometry(DISK_R,DISK_R,.006,72),new THREE.MeshPhysicalMaterial({color:0xd6ecff,transparent:true,opacity:.28,roughness:.05,clearcoat:1,depthWrite:false}));disk.position.y=.012;rotor.add(disk);
+const diskRim=new THREE.Mesh(new THREE.TorusGeometry(DISK_R,.003,8,96),new THREE.MeshStandardMaterial({color:0x8fb7e0,metalness:.3,roughness:.3}));diskRim.rotation.x=Math.PI/2;diskRim.position.y=.012;rotor.add(diskRim);
+const BALL_R=.012,BALL_Y=RY+.015+BALL_R;
+const ball=new THREE.Mesh(new THREE.SphereGeometry(BALL_R,40,24),new THREE.MeshStandardMaterial({color:0xff6b4a,metalness:.3,roughness:.3}));ball.castShadow=true;scene.add(ball);
+const strG=new THREE.BufferGeometry().setFromPoints([V(),V()]);const string=new THREE.Line(strG,new THREE.LineBasicMaterial({color:0xf5f0e0}));scene.add(string);
+// Траектория ізі және шардың ұшу жолы
+const TRN=120,trG=new THREE.BufferGeometry();trG.setAttribute("position",new THREE.BufferAttribute(new Float32Array(TRN*3),3));const trail=new THREE.Line(trG,new THREE.LineBasicMaterial({color:0xffb454,transparent:true,opacity:.75}));trail.frustumCulled=false;scene.add(trail);let trI=0,trFull=false;
+const flyG=new THREE.BufferGeometry();flyG.setAttribute("position",new THREE.BufferAttribute(new Float32Array(3000),3));flyG.setDrawRange(0,0);const flyLine=new THREE.Line(flyG,new THREE.LineDashedMaterial({color:0xff6b4a,dashSize:.02,gapSize:.012}));flyLine.frustumCulled=false;scene.add(flyLine);
+const tanLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V()]),new THREE.LineDashedMaterial({color:0x4fe08a,dashSize:.015,gapSize:.01}));tanLine.visible=false;scene.add(tanLine);
+// Басқару блогының экраны
+const lcdT=canvasTex(512,128,null);const lcd=new THREE.Mesh(new THREE.PlaneGeometry(.14,.035),new THREE.MeshBasicMaterial({map:lcdT.tex,toneMapped:false}));lcd.position.set(.53,.855,.1985);scene.add(lcd);
+function drawLCD(){const x=lcdT.ctx;x.fillStyle="#1a2633";x.fillRect(0,0,512,128);x.fillStyle="#7fd3ff";x.font="600 64px 'IBM Plex Mono',monospace";
+  const rpm=st.w/TAU*60;x.fillText(st.hidden?"  ???":String(Math.round(rpm)).padStart(5," "),10,86);x.font="600 30px 'IBM Plex Mono',monospace";x.fillStyle="#4f8fb8";x.fillText("айн/мин",330,86);lcdT.tex.needsUpdate=true}
+const knob=gA.scene.getObjectByName("knob");
+// Стробоскоп шамы
+const strobeLight=new THREE.PointLight(0xe8f2ff,0,6,1.2);strobeLight.position.set(-.45,1.1,-.25);scene.add(strobeLight);
+const strobeGlass=new THREE.Mesh(new THREE.CircleGeometry(.04,32),new THREE.MeshBasicMaterial({color:0x334455}));strobeGlass.rotation.y=Math.PI/2;strobeGlass.position.set(-.449,1.1,-.25);scene.add(strobeGlass);
+// Айыр жарық диоды
+const forkLed=new THREE.Mesh(new THREE.SphereGeometry(.004,10,8),new THREE.MeshStandardMaterial({color:0x220000,emissive:0xff2010,emissiveIntensity:2}));forkLed.position.set(.32,1.118,0);scene.add(forkLed);
+
+/* --- Көмекші функциялар --- */
+const rpmNow=()=>st.w/TAU*60;
+function riderWorld(){return rotor.localToWorld(V(st.r,.03,0))}
+function placeRider(){rider.position.set(st.r,0,0);rider.scale.set(1,st.m/.1,1);
+  const L=Math.max(.01,st.r-.025-.03);spring.scale.set(L,1,1);spring.visible=st.mode==="dyn"}
+function setMode(m){st.mode=m;$("tabDyn").setAttribute("aria-pressed",m==="dyn");$("tabBall").setAttribute("aria-pressed",m==="ball");$("paneBall").hidden=m!=="ball";$("massRow").hidden=m!=="dyn";
+  rail.visible=m==="dyn";rotorModel.getObjectByName("stops").visible=m==="dyn";rotorModel.getObjectByName("rail_groove").visible=m==="dyn";rotorModel.getObjectByName("counterweight").visible=m==="dyn";scale.visible=m==="dyn";
+  rider.visible=m==="dyn";disk.visible=diskRim.visible=m==="ball";ball.visible=string.visible=m==="ball";$("oFl").textContent=m==="dyn"?"F, Н":"T жіп, Н";
+  resetBall();placeRider();trI=0;trFull=false;lab.setHint(m==="dyn"?"Мотордың жылдамдығын өзгертіп, динамометрді бақылаңыз":"Шар жіппен центрге байланған. Жіпті кесіп көріңіз (Space)",5000)}
+$("tabDyn").onclick=()=>setMode("dyn");$("tabBall").onclick=()=>setMode("ball");
+
+/* --- Басқару элементтері --- */
+function setRpm(v){if(st.hidden)return;st.rpmT=Math.max(0,Math.min(150,Math.round(v)));$("rpm").value=st.rpmT;$("rpmv").textContent=st.rpmT+" айн/мин";knob.rotation.y=-st.rpmT/150*4.5}
+$("rpm").addEventListener("input",e=>setRpm(+e.target.value));setRpm(60);
+function setR(cm){st.r=Math.max(.06,Math.min(.22,cm/100));$("r").value=st.r*100;$("rv").textContent=fmt(st.r*100,1)+" см";placeRider();if(st.ball&&!st.ball.free)resetBall()}
+$("r").addEventListener("input",e=>setR(+e.target.value));setR(15);
+MASSES.forEach(m=>{const b=document.createElement("button");b.textContent=(m*1000)+" г";b.dataset.m=m;b.setAttribute("aria-pressed",m===st.m);$("mass").appendChild(b)});
+$("mass").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.m=+b.dataset.m;$("mass").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));placeRider()};
+$("vec").onchange=e=>st.vec=e.target.checked;$("trail").onchange=e=>{st.trail=e.target.checked;trail.visible=st.trail};
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
+
+/* --- Стробоскоп --- */
+let flashIdx=-1,thDisp=0,flashT=0,frozenFor=0;
+function setFs(v){st.fs=Math.max(.2,Math.min(6,Math.round(v*100)/100));$("fs").value=st.fs;$("fsv").textContent=fmt(st.fs,2)+" Гц · "+fmt(st.fs*60,1)+" жарқ/мин"}
+$("fs").addEventListener("input",e=>setFs(+e.target.value));setFs(1);
+$("fsm").onclick=()=>setFs(st.fs-.01);$("fsp").onclick=()=>setFs(st.fs+.01);$("fsx2").onclick=()=>setFs(st.fs*2);$("fsd2").onclick=()=>setFs(st.fs/2);
+function setStrobe(on){st.strobe=on;$("strobe").checked=on;lab.setDark(on?.1:1);strobeGlass.material.color.setHex(on?0x8899aa:0x334455);if(!on){strobeLight.intensity=0;frozenFor=0}flashIdx=-1}
+$("strobe").onchange=e=>setStrobe(e.target.checked);
+
+/* --- Санағыш --- */
+function cntBtn(){$("cnt").innerHTML=st.cnt.on?'■ Тоқтату <small style="opacity:.6">(C)</small>':'▶ Санауды бастау <small style="opacity:.6">(C)</small>'}
+function toggleCount(){const c=st.cnt;if(!c.on){if(st.w<.3){lab.toast("Алдымен моторды қосыңыз","warn");return}c.on=true;c.armed=true;c.N=0;c.t=0;c.t0=0;c.last=0;$("rec").disabled=true;lab.setHint("Санағыш шина ұшының келесі өтуін күтіп тұр…",3000)}
+  else{c.on=false;c.armed=false;$("rec").disabled=!(c.N>=1);if(c.N>=1)lab.setHint(`N = ${c.N}, t = ${fmt(c.last,3)} с → T = ${fmt(c.last/c.N,3)} с. «Кестеге жазу» батырмасын басыңыз`,6000)}cntBtn();showCount()}
+$("cnt").onclick=toggleCount;
+function showCount(){const c=st.cnt;$("cN").textContent=c.N;$("cT").textContent=fmt(c.on&&!c.armed?c.t:c.last,3)+" с";$("cP").textContent=c.N>0?fmt(c.last/c.N,4)+" с":"—"}
+function onPass(){forkLed.material.emissive.setHex(0x40ff60);forkLed.material.emissiveIntensity=6;setTimeout(()=>{forkLed.material.emissive.setHex(0xff2010);forkLed.material.emissiveIntensity=2},90);
+  if(st.cnt.on){beep(2400,.025,.035);if(st.cnt.armed){st.cnt.armed=false;st.cnt.t=0;st.cnt.N=0;st.cnt.last=0}else{st.cnt.N++;st.cnt.last=st.cnt.t}showCount()}}
+
+/* --- Кесте --- */
+function record(){const c=st.cnt;if(c.N<1)return;const T=c.last/c.N,w=TAU/T,a=w*w*st.r;const F=st.mode==="dyn"?dynReading():null;
+  rows.push({n:rows.length+1,m:st.m,r:st.r,N:c.N,t:c.last,T,w,a,F,mode:st.mode,rpm:rpmNow()});$("rec").disabled=true;renderTable();checkMissions();drawGraph()}
+$("rec").onclick=record;
+function dynReading(){return Math.round(st.m*st.w*st.w*st.r*100)/100}
+function renderTable(){$("tEmpty").hidden=rows.length>0;$("tb").innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.mode==="dyn"?r.m*1000+" г · ":"шар · "}${fmt(r.r*100,1)} см</td><td>${r.N}</td><td>${fmt(r.t,3)}</td><td>${fmt(r.T,4)}</td><td>${fmt(r.w,3)}</td><td>${fmt(r.a,3)}</td><td>${r.F!=null?fmt(r.F,2):"—"}</td><td>${r.F!=null?fmt(r.m*r.a,3):"—"}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{rows.length=0;renderTable();drawGraph()};
+$("csv").onclick=()=>{const head="№;m (кг);r (м);N;t (с);T (с);ω (рад/с);a (м/с²);F (Н)\n";const body=rows.map(r=>[r.n,r.mode==="dyn"?r.m:"",r.r,r.N,r.t.toFixed(3),r.T.toFixed(4),r.w.toFixed(3),r.a.toFixed(3),r.F??""].join(";").replace(/\./g,",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+head+body],{type:"text/csv"}));a.download="шеңбер-өлшеулер.csv";a.click()};
+
+/* --- Шар: жіпті кесу --- */
+function resetBall(){st.ball={free:false};flyG.setDrawRange(0,0);tanLine.visible=false;$("cut").innerHTML='✂ Жіпті кесу <small style="opacity:.6;font-weight:500">(Space)</small>'}
+function cut(){if(st.mode!=="ball")return;if(st.ball.free){resetBall();return}if(st.w<.5){lab.toast("Алдымен платформаны айналдырыңыз","warn");return}
+  const p=rotor.localToWorld(V(st.r,0,0));p.y=BALL_Y;const th=rotor.rotation.y,v=st.w*st.r;const vel=V(-Math.sin(th),0,-Math.cos(th)).multiplyScalar(v);
+  st.ball={free:true,p,vel,phase:"disk",t:0,n:0,landed:false,v0:v};noiseBurst(.05,3000,.15,"highpass");
+  tanLine.geometry.setFromPoints([p.clone().addScaledVector(vel,-.4/v),p.clone().addScaledVector(vel,1.2/v)]);tanLine.computeLineDistances();tanLine.visible=true;
+  $("cut").textContent="↺ Шарды қайта байлау (Space)";lab.setHint("Жасыл үзік сызық — шеңберге жанама. Шар осы бағытпен ұшады!",6000)}
+$("cut").onclick=cut;
+function ballTick(h){const b=st.ball;if(!b.free){const p=rotor.localToWorld(V(st.r,0,0));ball.position.set(p.x,BALL_Y,p.z);const hub=rotor.localToWorld(V(.03,0,0));strG.setFromPoints([V(hub.x,BALL_Y,hub.z),ball.position.clone()]);string.visible=true;return}
+  string.visible=false;if(b.landed==="stop")return;
+  const n=6;for(let i=0;i<n;i++){const dt=h/n;b.t+=dt;
+    if(b.phase==="disk"){b.p.addScaledVector(b.vel,dt);if(Math.hypot(b.p.x,b.p.z)>DISK_R){b.phase="air"}}
+    else if(b.phase==="air"){b.vel.y-=9.81*dt;b.p.addScaledVector(b.vel,dt);const onTable=Math.abs(b.p.x)<.85&&Math.abs(b.p.z)<.425,fl=(onTable&&b.p.y>TABLE_Y-.02?TABLE_Y:0)+BALL_R;
+      if(b.p.y<=fl){b.p.y=fl;b.vel.y=-b.vel.y*.35;b.vel.x*=.8;b.vel.z*=.8;thud();if(Math.abs(b.vel.y)<.25){b.vel.y=0;b.phase="roll";b.floorY=fl;if(!b.landed){b.landed=true;M.done("cut");$("ballNote").textContent=`Шар жанама бойымен ${fmt(b.v0,2)} м/с жылдамдықпен ұшып, ${fmt(Math.hypot(b.p.x,b.p.z),2)} м қашықтыққа түсті.`}}}}
+    else if(b.phase==="roll"){const sp=Math.hypot(b.vel.x,b.vel.z);if(sp<.01){b.landed="stop";break}const k=Math.max(0,sp-.6*dt)/sp;b.vel.x*=k;b.vel.z*=k;b.p.x+=b.vel.x*dt;b.p.z+=b.vel.z*dt;
+      if(b.floorY>BALL_R&&(Math.abs(b.p.x)>.85||Math.abs(b.p.z)>.425)){b.phase="air"}
+      b.p.x=Math.max(-3.7,Math.min(3.7,b.p.x));b.p.z=Math.max(-2.3,Math.min(4.3,b.p.z))}}
+  ball.position.copy(b.p);ball.rotation.z-=Math.hypot(b.vel.x,b.vel.z)*h/BALL_R;
+  const a=flyG.attributes.position.array;if(b.n<999){a[b.n*3]=b.p.x;a[b.n*3+1]=b.p.y;a[b.n*3+2]=b.p.z;b.n++;flyG.setDrawRange(0,b.n);flyG.attributes.position.needsUpdate=true;flyLine.computeLineDistances()}}
+
+/* --- Графиктер --- */
+const gc=$("graph");
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const {c,X,Y}=G;
+  if(st.graph==="F"){$("gTitle").textContent="Центрге тартқыш күш F(ω²)";const pts=rows.filter(r=>r.F!=null);const xm=nice(Math.max(4,...pts.map(r=>r.w*r.w))*1.1),ym=nice(Math.max(.2,...pts.map(r=>r.F))*1.1);G.axes(xm,ym,"ω², рад²/с²","F, Н");
+    const groups={};pts.forEach(r=>{const k=r.m+"|"+r.r.toFixed(3);(groups[k]=groups[k]||[]).push(r)});const cols=["#6ea8ff","#ffb454","#7be0a0","#b892ff","#ff7a6b"];let txt=[];
+    Object.entries(groups).forEach(([k,g],i)=>{const col=cols[i%5];g.forEach(r=>G.dot(X(r.w*r.w,xm),Y(r.F,ym),col));if(g.length>=2){const s=g.reduce((a,r)=>a+r.w*r.w*r.F,0)/g.reduce((a,r)=>a+Math.pow(r.w,4),0);
+      G.line([[X(0,xm),Y(0,ym)],[X(xm,xm),Y(s*xm,ym)]],col,1.5);txt.push(`${g[0].m*1000} г, ${fmt(g[0].r*100,1)} см: еңіс ${fmt(s,4)} (m·r = ${fmt(g[0].m*g[0].r,4)})`)}});
+    $("fit").textContent=txt.length?txt.join(" · "):"Бір масса мен радиус үшін әртүрлі жиілікте кемінде 2 өлшеу жасаңыз."}
+  else if(st.graph==="A"){$("gTitle").textContent="Центрге тартқыш үдеу a(r)";const pts=rows;const xm=.25,ym=nice(Math.max(.5,...pts.map(r=>r.a))*1.1);G.axes(xm,ym,"r, м","a, м/с²");
+    pts.forEach(r=>G.dot(X(r.r,xm),Y(r.a,ym),"#ffb454"));const w=st.w;G.line([[X(0,xm),Y(0,ym)],[X(xm,xm),Y(w*w*xm,ym)]],"#93a0b8",1.2,[5,4]);$("fit").textContent=`үзік сызық: қазіргі ω = ${fmt(w,2)} рад/с үшін a = ω²·r`}
+  else{$("gTitle").textContent="Бұрылу бұрышы θ(t), соңғы 6 с";const H=st.thHist;const t1=st.time,t0=t1-6;G.axes(6,TAU,"t, с","θ, рад",0,0);
+    const p=H.filter(q=>q[0]>=t0).map(q=>[X(q[0]-t0,6),Y(q[1],TAU)]);c.strokeStyle="#6ea8ff";c.lineWidth=2;c.beginPath();let prev=null;p.forEach(q=>{if(prev&&q[1]>prev[1]+20)c.moveTo(q[0],q[1]);else c.lineTo(q[0],q[1]);prev=q});c.stroke();
+    $("fit").textContent=`Ара тіс пішінді график: әр «секіріс» — бір толық айналым (2π рад). Период T = ${st.w>.05?fmt(TAU/st.w,3)+" с":"—"}`}}
+["F","A","T"].forEach(k=>$("g"+k).onclick=()=>{st.graph=k;["F","A","T"].forEach(q=>$("g"+q).setAttribute("aria-pressed",q===k));drawGraph()});
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"period",t:"Период",d:"Санағышпен кемінде 10 айналымды санап, кестеге жазыңыз."},
+  {id:"strobe",t:"Тоқтаған платформа",d:"Стробоскоп жиілігін айналым жиілігіне теңестіріп, платформаны 2 секунд «тоқтатыңыз»."},
+  {id:"fw",t:"F ∼ ω²",d:"Бір масса мен радиуста 4 түрлі жиілікте өлшеп, F(ω²) графигін тұрғызыңыз (еңісі m·r-ден 5%-дан аз ауытқысын)."},
+  {id:"fr",t:"F ∼ r",d:"Бірдей масса мен жиілікте радиусты кемінде 2 есе өзгертіп өлшеңіз."},
+  {id:"cut",t:"Жанама бойымен",d:"«Жіптегі шар» бетінде жіпті кесіп, шардың ұшып түскенін көріңіз."},
+  {id:"hid",t:"Жасырын жылдамдық",d:"Мотордың жиілігі жасырылады. Стробоскоп немесе санағышпен ν-ді 2% дәлдікпен табыңыз.",
+   extra:done=>done?`<small><a href="#" id="hidNew" style="color:var(--acc)">Тағы ойнау</a></small>`:st.hidden?`<div class="ans"><input id="hidIn" inputmode="decimal" placeholder="ν, Гц" aria-label="Табылған жиілік, Гц"><button id="hidGo">Тексеру</button></div><div class="msg" id="hidMsg"></div>`:`<div class="ans"><button id="hidStart">Бастау</button></div>`}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-1.2-mis",onRender:()=>{
+  const s=$("hidStart");if(s)s.onclick=()=>{st.hidden=false;setRpm(0);st.hiddenRpm=40+Math.round(Math.random()*100);st.rpmT=st.hiddenRpm;st.hidden=true;$("rpm").disabled=true;$("rpmv").textContent="??? айн/мин";M.render();lab.toast("Мотордың жиілігі жасырылды. Оны өлшеп табыңыз!")};
+  const g=$("hidGo");if(g)g.onclick=()=>{const v=parseFloat(($("hidIn").value||"").replace(",","."));const nu=st.hiddenRpm/60,ok=Math.abs(v-nu)/nu<.02;
+    $("hidMsg").textContent=isNaN(v)?"Санды енгізіңіз (Гц).":ok?`Дұрыс! ν = ${fmt(nu,3)} Гц (${st.hiddenRpm} айн/мин).`:v>nu?"Көп. Стробоскоп әр екінші айналымда жарқылдап тұрған жоқ па?":"Аз. Тағы өлшеңіз.";$("hidMsg").style.color=ok?"var(--ok)":"var(--hot)";
+    if(ok){st.hidden=false;$("rpm").disabled=false;setRpm(st.hiddenRpm);M.done("hid")}};
+  const n=$("hidNew");if(n)n.onclick=e=>{e.preventDefault();M.reset("hid")}}});
+function checkMissions(){const r=rows[rows.length-1];if(r&&r.N>=10)M.done("period");
+  const dyn=rows.filter(x=>x.F!=null&&x.m===r.m&&Math.abs(x.r-r.r)<1e-4);const ws=new Set(dyn.map(x=>Math.round(x.w*5)));
+  if(ws.size>=4){const s=dyn.reduce((a,x)=>a+x.w*x.w*x.F,0)/dyn.reduce((a,x)=>a+Math.pow(x.w,4),0);if(Math.abs(s-r.m*r.r)/(r.m*r.r)<.05)M.done("fw")}
+  const sameW=rows.filter(x=>x.F!=null&&x.m===r.m&&Math.abs(x.w-r.w)/r.w<.03);if(sameW.length>=2){const rs=sameW.map(x=>x.r);if(Math.max(...rs)/Math.min(...rs)>=1.95)M.done("fr")}}
+M.render();
+
+/* --- Пернелер --- */
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;
+  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();if(st.mode==="ball")cut();else toggleCount()}
+  else if(e.code==="KeyC")toggleCount();else if(e.code==="ArrowUp"){e.preventDefault();setRpm(st.rpmT+5)}else if(e.code==="ArrowDown"){e.preventDefault();setRpm(st.rpmT-5)}
+  else if(e.code==="KeyS")setStrobe(!st.strobe);else if(e.code==="BracketLeft")setFs(st.fs-.01);else if(e.code==="BracketRight")setFs(st.fs+.01)});
+
+/* --- Кадр сайын --- */
+const v3=new THREE.Vector3();let lcdAcc=0,gAcc=0;
+lab.onUpdate((dt0)=>{const dt=dt0*st.speed;st.time+=dt;
+  const wT=st.rpmT/60*TAU;st.w+=(wT-st.w)*(1-Math.exp(-dt/.7));if(Math.abs(st.w-wT)<1e-4)st.w=wT;
+  const thPrev=st.th;st.th+=st.w*dt;if(Math.floor(st.th/TAU)>Math.floor(thPrev/TAU))onPass();
+  if(st.cnt.on&&!st.cnt.armed)st.cnt.t+=dt;
+  st.thHist.push([st.time,st.th%TAU]);if(st.thHist.length>900)st.thHist.shift();
+  // Стробоскоп: көрінетін бұрыш — соңғы жарқыл сәтіндегі бұрыш
+  if(st.strobe){const k=Math.floor(st.time*st.fs);if(k!==flashIdx){flashIdx=k;thDisp=st.th-st.w*(st.time-k/st.fs);strobeLight.intensity=60;flashT=.03;strobeGlass.material.color.setHex(0xffffff)}
+    else{flashT-=dt0;if(flashT<=0){strobeLight.intensity=0;strobeGlass.material.color.setHex(0x8899aa)}}
+    rotor.rotation.y=thDisp;const q=st.w/TAU/st.fs;const fr=st.w>.3&&Math.abs(q-1)<.01;frozenFor=fr?frozenFor+dt0:0;if(frozenFor>2)M.done("strobe");
+    $("strobeNote").textContent=st.w<.05?"Мотор тоқтап тұр.":Math.abs(q-Math.round(q))<.01&&Math.round(q)>=1?(Math.round(q)===1?"Платформа тоқтап қалды: ν = "+fmt(st.fs,2)+" Гц!":`Тоқтап көрінеді, бірақ шам әр ${Math.round(q)}-ші айналымда ғана жарқылдайды.`):Math.abs(1/q-Math.round(1/q))<.01&&Math.round(1/q)>=2?`Жүк ${Math.round(1/q)} жерде көрінеді: жарқыл жиілігі ν-ден ${Math.round(1/q)} есе үлкен.`:(q-Math.round(q))>0?"Платформа баяу алға жылжып тұрғандай.":"Платформа артқа айналып тұрғандай!"}
+  else rotor.rotation.y=st.th;
+  placeRider();
+  // Векторлар
+  const showV=st.vec&&st.w>.05&&(st.mode==="dyn"||!st.ball.free);arrV.visible=arrA.visible=showV;
+  if(showV){const th=rotor.rotation.y,p=rotor.localToWorld(V(st.r,st.mode==="dyn"?.045:.03,0));const v=st.w*st.r,a=st.w*st.w*st.r;
+    arrV.position.copy(p);arrV.setDirection(V(-Math.sin(th),0,-Math.cos(th)));arrV.setLength(.04+v*.11,.022,.012);
+    arrA.position.copy(p);arrA.setDirection(V(-Math.cos(th),0,Math.sin(th)));arrA.setLength(Math.min(st.r-.01,.03+a*.04),.022,.012)}
+  // Траектория ізі
+  if(st.trail&&!st.strobe){const p=st.mode==="ball"&&st.ball.free?null:rotor.localToWorld(V(st.r,st.mode==="dyn"?.03:.027,0));if(p){const a=trG.attributes.position.array;a[trI*3]=p.x;a[trI*3+1]=p.y;a[trI*3+2]=p.z;trI=(trI+1)%TRN;if(trI===0)trFull=true;
+    const tmp=new Float32Array(TRN*3);const n=trFull?TRN:trI;for(let i=0;i<n;i++){const j=trFull?(trI+i)%TRN:i;tmp.set(a.subarray(j*3,j*3+3),i*3)}trail.geometry.attributes.position.array.set(tmp);trG.setDrawRange(0,n);trG.attributes.position.needsUpdate=true;
+    a.set(tmp);trI=n%TRN;trFull=n===TRN}}
+  ballTick(dt);
+  lcdAcc+=dt0;if(lcdAcc>.25){lcdAcc=0;drawLCD()}
+  gAcc+=dt0;if(st.graph==="T"&&gAcc>.1){gAcc=0;drawGraph()}
+  if(st.w>.05&&Math.random()<dt0*30)beep(90+st.w*6,.05,.004,"sawtooth")});
+lab.after=()=>{const nu=st.w/TAU,T=nu>.005?1/nu:null,v=st.w*st.r,a=st.w*st.w*st.r,F=st.mode==="dyn"?dynReading():.03*a;const hid=st.hidden;
+  $("oNu").textContent=hid?"?":fmt(nu,3);$("oT").textContent=hid?"?":T?fmt(T,3):"∞";$("oW").textContent=hid?"?":fmt(st.w,2);$("oV").textContent=hid?"?":fmt(v,3);$("oA").textContent=hid?"?":fmt(a,2);$("oF").textContent=st.mode==="dyn"?fmt(F,2):hid?"?":fmt(F,3);
+  $("hud").textContent=`${st.mode==="dyn"?"Жүк "+st.m*1000+" г":"Болат шар 30 г"} · r = ${fmt(st.r*100,1)} см\nν = ${hid?"?":fmt(nu,3)+" Гц"}   T = ${hid?"?":T?fmt(T,3)+" с":"∞"}\nω = ${hid?"?":fmt(st.w,2)+" рад/с"}\nv = ${hid?"?":fmt(v,3)+" м/с"}\na = ${hid?"?":fmt(a,2)+" м/с²"}${st.strobe?"\nстробоскоп: "+fmt(st.fs,2)+" Гц":""}`;
+  const fl=$("fl");if(st.mode==="dyn"){const r=renderer.domElement.getBoundingClientRect();v3.copy(riderWorld()).project(camera);fl.hidden=!(v3.z<1);fl.style.left=((v3.x+1)/2*r.width)+"px";fl.style.top=((1-v3.y)/2*r.height-28)+"px";fl.textContent=`F = ${fmt(F,2)} Н`}else fl.hidden=true};
+
+setMode("dyn");drawLCD();renderTable();lab.cam(0);lab.start();
+lab.setHint("Платформа айналып тұр. Санағышпен периодты өлшеңіз немесе стробоскопты қосыңыз",6000);
+</script>
+</body>
+</html>
