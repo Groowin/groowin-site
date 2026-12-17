@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Идеал газ және МКТ негізгі теңдеуі · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+.wrow{display:flex;align-items:center;gap:6px;margin-top:6px}.wrow button{width:38px}.wrow b{flex:1;text-align:center;font:600 14px var(--mono)}
+.nu{display:flex;gap:6px;margin-top:8px;align-items:center}.nu input{width:90px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px;font:600 13px var(--mono)}
+.gtabs{display:flex;gap:4px}.gtabs button{padding:4px 8px;font-size:12px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Күй теңдеуі және изопроцестер · 3D зертхана</h1><p class="sub">Молекулалық физика · 6.3 · су моншасындағы поршеньді цилиндр: Бойль–Мариотт, Гей-Люссак, Шарль заңдары, абсолют нөл, Клапейрон–Менделеев теңдеуі</p></div>
+  <div class="hb"><a class="btn" href="6.2%20Идеал%20газ%20және%20МКТ%20негізгі%20теңдеуі%203D%20зертхана.html">← 6.2</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="4">4×</button><button data-sp="2">2×</button><button data-sp="1" aria-pressed="true">1×</button><button data-sp="0.25">¼×</button>
+    </div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tabs" id="mode"><button data-m="T" aria-pressed="true">T = const</button><button data-m="p" aria-pressed="false">p = const</button><button data-m="V" aria-pressed="false">V = const</button></div>
+      <p class="sub" id="mDesc" style="margin:6px 0 0"></p>
+      <div class="lbl">Су моншасының температурасы <b id="TbV"></b></div>
+      <input type="range" id="Tb" min="0" max="95" step="1" value="20" aria-label="Су температурасы">
+      <div id="hBox">
+        <div class="lbl">Поршень биіктігі h (бұранда) <b id="hV"></b></div>
+        <input type="range" id="h" min="0.04" max="0.24" step="0.002" value="0.14" aria-label="Поршень биіктігі">
+        <label class="tog"><input type="checkbox" id="fast"> Жылдам қозғалыс (жылу алмасуға үлгермейді)</label>
+      </div>
+      <div id="wBox" hidden>
+        <div class="lbl">Поршеньдегі жүктер (әрқайсысы 1 кг)</div>
+        <div class="wrow"><button id="wm" aria-label="Жүкті алу">−</button><b id="wV">0</b><button id="wp" aria-label="Жүк қою">＋</button></div>
+      </div>
+      <div class="row2"><button class="go" id="rec">＋ Кестеге жазу</button><button id="auto">⟳ Автожазу</button></div>
+      <div class="read">
+        <div><span>p, кПа</span><b id="o1">—</b></div><div><span>V, мл</span><b id="o2">—</b></div><div><span>t газ, °C</span><b id="o3">—</b></div>
+        <div><span>T газ, К</span><b id="o4">—</b></div><div><span>pV, Дж</span><b id="o5">—</b></div><div><span>pV/T, мДж/К</span><b id="o6">—</b></div>
+      </div>
+      <div class="nu"><span class="sub" style="margin:0">Газ мөлшері ν =</span><input id="nuIn" inputmode="decimal" placeholder="ммоль" aria-label="Зат мөлшері, ммоль"><button id="nuChk">Тексеру</button></div>
+      <p class="calc" id="calc">Цилиндрдегі ауа мөлшері белгісіз. Өлшеулерден pV/T мәнін тауып, ν = pV/(RT) есептеңіз.</p>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">График</h2><div class="gtabs" id="gtabs"><button data-g="pV">p–V</button><button data-g="Vt">V–t</button><button data-g="pt">p–t</button></div></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Нәтижелер</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead><tr><th>№</th><th>процесс</th><th>t, °C</th><th>V, мл</th><th>p, кПа</th><th>pV, Дж</th><th>pV/T, мДж/К</th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Өлшеу нәтижелері осында жазылады.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">pV = νRT<small>Клапейрон–Менделеев теңдеуі, R = 8,31 Дж/(моль·К)</small></div>
+    <div class="eq">p₁V₁/T₁ = p₂V₂/T₂<small>біріккен газ заңы (ν тұрақты)</small></div>
+    <div class="eq">T = const: pV = const<small>Бойль–Мариотт (изотерма — гипербола)</small></div>
+    <div class="eq">p = const: V/T = const<small>Гей-Люссак (изобара)</small></div>
+    <div class="eq">V = const: p/T = const<small>Шарль (изохора)</small></div>
+    <details><summary>Абсолют нөл қалай табылады?</summary><p>Изобаралық процесте V(t) түзуін төмен қарай созсақ, ол t ≈ −273 °C нүктесінде V = 0 болатын жерде осьті қияды. Бұл — абсолют нөл, Кельвин шкаласының басы: T = t + 273.</p></details>
+    <details><summary>Неге жылдам сыққанда газ қызады?</summary><p>Поршень газ үстінен жұмыс істейді. Жылу су моншасына кетіп үлгермесе, бұл жұмыс газдың ішкі энергиясына айналады — процесс изотермиялық емес, адиабаталыққа жақын болады.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li><b>T = const:</b> поршеньді жаңа биіктікке қойып, газ температурасы суға теңескенін күтіңіз, сосын p мен V-ны жазыңыз. pV тұрақты ма?</li>
+      <li><b>p = const:</b> поршеньге жүк қойып, суды қыздырыңыз. V(t) түзуін −273 °C-қа дейін созыңыз.</li>
+      <li><b>V = const:</b> поршеньді бекітіп, суды қыздырып/салқындатып p(t) тәуелділігін алыңыз.</li>
+      <li>pV/T мәнінен газ мөлшерін ν есептеп, тексеріңіз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 6.3 Изопроцестер ===================== */
+const GLB_APP="__GLB_APP__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const R=8.314,P0=101325,G9=9.81,RC=.02,A=Math.PI*RC*RC,MP=.3,MW=1,GAM=1.4,TAU=1.2,K0=273.15;
+const st={mode:"T",speed:1,Tset:293.15,h:.14,fast:false,nW:0,auto:false,g:"pV"};
+// Белгісіз газ мөлшері — әр сессияда әртүрлі
+const NU=(P0+MP*G9/A)*A*.14/(R*293.15)*(.85+Math.random()*.3);window.__nu=NU;
+const S={h:.14,T:293.15,Tb:293.15,v:0,p:0};S.p=NU*R*S.T/(A*S.h);
+const rows=[],trail=[];window.__S=S;window.__st=st;
+const lab=await makeLab({stage:$("stage"),id:"6.3",focus:V(0,1.1,0),
+  cam:[V(.05,1.42,1.05),V(0,1.12,0)],
+  cams:[{name:"Жалпы көрініс",p:V(.05,1.42,1.05),t:V(0,1.12,0)},{name:"Цилиндр",p:V(.1,1.12,.36),t:V(0,1.03,0)},{name:"Манометр",p:V(-.28,1.24,.3),t:V(-.37,1.19,0)},{name:"Бұранда",p:V(.22,1.75,.5),t:V(0,1.55,0)},{name:"Бүкіл кабинет",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
+  board:(x,w,h)=>{x.font="600 58px 'IBM Plex Mono',monospace";x.fillText("pV = νRT",60,110);x.fillText("T: pV = const",60,210);x.fillText("p: V/T = const",60,310);x.fillText("V: p/T = const",60,410);
+    x.lineWidth=6;x.beginPath();for(let i=0;i<=60;i++){const v=.25+i/60*2.2;const X=1150+v*200,Y=440-120/v;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();x.font="500 36px 'IBM Plex Sans'";x.fillText("изотерма",1500,420)},
+  help:`<p class="sub">Шыны цилиндрдің ішкі радиусы 2 см (A = 12,57 см²), көлемі V = A·h. Цилиндр су моншасында тұр — газ біртіндеп су температурасына келеді (τ ≈ 1 с). Поршень мен тұғыр массасы 0,3 кг, атмосфералық қысым 101,3 кПа. Манометр абсолют қысымды көрсетеді.</p>`,
+  keys:[["1/2/3","процесс"],["↑/↓","поршень"],["+/−","жүк"],["R","жазу"]],
+  tour:[{sel:"#stage",text:"Ортада — су моншасындағы поршеньді шыны цилиндр. Сол жақта — манометр, оң жақта — термометр мен жүктер."},
+    {sel:"#mode",text:"Үш процесті таңдаңыз: тұрақты температура, тұрақты қысым немесе тұрақты көлем."},
+    {sel:"#Tb",text:"Плитка мен мұз суды қыздырады/салқындатады — газ да солай болады."},
+    {sel:"#auto",text:"«Автожазу» күй айтарлықтай өзгерген сайын кестеге жазып отырады."},
+    {sel:"#gtabs",text:"p–V, V–t, p–t графиктері: процестің сызығы тікелей сызылады."}]});
+const {scene}=lab;
+const gA=await parseGLB(GLB_APP);scene.add(shadowAll(gA.scene));
+const glassM=new THREE.MeshPhysicalMaterial({color:0xe2f1ff,transparent:true,opacity:.16,roughness:.05,depthWrite:false,side:THREE.DoubleSide});
+const metal=(c,r=.3)=>new THREE.MeshStandardMaterial({color:c,metalness:.85,roughness:r});
+
+/* ===== Су моншасы ===== */
+const BY0=.856,BR=.1,BH=.27,WL=1.085,YB=.875;
+{const b=new THREE.Mesh(new THREE.CylinderGeometry(BR,BR,BH,48,1,true),glassM);b.position.set(0,BY0+BH/2,0);b.renderOrder=4;scene.add(b);
+ const lip=new THREE.Mesh(new THREE.TorusGeometry(BR,.003,8,48),glassM);lip.rotation.x=Math.PI/2;lip.position.y=BY0+BH;scene.add(lip)}
+const waterM=new THREE.MeshPhysicalMaterial({color:0x5aa8e0,transparent:true,opacity:.28,roughness:.1,depthWrite:false,side:THREE.DoubleSide});
+const water=new THREE.Mesh(new THREE.CylinderGeometry(BR-.003,BR-.003,WL-BY0-.004,48),waterM);water.position.y=(WL+BY0+.004)/2;water.renderOrder=2;scene.add(water);
+const coil=new THREE.Mesh(new THREE.TorusGeometry(.07,.004,8,40),new THREE.MeshStandardMaterial({color:0x331010,emissive:0xff3010,emissiveIntensity:0}));coil.rotation.x=Math.PI/2;coil.position.y=.8565;scene.add(coil);
+// Көпіршіктер мен бу
+const NBb=70,bp=new Float32Array(NBb*3),bgeo=new THREE.BufferGeometry();bgeo.setAttribute("position",new THREE.BufferAttribute(bp,3));
+const bub=new THREE.Points(bgeo,new THREE.PointsMaterial({color:0xffffff,size:.006,transparent:true,opacity:.7}));bub.frustumCulled=false;scene.add(bub);
+const Bb=Array.from({length:NBb},()=>({x:0,y:-1,z:0,v:0}));
+const NSt=60,sp=new Float32Array(NSt*3),sgeo=new THREE.BufferGeometry();sgeo.setAttribute("position",new THREE.BufferAttribute(sp,3));
+const steamM=new THREE.PointsMaterial({color:0xf4f6fa,size:.03,transparent:true,opacity:0,depthWrite:false});const steam=new THREE.Points(sgeo,steamM);steam.frustumCulled=false;scene.add(steam);
+const Sd=Array.from({length:NSt},()=>({x:(Math.random()-.5)*.16,y:WL+Math.random()*.25,z:(Math.random()-.5)*.16}));
+// Мұз
+const ice=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.022,.018,.022),new THREE.MeshPhysicalMaterial({color:0xe8f6ff,transparent:true,opacity:.75,roughness:.15,transmission:.3}));const a=i/6*Math.PI*2+.3;m.userData={a,r:.06+(i%2)*.012,s:0};m.visible=false;scene.add(m);ice.push(m)}
+
+/* ===== Газ цилиндрі мен поршень ===== */
+{const c=new THREE.Mesh(new THREE.CylinderGeometry(RC+.002,RC+.002,.44,32,1,true),glassM);c.position.set(0,.865+.22,0);c.renderOrder=5;scene.add(c);
+ const bot=new THREE.Mesh(new THREE.CylinderGeometry(RC+.002,RC+.002,.01,32),glassM);bot.position.y=.87;scene.add(bot)}
+const gasM=new THREE.MeshBasicMaterial({color:0x7fb2ff,transparent:true,opacity:.18,depthWrite:false});const gas=new THREE.Mesh(new THREE.CylinderGeometry(RC-.001,RC-.001,1,28),gasM);gas.renderOrder=3;scene.add(gas);
+const pis=new THREE.Mesh(new THREE.CylinderGeometry(RC-.0005,RC-.0005,.012,28),new THREE.MeshStandardMaterial({color:0x26282d,roughness:.6}));scene.add(pis);
+const ROD=.34,rod=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,ROD,10),metal(0xd5d8de,.12));scene.add(rod);
+const plat=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.006,28),metal(0x8a9099,.3));scene.add(plat);
+const coup=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.025,16),metal(0xb08a3a,.3));scene.add(coup);
+const LS=.46,screw=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,LS,10),metal(0x9aa0a8,.35));scene.add(screw);
+const wheel=new THREE.Group();{const t=new THREE.Mesh(new THREE.TorusGeometry(.045,.005,8,36),new THREE.MeshStandardMaterial({color:0xb02020,roughness:.4}));t.rotation.x=Math.PI/2;wheel.add(t);
+ for(let i=0;i<3;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.09,.004,.006),metal(0x777c84));s.rotation.y=i*Math.PI/3;wheel.add(s)}
+ const kn=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.03,8),new THREE.MeshStandardMaterial({color:0x111111}));kn.position.set(.045,.015,0);wheel.add(kn)}
+scene.add(wheel);
+// Жүктер
+const W=[];for(let i=0;i<5;i++){const g=new THREE.Group();const d=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.018,32),metal(0xc9a24a,.28));g.add(d);
+  const sl=new THREE.Mesh(new THREE.BoxGeometry(.032,.0185,.009),new THREE.MeshStandardMaterial({color:0x1a1a1a}));sl.position.x=.016;g.add(sl);
+  const rest=V(.54+i%3*.075-(i>2?-.037:0),.825+.009+(i>2?0:0),-.12+(i>2?.05:0));if(i>2)rest.set(.575+(i-3)*.075,.834,-.085);else rest.set(.545+i*.075,.834,-.155);g.position.copy(rest);g.userData={rest,on:false,k:0};scene.add(g);W.push(g)}
+// Молекулалар (көрнекі)
+const NMo=60,mol=new THREE.InstancedMesh(new THREE.SphereGeometry(.0022,6,5),new THREE.MeshBasicMaterial({color:0xffffff}),NMo);mol.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mol.frustumCulled=false;scene.add(mol);
+const Mo=Array.from({length:NMo},()=>{const a=Math.random()*6.28,r=Math.sqrt(Math.random())*(RC-.003);return{p:[Math.cos(a)*r,Math.random()*.1,Math.sin(a)*r],v:[gauss3(),gauss3(),gauss3()]}});
+function gauss3(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const mdum=new THREE.Object3D(),col=new THREE.Color();
+// Қысым түтігі
+{const pts=[V(-.021,.885,0),V(-.05,.888,0),V(-.08,.92,0),V(-.088,1.0,0),V(-.088,1.13,0),V(-.11,1.165,0),V(-.2,1.17,0),V(-.3,1.12,0),V(-.36,1.115,0),V(-.38,1.138,0)];
+ const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,.0035,8),new THREE.MeshStandardMaterial({color:0xe8d9b0,roughness:.5,transparent:true,opacity:.85}));scene.add(t)}
+// Сызғыш (цилиндр жанында)
+{const T=canvasTex(64,512,(x,w,h)=>{x.fillStyle="#f6f3e6";x.fillRect(0,0,w,h);x.fillStyle="#111";x.font="600 20px 'IBM Plex Mono'";for(let i=0;i<=250;i+=5){const y=h-6-i/250*(h-12);x.fillRect(0,y,i%50?14:(i%10?20:28),2);if(i%50===0)x.fillText(i/10,34,y+7)}});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(.014,.26),new THREE.MeshBasicMaterial({map:T.tex}));m.position.set(.034,YB+.125,.012);m.rotation.y=-.5;scene.add(m)}
+// Манометр циферблаты
+const gT=canvasTex(256,256,null);{const g=new THREE.Mesh(new THREE.CircleGeometry(.055,40),new THREE.MeshBasicMaterial({map:gT.tex,toneMapped:false}));g.position.set(-.38,1.2,.0156);scene.add(g)}
+function drawGauge(p){const c=gT.ctx;c.fillStyle="#f7f5ee";c.beginPath();c.arc(128,128,126,0,7);c.fill();c.strokeStyle="#1a1a1a";c.fillStyle="#1a1a1a";c.font="600 19px 'IBM Plex Mono'";c.textAlign="center";
+  for(let i=0;i<=50;i++){const a=Math.PI*.75+i/50*Math.PI*1.5;c.lineWidth=i%5?1.5:3;c.beginPath();c.moveTo(128+Math.cos(a)*112,128+Math.sin(a)*112);c.lineTo(128+Math.cos(a)*(i%5?102:94),128+Math.sin(a)*(i%5?102:94));c.stroke();if(i%10===0)c.fillText(i*10,128+Math.cos(a)*76,135+Math.sin(a)*76)}
+  c.font="600 15px 'IBM Plex Sans'";c.fillText("кПа (абс.)",128,192);const a=Math.PI*.75+Math.min(1.02,p/500e3)*Math.PI*1.5;c.strokeStyle="#c0261b";c.lineWidth=4;c.beginPath();c.moveTo(128,128);c.lineTo(128+Math.cos(a)*100,128+Math.sin(a)*100);c.stroke();c.beginPath();c.arc(128,128,8,0,7);c.fill();gT.tex.needsUpdate=true}
+const mLCD=canvasTex(512,160,null);{const m=new THREE.Mesh(new THREE.PlaneGeometry(.16,.05),new THREE.MeshBasicMaterial({map:mLCD.tex,toneMapped:false}));m.position.set(.4,.845,.1556);scene.add(m)}
+function lcd(){const x=mLCD.ctx;x.fillStyle="#18281c";x.fillRect(0,0,512,160);x.fillStyle="#6fa65e";x.font="600 26px 'IBM Plex Mono'";x.fillText("су, °C",16,36);x.fillText("газ, °C",270,36);x.fillStyle="#a6f08a";x.font="600 64px 'IBM Plex Mono'";x.fillText(fmt(S.Tb-K0,1),16,120);x.fillText(fmt(S.T-K0,1),270,120);mLCD.tex.needsUpdate=true}
+
+/* ===== Физика ===== */
+const pExt=()=>P0+(MP+st.nW*MW)*G9/A;
+const Vol=()=>A*S.h;
+let hiss=0;
+function step(h){
+  // су моншасы: плитка немесе мұз
+  const dTb=Math.max(-1.2,Math.min(1.2,(st.Tset-S.Tb)*.6));S.Tb+=dTb*h;S.heat=dTb>0?dTb/1.2:0;S.cool=dTb<0?-dTb/1.2:0;
+  // поршень
+  const h0=S.h;
+  if(st.mode==="p"){const pe=pExt();let dh=S.h*(S.p-pe)/pe/.35;dh=Math.max(-.3,Math.min(.3,dh));S.h=Math.max(.03,Math.min(.245,S.h+dh*h))}
+  else if(st.mode==="T"){const vmax=st.fast?.4:.012,d=st.h-S.h;S.h+=Math.sign(d)*Math.min(Math.abs(d),vmax*h)}
+  S.v=(S.h-h0)/h;
+  // газ: жылу алмасу + сығу жұмысы
+  S.T+=((S.Tb-S.T)/TAU-(GAM-1)*S.T*(S.h-h0)/S.h/h)*h;
+  S.p=NU*R*S.T/Vol()}
+const MODES={T:"Изотермиялық процесс: бұранданы бұрап көлемді өзгертіңіз. Су температурасын тұрақты ұстаңыз.",p:"Изобаралық процесс: поршень еркін, қысымды жүктер мен атмосфера ұстайды. Суды қыздырыңыз/салқындатыңыз.",V:"Изохоралық процесс: поршень бұрандамен бекітілген. Суды қыздырыңыз/салқындатыңыз."};
+const MN={T:"T = const",p:"p = const",V:"V = const"};
+
+/* --- Интерфейс --- */
+$("Tb").oninput=e=>{st.Tset=+e.target.value+K0;sync()};$("h").oninput=e=>{st.h=+e.target.value;sync()};$("fast").onchange=e=>{st.fast=e.target.checked};
+const setW=n=>{st.nW=Math.max(0,Math.min(5,n));W.forEach((w,i)=>{const on=i<st.nW;if(on!==w.userData.on){w.userData.on=on;w.userData.k=0;w.userData.from=w.position.clone();beep(220,.06,.05,"triangle")}});sync()};
+$("wm").onclick=()=>setW(st.nW-1);$("wp").onclick=()=>setW(st.nW+1);
+function setMode(m){if(m===st.mode)return;st.mode=m;if(m!=="p"){setW(0);st.h=S.h;$("h").value=st.h}trail.length=0;st.g=m==="T"?"pV":m==="p"?"Vt":"pt";sync();drawGraph()}
+$("mode").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};
+$("gtabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.g=b.dataset.g;sync();drawGraph()};
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
+$("auto").onclick=()=>{st.auto=!st.auto;lastA=null;sync();if(st.auto)rec()};
+function sync(){$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===st.mode));$("gtabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===st.g));
+  $("mDesc").textContent=MODES[st.mode];$("hBox").hidden=st.mode!=="T";$("wBox").hidden=st.mode!=="p";
+  $("TbV").textContent=fmt(st.Tset-K0,0)+" °C";$("hV").textContent=fmt(st.h*100,1)+" см ("+fmt(A*st.h*1e6,0)+" мл)";$("wV").textContent=st.nW+" кг → "+fmt(pExt()/1000,1)+" кПа";
+  $("auto").textContent=st.auto?"■ Автожазу":"⟳ Автожазу";$("auto").setAttribute("aria-pressed",st.auto)}
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;
+  if(e.code==="Digit1")setMode("T");if(e.code==="Digit2")setMode("p");if(e.code==="Digit3")setMode("V");
+  if(st.mode==="T"&&(e.code==="ArrowUp"||e.code==="ArrowDown")){st.h=Math.max(.04,Math.min(.24,st.h+(e.code==="ArrowUp"?.01:-.01)));$("h").value=st.h;sync();e.preventDefault()}
+  if(e.key==="+"||e.key==="=")setW(st.nW+1);if(e.key==="-")setW(st.nW-1);if(e.code==="KeyR")rec()});
+
+/* --- Кесте, график --- */
+let lastA=null;
+function rec(){const r={n:rows.length+1,md:st.mode,t:S.T-K0,T:S.T,Tb:S.Tb,V:Vol(),p:S.p,w:st.nW};rows.push(r);lastA=r;renderTable();drawGraph();beep(900,.04,.04);check(r)}
+$("rec").onclick=rec;
+function renderTable(){$("tEmpty").hidden=rows.length>0;
+  $("tb").innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${MN[r.md]}</td><td>${fmt(r.t,1)}</td><td>${fmt(r.V*1e6,1)}</td><td>${fmt(r.p/1000,1)}</td><td>${fmt(r.p*r.V,2)}</td><td>${fmt(r.p*r.V/r.T*1000,2)}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{rows.length=0;trail.length=0;lastA=null;renderTable();drawGraph()};
+$("csv").onclick=()=>{const L=[["№","процесс","t °C","V мл","p кПа","pV Дж","pV/T мДж/К"]].concat(rows.map(r=>[r.n,MN[r.md],r.t.toFixed(2),(r.V*1e6).toFixed(2),(r.p/1000).toFixed(2),(r.p*r.V).toFixed(3),(r.p*r.V/r.T*1000).toFixed(3)]));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+L.map(x=>x.join(";").replace(/\./g,",")).join("\n")],{type:"text/csv"}));a.download="изопроцестер.csv";a.click()};
+const MC={T:"#7be0a0",p:"#6ea8ff",V:"#ff8a6a"};
+function linfit(P){const n=P.length;let sx=0,sy=0,sxx=0,sxy=0;P.forEach(([x,y])=>{sx+=x;sy+=y;sxx+=x*x;sxy+=x*y});const a=(n*sxy-sx*sy)/(n*sxx-sx*sx);return{a,b:(sy-a*sx)/n}}
+const gc=$("graph");let fitInfo=null;
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const c=G.c;const cur=[Vol()*1e6,S.p/1000,S.T-K0];
+  if(st.g==="pV"){$("gTitle").textContent="p–V диаграммасы";const xm=320,ym=nice(Math.max(200,S.p/1000*1.15,...rows.map(r=>r.p/1000*1.1)));G.axes(xm,ym,"V, мл","p, кПа");
+    [S.Tb].forEach(T=>{const k=NU*R*T;const pts=[];for(let i=0;i<=120;i++){const v=20+i/120*(xm-20);const p=k/(v*1e-6)/1000;if(p<ym*1.05)pts.push([G.X(v,xm),G.Y(Math.min(p,ym),ym)])}G.line(pts,"#ffb45499",1.5,[5,4])});
+    G.line(trail.map(s=>[G.X(s[0],xm),G.Y(s[1],ym)]),"#ffffff66",1.5);rows.forEach(r=>G.dot(G.X(r.V*1e6,xm),G.Y(r.p/1000,ym),MC[r.md]));G.dot(G.X(cur[0],xm),G.Y(cur[1],ym),"#ffd24a",6);
+    const RT=rows.filter(r=>r.md==="T");$("fit").textContent=`Үзік сызық — t = ${fmt(S.Tb-K0,1)} °C изотермасы (pV = νRT). `+(RT.length>=2?`T = const жазбаларында pV: ${fmt(Math.min(...RT.map(r=>r.p*r.V)),2)}…${fmt(Math.max(...RT.map(r=>r.p*r.V)),2)} Дж.`:"Жазбалар нүкте түрінде шығады.")}
+  else{const isV=st.g==="Vt";$("gTitle").textContent=isV?"V–t графигі (изобара)":"p–t графигі (изохора)";const md=isV?"p":"V",get=r=>isV?r.V*1e6:r.p/1000;
+    const RR=rows.filter(r=>r.md===md),last=RR[RR.length-1],grp=last?RR.filter(r=>isV?r.w===last.w:Math.abs(r.V/last.V-1)<.01):[];
+    const ym=nice(Math.max(isV?250:150,(isV?cur[0]:cur[1])*1.2,...RR.map(r=>get(r)*1.1)));G.axes(100,ym,"t, °C",isV?"V, мл":"p, кПа",-300);
+    const x0=G.X(-273.15,100,-300);G.line([[x0,G.T],[x0,G.H-G.B]],"#ff6a6a88",1,[2,3]);c.fillStyle="#ff8a8a";c.font="11px 'IBM Plex Mono'";c.textAlign="left";c.fillText("−273 °C",x0+4,G.T+12);
+    G.line(trail.map(s=>[G.X(s[2],100,-300),G.Y(isV?s[0]:s[1],ym)]),"#ffffff66",1.5);
+    fitInfo=null;if(grp.length>=2&&Math.max(...grp.map(r=>r.t))-Math.min(...grp.map(r=>r.t))>5){const f=linfit(grp.map(r=>[r.t,get(r)]));const t0=-f.b/f.a;fitInfo={t0,md,n:grp.length};
+      G.line([[G.X(-300,100,-300),G.Y(f.a*-300+f.b,ym)],[G.X(100,100,-300),G.Y(f.a*100+f.b,ym)]],MC[md]+"aa",1.5,[6,4]);if(t0>-300&&t0<100)G.dot(G.X(t0,100,-300),G.Y(0,ym),"#ff6a6a",5)}
+    RR.forEach(r=>G.dot(G.X(r.t,100,-300),G.Y(get(r),ym),grp.includes(r)?MC[md]:"#5a6680"));G.dot(G.X(cur[2],100,-300),G.Y(isV?cur[0]:cur[1],ym),"#ffd24a",6);
+    $("fit").textContent=fitInfo?`Түзу (${fitInfo.n} нүкте) осьті t₀ = ${fmt(fitInfo.t0,0)} °C нүктесінде қияды — абсолют нөл −273 °C.`:`«${MN[md]}» режимінде ΔT > 5 °C аралықта кемінде 2 нүкте жазыңыз — түзу −273 °C-қа дейін созылады.`}}
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"boyle",t:"Бойль–Мариотт заңы",d:"T = const: көлемі кемінде 2 есе өзгеретін 5 нүкте жазыңыз, pV 4%-дан аз өзгерсін."},
+  {id:"gay",t:"Гей-Люссак заңы",d:"p = const: ΔT ≥ 40 °C аралықта 5 нүкте, V/T тұрақты (3%)."},
+  {id:"charles",t:"Шарль заңы",d:"V = const: ΔT ≥ 40 °C аралықта 5 нүкте, p/T тұрақты (3%)."},
+  {id:"zero",t:"Абсолют нөл",d:"Изобара немесе изохора түзуін созып, t₀-ды −273 ± 20 °C дәлдікпен табыңыз."},
+  {id:"fast",t:"Тез сығу",d:"T = const режимінде жылдам қозғалысты қосып, газды сығыңыз: газ судан кемінде 10 °C ыстық болсын."},
+  {id:"comb",t:"Біріккен газ заңы",d:"p, V, T үшеуі де ≥ 25% өзгерген екі жазбада pV/T бірдей (3%) екенін көрсетіңіз."},
+  {id:"nu",t:"Газ мөлшері",d:"pV/T мәнінен ν = pV/(RT) есептеп енгізіңіз (5% дәлдік)."}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-6.3-mis"});
+const spread=a=>Math.max(...a)/Math.min(...a)-1;
+function check(r){const eq=x=>Math.abs(x.T-x.Tb)<2;
+  const RT=rows.filter(q=>q.md==="T"&&eq(q)&&Math.abs(q.Tb-r.Tb)<2);if(RT.length>=5&&spread(RT.map(q=>q.V))>=1&&spread(RT.map(q=>q.p*q.V))<.04)M.done("boyle");
+  const RP=rows.filter(q=>q.md==="p"&&q.w===r.w);if(RP.length>=5&&Math.max(...RP.map(q=>q.T))-Math.min(...RP.map(q=>q.T))>=40&&spread(RP.map(q=>q.V/q.T))<.03)M.done("gay");
+  const RV=rows.filter(q=>q.md==="V"&&Math.abs(q.V/r.V-1)<.01);if(RV.length>=5&&Math.max(...RV.map(q=>q.T))-Math.min(...RV.map(q=>q.T))>=40&&spread(RV.map(q=>q.p/q.T))<.03)M.done("charles");
+  drawGraph();if(fitInfo&&Math.abs(fitInfo.t0+273.15)<20&&fitInfo.n>=3)M.done("zero");
+  const k=q=>q.p*q.V/q.T;if(rows.some(a=>rows.some(b=>spread([a.T,b.T])>=.25&&spread([a.V,b.V])>=.25&&spread([a.p,b.p])>=.25&&spread([k(a),k(b)])<.03)))M.done("comb")}
+$("nuChk").onclick=()=>{const v=parseFloat(($("nuIn").value||"").replace(",","."));if(!(v>0)){toast("ν мәнін ммоль-мен енгізіңіз");return}
+  const e=v/1000/NU-1;if(Math.abs(e)<.05){M.done("nu");beep(1320,.12,.05);$("calc").innerHTML=`Дұрыс! ν = ${fmt(NU*1000,2)} ммоль (сіздің мәніңіз ${fmt(Math.abs(e)*100,1)}%-ға ерекшеленеді). N = νN<sub>A</sub> ≈ ${fmt(NU*6.022e23/1e21,2)}·10²¹ молекула.`}
+  else{$("calc").textContent=`Әзірге дәл емес (${e>0?"көп":"аз"}). Кеңес: кестедегі pV/T мәнін R = 8,31-ге бөліңіз (мДж → Дж).`;beep(300,.1,.05)}};
+
+/* --- Кадр сайын --- */
+let gAcc=0,lAcc=0,tAcc=0,wheelA=0;
+lab.onUpdate(dt0=>{const H=Math.min(.05,dt0)*st.speed;if(!(H>0))return;const n=Math.max(1,Math.ceil(H/.005));for(let i=0;i<n;i++)step(H/n);
+  if(st.mode==="T"&&st.fast&&S.T-S.Tb>=10)M.done("fast");
+  // жүктер анимациясы
+  const platY=YB+S.h+.012+ROD;
+  W.forEach((w,i)=>{const u=w.userData;u.k=Math.min(1,u.k+dt0*2.2);const on=u.on;const idx=W.slice(0,i).filter(q=>q.userData.on).length;
+    const tgt=on?V(0,platY+.003+.009+idx*.0185,0):u.rest;const from=u.from||u.rest;const e=u.k<1?u.k*u.k*(3-2*u.k):1;w.position.lerpVectors(from,tgt,e);if(u.k<1)w.position.y+=Math.sin(e*Math.PI)*.12;w.rotation.y=on?i*.9:0});
+  // поршень, бұранда
+  gas.scale.y=S.h;gas.position.y=YB+S.h/2;pis.position.y=YB+S.h+.006;rod.position.y=YB+S.h+.012+ROD/2;plat.position.y=platY;
+  const eng=st.mode!=="p",cY=eng?platY+.0155:Math.min(1.585,coup.position.y+dt0*.25);if(eng)coup.position.y=cY;else coup.position.y=Math.max(coup.position.y,cY);
+  wheelA=coup.position.y/.003;screw.position.y=coup.position.y+LS/2;wheel.position.y=coup.position.y+LS;wheel.rotation.y=wheelA;
+  const tc=Math.max(0,Math.min(1,(S.T-260)/120));gasM.color.setHSL(.62-.6*tc,.8,.6);
+  // молекулалар
+  const msp=.18*Math.sqrt(S.T/293)*H;Mo.forEach((m,i)=>{for(let k=0;k<3;k++)m.p[k]+=m.v[k]*msp;if(m.p[1]<0){m.p[1]=-m.p[1];m.v[1]=Math.abs(m.v[1])}if(m.p[1]>S.h-.003){m.p[1]=Math.max(0,S.h-.003);m.v[1]=-Math.abs(m.v[1])}
+    const r=Math.hypot(m.p[0],m.p[2]);if(r>RC-.003){const nx=m.p[0]/r,nz=m.p[2]/r,d=m.v[0]*nx+m.v[2]*nz;if(d>0){m.v[0]-=2*d*nx;m.v[2]-=2*d*nz}m.p[0]=nx*(RC-.003);m.p[2]=nz*(RC-.003)}
+    mdum.position.set(m.p[0],YB+m.p[1],m.p[2]);mdum.updateMatrix();mol.setMatrixAt(i,mdum.matrix);col.setHSL(.62-.6*tc,.9,.7);mol.setColorAt(i,col)});mol.instanceMatrix.needsUpdate=true;if(mol.instanceColor)mol.instanceColor.needsUpdate=true;
+  // су: плитка, мұз, көпіршік, бу
+  coil.material.emissiveIntensity=S.heat*2.5;const tw=Math.max(0,Math.min(1,(S.Tb-K0)/95));waterM.color.setHSL(.57-.05*tw,.6,.6);
+  ice.forEach((m,i)=>{const u=m.userData;const want=S.cool>.05||S.Tb<K0+3;u.s+=(want?1:-1)*dt0*.6;u.s=Math.max(0,Math.min(1,u.s));m.visible=u.s>.02;m.scale.setScalar(u.s);u.a+=dt0*.1;m.position.set(Math.cos(u.a)*u.r,WL-.004,Math.sin(u.a)*u.r);m.rotation.y=u.a*2});
+  const boil=Math.max(0,(S.Tb-K0-65)/30);Bb.forEach((b,i)=>{if(b.y<0||b.y>WL){if(Math.random()<boil*.15){const a=Math.random()*6.28,r=.03+Math.random()*.06;b.x=Math.cos(a)*r;b.z=Math.sin(a)*r;b.y=BY0+.01;b.v=.05+Math.random()*.06}else b.y=-1}else b.y+=b.v*dt0;bp[i*3]=b.x;bp[i*3+1]=b.y;bp[i*3+2]=b.z});bgeo.attributes.position.needsUpdate=true;
+  const stm=Math.max(0,(S.Tb-K0-55)/40);steamM.opacity=.25*stm;Sd.forEach((s,i)=>{s.y+=dt0*.05;s.x+=Math.sin(s.y*20+i)*.0004;if(s.y>WL+.3){s.y=WL;s.x=(Math.random()-.5)*.16;s.z=(Math.random()-.5)*.16}sp[i*3]=s.x;sp[i*3+1]=s.y;sp[i*3+2]=s.z});sgeo.attributes.position.needsUpdate=true;
+  // шуыл
+  if(Math.abs(S.v)>.1){hiss-=dt0;if(hiss<0){noiseBurst(.1,2500,.04);hiss=.12}}
+  // із, автожазу
+  tAcc+=dt0;if(tAcc>.1){tAcc=0;trail.push([Vol()*1e6,S.p/1000,S.T-K0]);if(trail.length>700)trail.shift()}
+  if(st.auto&&lastA){const still=Math.abs(S.h-st.h)<1e-4&&Math.abs(S.T-S.Tb)<.8;if(st.mode==='T'?still&&(Math.abs(Vol()/lastA.V-1)>.06||lastA.md!=='T'):(Math.abs(S.T-lastA.T)>4||lastA.md!==st.mode))rec()}
+  lAcc+=dt0;if(lAcc>.12){lAcc=0;drawGauge(S.p);lcd()}
+  gAcc+=dt0;if(gAcc>.25){gAcc=0;drawGraph()}});
+lab.after=()=>{$("o1").textContent=fmt(S.p/1000,1);$("o2").textContent=fmt(Vol()*1e6,1);$("o3").textContent=fmt(S.T-K0,1);$("o4").textContent=fmt(S.T,1);$("o5").textContent=fmt(S.p*Vol(),2);$("o6").textContent=fmt(S.p*Vol()/S.T*1000,2);
+  const stop=st.mode==="p"&&(S.h<=.0301||S.h>=.2449);
+  $("hud").textContent=`${MN[st.mode]} · ${st.mode==="p"?"поршень еркін, жүк "+st.nW+" кг":st.mode==="T"?"бұранда":"поршень бекітілген"}\nt су = ${fmt(S.Tb-K0,1)} °C   t газ = ${fmt(S.T-K0,1)} °C\np = ${fmt(S.p/1000,1)} кПа   V = ${fmt(Vol()*1e6,0)} мл`+(stop?"\n⚠ поршень тірекке тірелді":"")+`\np₀ (атм.) = 101,3 кПа`};
+
+sync();renderTable();lab.cam(0);lab.start();
+lab.setHint("Процесті таңдап, су температурасын немесе поршеньді өзгертіңіз",6000);
+</script>
+</body>
+</html>
