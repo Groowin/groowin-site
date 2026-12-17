@@ -195,7 +195,7 @@ summary{cursor:pointer;padding:4px 0;font-weight:600}
   </div>
   <div class="card">
     <h2>Жұмыс барысы</h2>
-    <details open><ol>
+    <details open><summary>Қадамдар</summary><ol>
       <li>Болат шарды таңдаңыз, планета ретінде Жерді қалдырыңыз.</li>
       <li>Фотоқақпаларды әртүрлі биіктікке қойып, 5–6 рет тастаңыз.</li>
       <li>«h(t²)» графигін ашыңыз: нүктелер түзудің бойында жатуы керек, оның еңісі g/2-ге тең.</li>
@@ -270,7 +270,7 @@ async function makeLab(o){
   const stage=o.stage,saveQ="fizlab-quality";
   let Q=localStorage.getItem(saveQ)||"auto";
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   stage.prepend(renderer.domElement);
   const scene=new THREE.Scene();scene.background=new THREE.Color(0xbcd6ee);
@@ -280,7 +280,7 @@ async function makeLab(o){
   const BOX={x0:-3.75,x1:3.75,y0:.12,y1:3.0,z0:-2.35,z1:4.35};
 
   /* Жарық: терезеден күн, аспан, төбедегі шамдар, тәжірибеге бағытталған прожектор */
-  const hemi=new THREE.HemisphereLight(0xe8f0ff,0x6b5a48,1.05);scene.add(hemi);
+  const hemi=new THREE.HemisphereLight(0xe8f0ff,0x6b5a48,.72);scene.add(hemi);
   const sun=new THREE.DirectionalLight(0xfff0d8,4.2);sun.position.set(-9,6.2,2.2);sun.target.position.set(0,0,.6);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:26});sun.shadow.bias=-.0003;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
   const lampL=[];[[-1.8,-1.4],[1.8,-1.4],[-1.8,1.4],[1.8,1.4]].forEach(([x,z])=>{const l=new THREE.PointLight(0xfff4e6,5,9,1.6);l.position.set(x,2.95,z);scene.add(l);lampL.push(l)});
@@ -294,7 +294,7 @@ async function makeLab(o){
     if(n==="lamps"){m.material.emissiveIntensity=1.6;m.material.toneMapped=false}});
   scene.add(room);
   // Еден (винил плитка) және төбе
-  const fl=canvasTex(1024,1024,(x,w,h)=>{const R=rnd(7);for(let i=0;i<8;i++)for(let j=0;j<8;j++){const s=150+R()*14|0;x.fillStyle=`rgb(${s},${s+4},${s+10})`;x.fillRect(i*128,j*128,128,128);
+  const fl=canvasTex(1024,1024,(x,w,h)=>{const R=rnd(7);for(let i=0;i<8;i++)for(let j=0;j<8;j++){const s=128+R()*14|0;x.fillStyle=`rgb(${s},${s+4},${s+10})`;x.fillRect(i*128,j*128,128,128);
       for(let k=0;k<40;k++){x.fillStyle=`rgba(${R()<.5?255:60},${R()<.5?255:70},${R()<.5?255:90},.10)`;x.fillRect(i*128+R()*128,j*128+R()*128,2+R()*6,1+R()*3)}
       x.strokeStyle="rgba(40,45,55,.35)";x.lineWidth=2;x.strokeRect(i*128,j*128,128,128)}});
   fl.tex.wrapS=fl.tex.wrapT=THREE.RepeatWrapping;fl.tex.repeat.set(4,4);
@@ -432,7 +432,7 @@ async function makeLab(o){
     trees.forEach(tr=>{tr.rotation.z=Math.sin(t*.7+tr.userData.ph)*.02;tr.rotation.x=Math.cos(t*.5+tr.userData.ph)*.015});
     if(dust.visible){const a=dg.attributes.position.array;for(let i=0;i<NDUST;i++){a[i*3]+=Math.sin(t*.3+i)*.0006;a[i*3+1]+=Math.sin(t*.2+i*1.7)*.0004+.0002;if(a[i*3+1]>2.9)a[i*3+1]=.3}dg.attributes.position.needsUpdate=true}
     updates.forEach(u=>u(dt,t));
-    if(follow){const fp=follow();controls.target.lerp(fp.t,.12);camera.position.lerp(fp.p,.06)}
+    if(follow){const fp=follow();if(follow.last){const d=fp.t.clone().sub(follow.last);camera.position.add(d);controls.target.add(d)}follow.last=fp.t.clone();if(follow.k<1){follow.k+=dt/1.4;controls.target.lerp(fp.t,.14);camera.position.lerp(fp.p,.09)}}
     if(fly){fly.u=Math.min(1,fly.u+dt/fly.dur);const e=1-Math.pow(1-fly.u,3);camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(fly.u>=1)fly=null}
     controls.update();clampCam();renderer.render(scene,camera);api.after&&api.after(dt,t);
     if(hintT&&performance.now()>hintT){hint.style.opacity="0";hintT=0}
@@ -442,9 +442,14 @@ async function makeLab(o){
   const WORLDS={earth:[0xffffff,0x6c9a4a,true,1],moon:[0x141418,0x8a8a88,false,.25],mars:[0xe0a070,0xb5683e,false,.7],jupiter:[0xd9b48a,0x8a6a4a,false,.5],x:[0x9a7ad0,0x4a5a8a,false,.6]};
   function setWorld(k){const w=WORLDS[k]||WORLDS.earth;sky.material.color.setHex(w[0]);grass.material.color.setHex(w[1]);path.visible=w[2];trees.forEach(t=>t.visible=w[2]);
     scene.background.setHex(w[0]===0xffffff?0xbcd6ee:w[0]);sun.intensity=4.2*w[3]}
-  const api={renderer,scene,camera,controls,sun,spot,room,BOX,setHint,flyTo,toast,modal,tour,drawBoard,setWorld,
+  /* Бөлмені қараңғылату (стробоскоп, оптика тәжірибелері үшін): f = 1 — қалыпты, 0 — толық қараңғы */
+  const base0={h:hemi.intensity,s:null,l:lampL.map(l=>l.intensity),sp:spot.intensity,e:scene.environmentIntensity};let darkF=1;
+  const lampMesh=[];room.traverse(m=>{if(m.isMesh&&m.name==="lamps")lampMesh.push(m)});
+  function setDark(f){darkF=f;hemi.intensity=base0.h*(.08+.92*f);sun.intensity=(base0.s??=sun.intensity)*f;lampL.forEach((l,i)=>l.intensity=base0.l[i]*f);spot.intensity=base0.sp*(.05+.95*f);
+    scene.environmentIntensity=base0.e*(.15+.85*f);lampMesh.forEach(m=>m.material.emissiveIntensity=1.6*f+.02)}
+  const api={renderer,scene,camera,controls,sun,spot,room,BOX,setHint,flyTo,toast,modal,tour,drawBoard,setWorld,setDark,
     onUpdate:fn=>updates.push(fn),
-    follow:fn=>{fly=null;follow=fn},
+    follow:fn=>{fly=null;follow=fn;fn.last=null;fn.k=0},
     cam(i){const c=o.cams[i];camsEl.querySelectorAll("button").forEach((b,k)=>b.setAttribute("aria-pressed",k===i?"true":"false"));if(c.follow)api.follow(c.follow);else flyTo(c.p,c.t);c.on&&c.on()},
     start(){resize();frame();const l=$("loading");if(l)l.hidden=true;window.__lab3d=true;setTimeout(()=>tour(false),600)}};
   return api}

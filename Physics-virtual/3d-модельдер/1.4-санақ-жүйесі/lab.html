@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Санақ жүйесі және Галилей принципі · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+.frame{position:absolute;left:50%;top:12px;transform:translateX(-50%);font:600 12px/1 var(--mono);padding:6px 10px;border-radius:20px;background:rgba(18,23,34,.88);border:1px solid var(--line);pointer-events:none}
+.frame b{color:var(--acc)}
+.ansrow{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Санақ жүйесі және Галилей принципі · 3D зертхана</h1><p class="sub">Кинематика · 1.4 · қозғалыстың салыстырмалылығы, жылдамдықтарды қосу, инерциалды және үдемелі санақ жүйелері</p></div>
+  <div class="hb"><a class="btn" href="1.3%20Теңүдемелі%20қозғалыс%203D%20зертхана.html">← 1.3</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="frame" id="frameLbl">Санақ жүйесі: <b>кабинет (еден)</b></div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="1" aria-pressed="true">1×</button><button data-sp="0.25">¼×</button><button data-sp="0.05">1/20×</button>
+    </div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="lbl">Арбаның жылдамдығы v <b id="vv"></b></div>
+      <input type="range" id="v" min="0" max="1.2" step="0.05" value="0.8" aria-label="Арбаның жылдамдығы, м/с">
+      <div class="lbl">Арбаның үдеуі a <b id="accv"></b></div>
+      <input type="range" id="acc" min="-0.6" max="0.6" step="0.05" value="0" aria-label="Арбаның үдеуі, м/с²">
+      <div class="lbl">Атқыштың жылдамдығы u (арбаға қатысты) <b id="uv"></b></div>
+      <input type="range" id="u" min="1.5" max="3.4" step="0.05" value="2.6" aria-label="Атқыштың жылдамдығы, м/с">
+      <div class="lbl">Атқыштың көлбеуі β <b id="bv"></b></div>
+      <input type="range" id="beta" min="-40" max="40" step="1" value="0" aria-label="Атқыштың көлбеу бұрышы, градус">
+      <label class="tog"><input type="checkbox" id="auto" checked> Арба жолдың ортасына келгенде автоматты ату</label>
+      <label class="tog"><input type="checkbox" id="trL" checked> Кабинеттегі із (сарғыш)</label>
+      <label class="tog"><input type="checkbox" id="trC" checked> Арбадағы із (көгілдір)</label>
+      <div class="row2"><button class="go" id="go">▶ Арбаны жүргізу <small style="opacity:.6;font-weight:500">(Space)</small></button><button id="fire" style="flex:.6">Ату (F)</button></div>
+      <div class="read">
+        <div><span>v арба, м/с</span><b id="oV">—</b></div><div><span>u′ (арбада)</span><b id="oU">—</b></div><div><span>v доп (еден)</span><b id="oL">—</b></div>
+        <div><span>ұшу уақыты, с</span><b id="oT">—</b></div><div><span>Δx′, см</span><b id="oDx">—</b></div><div><span>маятник θ</span><b id="oTh">—</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Санақ жүйесін таңдаңыз</h2>
+      <p class="sub">Бір қозғалысты екі бақылаушы әртүрлі көреді. Камераны ауыстырып салыстырыңыз:</p>
+      <div class="row2"><button id="fLab">Кабинет (еден)</button><button id="fCart">Арбамен бірге</button></div>
+      <p class="calc" id="calc">Бірқалыпты қозғалатын арбадан тік атылған доп қайтадан тостағанға түседі.</p>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">Траектория</h2><div class="tabs" style="flex:none"><button id="gP" aria-pressed="true">Траекториялар</button><button id="gX" aria-pressed="false">x(t)</button></div></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Ату кестесі</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead><tr><th>№</th><th>v, м/с</th><th>a, м/с²</th><th>u, м/с · β</th><th>v доп x, м/с</th><th>t, с</th><th>Δx′, см</th><th>теория, см</th><th>нәтиже</th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Арбаны жүргізіп, допты атыңыз.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">x = x′ + v·t,  t = t′<small>Галилей түрлендірулері</small></div>
+    <div class="eq">v = v′ + v(арба)<small>жылдамдықтарды қосу</small></div>
+    <div class="eq">Δx′ = u·sinβ·t − a·t²/2<small>доптың арбадағы ығысуы</small></div>
+    <div class="eq">tg θ = a / g<small>үдемелі вагондағы маятник</small></div>
+    <details><summary>Галилей принципі</summary><p>Барлық инерциалды санақ жүйелерінде механикалық құбылыстар бірдей өтеді. Бірқалыпты түзу қозғалатын жабық вагонның ішінде ешбір механикалық тәжірибе вагонның қозғалып тұрғанын немесе тыныштықта екенін анықтай алмайды.</p></details>
+    <details><summary>Үдемелі вагон неге «басқаша»?</summary><p>Үдемелі қозғалатын жүйе инерциалды емес. Доп ауада ұшып жүргенде арба жылдамдығын өзгертеді, сондықтан доп тостағанның артына түседі. Маятник те тік тұрмай, үдеуге қарсы жаққа ауытқиды.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>a = 0 қойып, арбаны жүргізіңіз. Доп тостағанға қайта түсе ме?</li>
+      <li>«Арбамен бірге» камерасында доптың жай ғана тік ұшатынын көріңіз. Кабинеттен қарағанда — парабола.</li>
+      <li>a ≠ 0 қойыңыз. Доп қайда түседі? Δx′ = −a·t²/2 формуласымен салыстырыңыз.</li>
+      <li>Атқышты артқа еңкейтіп, доптың еденге қатысты тік ұшуына жетіңіз: u·sinβ = −v.</li>
+      <li>«Жабық вагон» сынағында вагонның қалай қозғалатынын тек ішкі тәжірибелермен анықтаңыз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 1.4 Санақ жүйесі ===================== */
+const GLB_TRACK="__GLB_TRACK__",GLB_WAGON="__GLB_WAGON__",GLB_LAUNCHER="__GLB_LAUNCHER__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),D2R=Math.PI/180,G0=9.81;
+const TZ=1.6, WY=.03, X0=-2.95, XEND=2.15, XMID=-.4, PIVY=.23, MUZ=.215, R=.02, DECK=.2, PL=.28, BRAKE=3, SPIN=2;
+const st={v:.8,a:0,u:2.6,beta:0,auto:true,trL:true,trC:true,speed:1,phase:"ready",cx:X0,cv:0,ca:0,stage:0,time:0,
+  ball:{state:"cup"},th:0,om:0,frame:"lab",hid:null,streak:0,runs:{uni:false,acc:false},fired:false};
+const rows=[];
+
+const lab=await makeLab({stage:$("stage"),id:"1.4",focus:V(-.4,.6,TZ),
+  cam:[V(-.4,1.25,4.25),V(-.4,.55,TZ)],
+  cams:[{name:"Кабинет (еден)",p:V(-.4,1.25,4.25),t:V(-.4,.55,TZ),on:()=>setFrame("lab")},
+    {name:"Арбамен бірге",follow:()=>({t:V(st.cx,.55,TZ),p:V(st.cx+.25,.95,TZ+1.75)}),on:()=>setFrame("cart")},
+    {name:"Вагон ішінен",follow:()=>({t:V(st.cx-.2,.5,TZ),p:V(st.cx+.32,.62,TZ+.14)}),on:()=>setFrame("cart")},
+    {name:"Жоғарыдан",p:V(-.4,3.0,TZ+1.2),t:V(-.4,.2,TZ),on:()=>setFrame("lab")},
+    {name:"Бүкіл кабинет",p:V(3.4,2.6,4.2),t:V(-.6,1.0,-.6),on:()=>setFrame("lab")}],
+  board:(x,w,h)=>{x.font="600 58px 'IBM Plex Mono',monospace";x.fillText("x = x′ + v·t",60,110);x.fillText("t = t′",60,195);x.fillText("v = v′ + u",60,280);x.font="40px 'IBM Plex Sans',sans-serif";x.fillText("Галилей принципі:",60,380);x.fillText("инерциалды жүйелердің",60,430);x.fillText("бәрі тең құқылы",60,480);
+    x.lineWidth=5;x.beginPath();x.moveTo(760,480);x.lineTo(1340,480);x.moveTo(780,480);x.lineTo(780,120);x.stroke();x.strokeRect(960,380,200,70);x.beginPath();x.moveTo(1000,380);x.lineTo(1000,180);x.moveTo(980,380);x.lineTo(980,200);x.stroke();
+    x.setLineDash([12,10]);x.beginPath();for(let i=0;i<=30;i++){const s=i/30;x.lineTo(820+s*380,380-4*190*s*(1-s))}x.stroke();x.setLineDash([]);x.font="38px 'IBM Plex Mono',monospace";x.fillText("x",1310,530);x.fillText("y",740,140);x.fillText("x′",1170,430)},
+  help:`<p class="sub">Арбаның жылдамдығын және үдеуін қойып, «Арбаны жүргізу» батырмасын басыңыз. Доп жолдың ортасында атылады (немесе F пернесі). Камераны «Кабинет» және «Арбамен бірге» күйлеріне ауыстырып, бір қозғалыстың екі жүйеде қалай көрінетінін салыстырыңыз.</p>`,
+  keys:[["Space","арбаны жүргізу / қайтару"],["F","допты ату"],["↑ / ↓","арба жылдамдығы ±0,05"],["← / →","атқыш көлбеуі ∓2°"]],
+  tour:[{sel:"#stage",text:"Еденде рельс жол, үстінде вагон-арба: тік атқыш, тостаған және маятник."},
+    {sel:"#v",text:"Арбаның жылдамдығы мен үдеуін осы жерден қоясыз."},
+    {sel:"#go",text:"Арбаны жүргізіңіз. Доп жолдың ортасында автоматты атылады."},
+    {sel:"#fCart",text:"Санақ жүйесін ауыстырыңыз: арбамен бірге қозғалатын бақылаушы допты қалай көреді?"},
+    {sel:"#misCard",text:"Соңғы тапсырма — «Жабық вагон»: Галилей принципін өзіңіз тексеріңіз."}]});
+const {scene,camera,renderer}=lab;
+
+/* --- Аспаптар --- */
+const [gT,gW,gL]=await Promise.all([parseGLB(GLB_TRACK),parseGLB(GLB_WAGON),parseGLB(GLB_LAUNCHER)]);
+scene.add(shadowAll(gT.scene));
+// Еден таспасы: әр 0,5 м белгі
+const fT=canvasTex(2048,64,(x,w,h)=>{x.fillStyle="#f2f0e6";x.fillRect(0,0,w,h);x.fillStyle="#1a1a1a";x.font="600 26px 'IBM Plex Mono',monospace";for(let i=0;i<=58;i++){const X=i/58*w;x.fillRect(X-1.5,0,3,i%5?16:32);if(i%5===0)x.fillText(fmt(i/10-2.9,1).replace(",0","")+" м",X+4,58)}});
+const floorTape=new THREE.Mesh(new THREE.PlaneGeometry(5.8,.06),new THREE.MeshStandardMaterial({map:fT.tex,roughness:.8}));floorTape.rotation.x=-Math.PI/2;floorTape.position.set(-.4,.002,TZ+.34);floorTape.receiveShadow=true;scene.add(floorTape);
+const wagon=new THREE.Group();wagon.position.set(X0,WY,TZ);scene.add(wagon);wagon.add(shadowAll(gW.scene));{const pr=gW.scene.getObjectByName("protractor");if(pr)pr.visible=false}
+const launcher=new THREE.Group();launcher.position.set(0,PIVY,0);wagon.add(launcher);launcher.add(shadowAll(gL.scene));
+// Маятник
+const pend=new THREE.Group();pend.position.set(-.27,.585+.012,0);wagon.add(pend);
+const rod=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0015,PL,6),new THREE.MeshStandardMaterial({color:0xdddddd,metalness:.8,roughness:.3}));rod.position.y=-PL/2;pend.add(rod);
+const bob=new THREE.Mesh(new THREE.SphereGeometry(.022,24,16),new THREE.MeshStandardMaterial({color:0xc9a04a,metalness:.85,roughness:.3}));bob.position.y=-PL;bob.castShadow=true;pend.add(bob);
+const prT=canvasTex(256,128,(x,w,h)=>{x.fillStyle="#eef1f5";x.fillRect(0,0,w,h);x.strokeStyle="#222";x.fillStyle="#222";x.font="14px 'IBM Plex Mono',monospace";for(let d=-30;d<=30;d+=5){const a=d*D2R,cx=w/2,cy=0,r1=d%10?98:90,r2=112;x.lineWidth=d?1.5:3;x.beginPath();x.moveTo(cx+Math.sin(a)*r1,cy+Math.cos(a)*r1);x.lineTo(cx+Math.sin(a)*r2,cy+Math.cos(a)*r2);x.stroke();if(d%10===0&&d)x.fillText(Math.abs(d),cx+Math.sin(a)*72-8,cy+Math.cos(a)*72+4)}});
+const protr=new THREE.Mesh(new THREE.PlaneGeometry(.2,.1),new THREE.MeshBasicMaterial({map:prT.tex,toneMapped:false}));protr.position.set(-.27,.547,-.1275);wagon.add(protr);
+// Доп
+const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,20),new THREE.MeshStandardMaterial({color:0xff6b4a,metalness:.2,roughness:.35}));ball.castShadow=true;scene.add(ball);
+// Іздер
+function mkTrail(col,parent){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(3*1500),3));g.setDrawRange(0,0);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:col}));l.frustumCulled=false;parent.add(l);return {l,g,n:0}}
+const trailL=mkTrail(0xffb454,scene),trailC=mkTrail(0x5fd8ff,wagon);
+function pushTr(T,p){if(T.n>=1500)return;T.g.attributes.position.array.set([p.x,p.y,p.z],T.n*3);T.n++;T.g.setDrawRange(0,T.n);T.g.attributes.position.needsUpdate=true}
+function clearTr(){trailL.n=trailC.n=0;trailL.g.setDrawRange(0,0);trailC.g.setDrawRange(0,0);trLog.length=0}
+const trLog=[];
+// Жабық вагон қабырғалары
+const wallMat=new THREE.MeshStandardMaterial({color:0x6f4a2e,roughness:.8,side:THREE.DoubleSide});
+const walls=new THREE.Group();[[0,.72,-.215,.76,1.04,0],[0,.72,.215,.76,1.04,0],[-.38,.72,0,.43,1.04,Math.PI/2],[.38,.72,0,.43,1.04,Math.PI/2]].forEach(([x,y,z,w,h,r])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),wallMat);m.position.set(x,y,z);m.rotation.y=r;m.castShadow=true;walls.add(m)});
+const roof=new THREE.Mesh(new THREE.BoxGeometry(.8,.02,.46),wallMat);roof.position.y=1.25;walls.add(roof);const lampIn=new THREE.PointLight(0xfff1d8,1.2,2);lampIn.position.set(0,1.1,0);walls.add(lampIn);walls.visible=false;wagon.add(walls);
+// Векторлар (ату сәтінде)
+const arrC=new THREE.ArrowHelper(V(1,0,0),V(),.1,0x6ea8ff,.03,.016),arrU=new THREE.ArrowHelper(V(0,1,0),V(),.1,0xffb454,.03,.016),arrL=new THREE.ArrowHelper(V(0,1,0),V(),.1,0x4fe08a,.03,.016);scene.add(arrC,arrU,arrL);[arrC,arrU,arrL].forEach(a=>a.visible=false);let arrT=0;
+
+/* --- Геометрия --- */
+const beta=()=>st.beta*D2R;
+function muzzle(){const b=beta();return V(Math.sin(b)*MUZ,PIVY+WY+Math.cos(b)*MUZ,0)}   // арбаға қатысты (wagon жергілікті + WY)
+function setFrame(f){st.frame=f;$("frameLbl").innerHTML="Санақ жүйесі: <b>"+(f==="lab"?"кабинет (еден)":"арба (вагон)")+"</b>";$("fLab").setAttribute("aria-pressed",f==="lab");$("fCart").setAttribute("aria-pressed",f==="cart")}
+$("fLab").onclick=()=>lab.cam(0);$("fCart").onclick=()=>lab.cam(1);
+
+/* --- Басқару --- */
+const H=()=>!!st.hid;
+function setV(x){if(H())return;st.v=Math.max(0,Math.min(1.2,Math.round(x*20)/20));$("v").value=st.v;$("vv").textContent=fmt(st.v,2)+" м/с"}
+function setA(x){if(H())return;st.a=Math.round(x*20)/20;$("acc").value=st.a;$("accv").textContent=fmt(st.a,2)+" м/с²"}
+function setU(x){st.u=+x;$("u").value=x;$("uv").textContent=fmt(st.u,2)+" м/с · h ≈ "+fmt(st.u*st.u/2/G0*Math.pow(Math.cos(beta()),2),2)+" м"}
+function setB(x){if(st.ball.state!=="cup"&&st.ball.state!=="caught")return;st.beta=Math.max(-40,Math.min(40,Math.round(x)));$("beta").value=st.beta;$("bv").textContent=st.beta+"°";launcher.rotation.z=-beta();setU(st.u);placeBallInCup()}
+$("v").addEventListener("input",e=>setV(+e.target.value));$("acc").addEventListener("input",e=>setA(+e.target.value));$("u").addEventListener("input",e=>setU(+e.target.value));$("beta").addEventListener("input",e=>setB(+e.target.value));
+$("auto").onchange=e=>st.auto=e.target.checked;$("trL").onchange=e=>{st.trL=e.target.checked;trailL.l.visible=st.trL};$("trC").onchange=e=>{st.trC=e.target.checked;trailC.l.visible=st.trC};
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
+
+/* --- Доп --- */
+function placeBallInCup(){if(st.ball.state!=="cup"&&st.ball.state!=="caught")return;const m=muzzle();const b=beta();ball.position.set(st.cx+m.x-Math.sin(b)*.012,m.y-Math.cos(b)*.012+R*.2,TZ)}
+function fire(inStep){const b=st.ball;if(b.state!=="cup"&&b.state!=="caught")return;if(b.state==="caught"){b.state="cup"}
+  const m=muzzle(),bb=beta();const vrel=V(Math.sin(bb)*st.u,Math.cos(bb)*st.u,0);const p=V(st.cx+m.x,m.y,TZ);const vel=vrel.clone();vel.x+=st.cv;
+  st.ball={state:"fly",p,vel,t:0,launch:{cv:st.cv,ca:st.ca,u:st.u,beta:st.beta,vx:vel.x,cx:st.cx},dx:null,crossed:false,hmax:p.y,skip:inStep===true};clearTr();st.fired=true;
+  noiseBurst(.07,1800,.3,"bandpass");beep(180,.08,.05,"square");
+  // Ату сәтіндегі векторлар
+  const o=p.clone();arrC.position.copy(o);arrC.setDirection(V(Math.sign(st.cv)||1,0,0));arrC.setLength(Math.max(.03,Math.abs(st.cv)*.35),.03,.016);arrC.visible=Math.abs(st.cv)>.02;
+  arrU.position.copy(o);arrU.setDirection(vrel.clone().normalize());arrU.setLength(st.u*.25,.03,.016);arrU.visible=true;
+  arrL.position.copy(o);arrL.setDirection(vel.clone().normalize());arrL.setLength(vel.length()*.25,.03,.016);arrL.visible=true;arrT=2.5;
+  if(st.frame==="cart"&&!st.hid)st.watchCart=true;
+  if(st.hid){arrC.visible=arrL.visible=false;$("calc").innerHTML=`Доп атылды: u′ = ${fmt(st.u,2)} м/с (β = ${st.beta}°)`;return}
+  $("calc").innerHTML=`Ату сәтінде: v арба = ${fmt(st.cv,2)} м/с, u′ = ${fmt(st.u,2)} м/с (β = ${st.beta}°)<br>Еденге қатысты: vₓ = v + u′·sinβ = <b>${fmt(vel.x,2)} м/с</b>, v_y = ${fmt(vel.y,2)} м/с`}
+$("fire").onclick=()=>fire();
+function ballStep(h){const b=st.ball;
+  if(b.state==="cup"||b.state==="caught"){placeBallInCup();return}
+  if(b.state==="deck"){ball.position.set(st.cx+b.rx,DECK+WY+R,TZ);return}
+  if(b.state==="floor"){const sp=Math.abs(b.vel.x);if(sp>.005){const k=Math.max(0,sp-.8*h)/sp;b.vel.x*=k;b.p.x+=b.vel.x*h;ball.rotation.z-=b.vel.x*h/R}b.p.x=Math.max(-3.7,Math.min(3.7,b.p.x));
+    // арбаға соқтығысу
+    const rx=b.p.x-st.cx;if(Math.abs(rx)<.4&&b.p.y<.25){b.p.x=st.cx+Math.sign(rx)*.4;b.vel.x=st.cv+(st.cv-b.vel.x)*.3*Math.sign(rx)}
+    ball.position.copy(b.p);return}
+  // ұшу
+  if(b.skip){b.skip=false;ball.position.copy(b.p);return}
+  b.t+=h;b.vel.y-=G0*h;b.p.addScaledVector(b.vel,h);b.hmax=Math.max(b.hmax,b.p.y);const m=muzzle(),rel=V(b.p.x-st.cx,b.p.y,0);
+  if(!b.crossed&&b.vel.y<0&&rel.y<=m.y){b.crossed=true;b.dx=rel.x-m.x;b.tf=b.t;
+    if(Math.abs(b.dx)<.03){st.ball={state:"caught",t:b.t,launch:b.launch,dx:b.dx,tf:b.t};beep(1200,.06,.06);beep(1600,.08,.05);finishShot(true);return}}
+  if(b.crossed&&rel.y<=DECK+WY+R&&Math.abs(rel.x)<.36){st.ball={state:"deck",rx:rel.x,launch:b.launch,dx:b.dx,tf:b.tf};thud();finishShot(false);return}
+  if(b.p.y<=R){b.p.y=R;if(Math.abs(b.vel.y)>.6){b.vel.y=-b.vel.y*.4;b.vel.x*=.8;thud()}else{b.vel.y=0;st.ball={state:"floor",p:b.p,vel:b.vel,launch:b.launch,dx:b.dx,tf:b.tf};if(!b.crossed){b.dx=null}finishShot(false);return}}
+  ball.position.copy(b.p);
+  if(st.trL&&!st.hid)pushTr(trailL,b.p);pushTr(trailC,V(rel.x,rel.y-WY,0));trLog.push([b.t,b.p.x,b.p.y,st.cx])}
+function finishShot(caught){const b=st.ball,L=b.launch;const tf=b.tf;const theo=tf!=null?(L.u*Math.sin(L.beta*D2R)*tf-L.ca*tf*tf/2):null;
+  rows.push({n:rows.length+1,v:L.cv,a:L.ca,u:L.u,beta:L.beta,vx:L.vx,t:tf,dx:b.dx,theo,caught,hid:!!st.hid});renderTable();
+  const msg=st.hid?(caught?"Доп тостағанға қайта түсті.":b.dx!=null?`Доп тостағаннан ${fmt(Math.abs(b.dx*100),1)} см ${b.dx<0?"артқа":"алға"} түсті.`:"Доп еденге түсті."):caught?"Доп тостағанға қайта түсті!":b.state==="deck"?`Доп тостағаннан ${fmt(Math.abs(b.dx*100),1)} см ${b.dx<0?"артқа":"алға"} түсті.`:"Доп еденге түсті.";lab.setHint(msg,4000);
+  $("calc").innerHTML+=`<br>${msg}${tf!=null?` Ұшу уақыты t = ${fmt(tf,3)} с.`:""}${theo!=null&&!st.hid?`<br>Теория: Δx′ = u·sinβ·t − a·t²/2 = <b>${fmt(theo*100,1)} см</b>`:""}`;
+  if(st.watchCart&&trLog.length>5)M.done("frame");st.watchCart=false;
+  if(!st.hid){if(caught&&Math.abs(L.cv)>=.3&&Math.abs(L.ca)<.01&&L.beta===0)M.done("catch");
+    if(Math.abs(L.ca)>=.2&&b.dx!=null&&Math.abs(b.dx)>.03)M.done("acc");
+    if(Math.abs(L.cv)>=.4&&Math.abs(L.vx)<.03)M.done("vert")}
+  drawGraph()}
+
+/* --- Арба --- */
+function resetRun(){st.phase="ready";st.cx=X0;st.cv=0;st.ca=0;st.stage=0;st.time=0;st.th=0;st.om=0;st.ball={state:"cup"};st.fired=false;clearTr();wagon.position.x=X0;placeBallInCup();
+  $("go").innerHTML='▶ Арбаны жүргізу <small style="opacity:.6;font-weight:500">(Space)</small>';$("go").disabled=false;drawGraph()}
+function go(force){if(st.hid&&force!==true)return;if(st.phase==="run")return;if(st.phase==="done"){resetRun();return}if(st.v<.01&&st.a<=0&&!st.hid){lab.toast("Арбаның жылдамдығы мен үдеуі нөл: арба орнынан қозғалмайды. Ату үшін F басыңыз.","warn");return}
+  st.phase="run";st.stage=st.v>0?0:1;st.time=0;st.xLog=[];st.fired=false;$("go").textContent="… жүріп келеді";$("go").disabled=true;beep(300,.1,.05,"sawtooth")}
+$("go").onclick=go;
+function cartStep(h){if(st.phase!=="run"){st.ca=0;return}st.time+=h;let acc;
+  if(st.hid){acc=st.hid.a;st.cv+=acc*h;if(st.cv>1.5)st.cv=.25;st.cx+=st.cv*h;st.ca=acc;
+    if(st.cx>XEND){const L=XEND-X0;st.cx-=L;const b=st.ball;if(b.p)b.p.x-=L;trLog.forEach(q=>{q[1]-=L;q[3]-=L})}
+    wagon.position.x=st.cx;return}
+  const runA=st.hid?st.hid.a:st.a,runV=st.hid?st.hid.v:st.v;
+  if(st.stage===0){acc=SPIN;if(st.cv>=runV){st.cv=runV;st.stage=1;acc=runA}}else acc=runA;
+  if(st.cv>0&&(XEND-st.cx)<=st.cv*st.cv/(2*BRAKE)+.004)acc=-BRAKE,st.stage=2;
+  st.cv+=acc*h;if(st.cv<=0&&acc<0){st.cv=0;acc=0;endRun()}
+  st.cx+=st.cv*h;if(st.cx>=XEND){st.cx=XEND;st.cv=0;acc=0;endRun()}
+  st.ca=acc;wagon.position.x=st.cx;
+  if(st.auto&&!st.fired&&st.stage===1&&st.cx>=XMID)fire(true);
+  st.xLog.push([st.time,st.cx,st.cv])}
+function endRun(){if(st.phase!=="run")return;st.phase="done";$("go").disabled=!!st.hid;$("go").innerHTML='↺ Арбаны бастапқы орынға <small style="opacity:.6;font-weight:500">(Space)</small>';
+  const runA=st.hid?st.hid.a:st.a,runV=st.hid?st.hid.v:st.v;if(!st.hid){if(Math.abs(runA)<.01&&runV>=.5)st.runs.uni=true;if(Math.abs(runA)>=.3)st.runs.acc=true;if(st.runs.uni&&st.runs.acc)M.done("pend")}}
+function pendStep(h){const n=8,dt=h/n;for(let i=0;i<n;i++){const al=-(G0/PL)*Math.sin(st.th)-(st.ca/PL)*Math.cos(st.th)-1.2*st.om;st.om+=al*dt;st.th+=st.om*dt}pend.rotation.z=st.th}
+
+/* --- Кесте --- */
+function renderTable(){$("tEmpty").hidden=rows.length>0;$("tb").innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.hid?"?":fmt(r.v,2)}</td><td>${r.hid?"?":fmt(r.a,2)}</td><td>${fmt(r.u,2)} · ${r.beta}°</td><td>${r.hid?"?":fmt(r.vx,2)}</td><td>${r.t!=null?fmt(r.t,3):"—"}</td><td>${r.dx!=null?fmt(r.dx*100,1):"—"}</td><td>${r.theo!=null&&!r.hid?fmt(r.theo*100,1):"—"}</td><td>${r.caught?"тостағанда ✓":r.dx!=null?"арбада":"еденде"}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{rows.length=0;renderTable()};
+$("csv").onclick=()=>{const head="№;v (м/с);a (м/с²);u (м/с);β (°);vx доп (м/с);t (с);Δx' (см);теория (см)\n";const body=rows.map(r=>[r.n,r.hid?"":r.v.toFixed(2),r.hid?"":r.a.toFixed(2),r.u,r.beta,r.hid?"":r.vx.toFixed(3),r.t!=null?r.t.toFixed(3):"",r.dx!=null?(r.dx*100).toFixed(1):"",r.theo!=null?(r.theo*100).toFixed(1):""].join(";").replace(/\./g,",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+head+body],{type:"text/csv"}));a.download="санақ-жүйесі-өлшеулер.csv";a.click()};
+
+/* --- Графиктер --- */
+const gc=$("graph");let gMode="P";
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const {c,X,Y}=G;
+  if(gMode==="P"){$("gTitle").textContent="Доптың траекториясы: екі санақ жүйесінде";if(!trLog.length){G.axes(1,1,"x, м","y, м");$("fit").textContent="Допты атыңыз. Сарғыш — еденге қатысты, көгілдір — арбаға қатысты траектория.";return}
+    const x0=trLog[0][1],xs=trLog.map(q=>q[1]-x0),xc=trLog.map(q=>q[1]-q[3]-(trLog[0][1]-trLog[0][3]));const XS=st.hid?xc:xs.concat(xc);const mn=Math.min(0,...XS),mx=Math.max(.1,...XS);const pad=(mx-mn)*.08+.02,ymx=nice(Math.max(...trLog.map(q=>q[2]))*1.05);
+    G.axes(mx+pad,ymx,"x, м (ату нүктесінен)","y, м",mn-pad,0);if(!st.hid)G.line(trLog.map((q,i)=>[X(xs[i],mx+pad,mn-pad),Y(q[2],ymx)]),"#ffb454",2.4);G.line(trLog.map((q,i)=>[X(xc[i],mx+pad,mn-pad),Y(q[2],ymx)]),"#5fd8ff",2.4);
+    $("fit").textContent=st.hid?`Вагон ішіндегі бақылаушы: ығысу ${fmt(xc[xc.length-1]*100,1)} см`:`сарғыш: кабинет жүйесі (ұзындығы ${fmt(Math.abs(xs[xs.length-1]),2)} м) · көгілдір: арба жүйесі (ығысу ${fmt(xc[xc.length-1]*100,1)} см)`}
+  else if(st.hid){G.axes(1,1,"t, с","x, м");$("fit").textContent="Жабық вагон: сыртқы бақылаушының графигі жасырылған.";}
+  else{$("gTitle").textContent="Арбаның координатасы x(t)";const L=st.xLog||[];const tm=nice(Math.max(1,...L.map(q=>q[0]))),xm=3;G.axes(tm,xm,"t, с","x, м",0,-3);if(L.length>1)G.line(L.filter((q,i)=>i%3===0).map(q=>[X(q[0],tm),Y(q[1],xm,-3)]),"#6ea8ff",2.4);
+    $("fit").textContent=st.hid?"Жабық вагон: график жасырылмаған — бірақ вагонның ішіндегі адам оны көрмейді!":"a = 0 — түзу; a ≠ 0 — парабола"}}
+$("gP").onclick=()=>{gMode="P";$("gP").setAttribute("aria-pressed","true");$("gX").setAttribute("aria-pressed","false");drawGraph()};
+$("gX").onclick=()=>{gMode="X";$("gX").setAttribute("aria-pressed","true");$("gP").setAttribute("aria-pressed","false");drawGraph()};
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"catch",t:"Тостағанға қайту",d:"a = 0, v ≥ 0,3 м/с: тік атылған доп қайтадан тостағанға түссін."},
+  {id:"frame",t:"Екі бақылаушы",d:"«Арбамен бірге» камерасында допты атыңыз: доп тік ұшады, ал кабинетте — парабола."},
+  {id:"acc",t:"Үдемелі вагон",d:"|a| ≥ 0,2 м/с² қойып атыңыз: доп тостағаннан қай жаққа түседі?"},
+  {id:"vert",t:"Еденге қатысты тік",d:"v ≥ 0,4 м/с кезінде атқышты еңкейтіп, доптың кабинетке қатысты дәл тік ұшуына жетіңіз (|vₓ| < 0,03 м/с)."},
+  {id:"pend",t:"Маятник",d:"Бірқалыпты (a = 0, v ≥ 0,5) және үдемелі (|a| ≥ 0,3) жүрісте маятникті салыстырыңыз."},
+  {id:"closed",t:"Жабық вагон",d:"Вагон жабылады. Тек ішкі тәжірибелермен вагонның қозғалысын қатарынан 3 рет дұрыс анықтаңыз.",
+   extra:done=>done?`<small><a href="#" id="hidNew" style="color:var(--acc)">Тағы ойнау</a></small>`:st.hid?`<div class="ansrow"><button id="ansU">Тыныштықта немесе бірқалыпты — ажырату мүмкін емес</button><button id="ansA">Үдемелі (жылдамдығы өзгеріп тұр)</button></div><div class="msg" id="hidMsg">Қатарынан дұрыс: ${st.streak}/3</div>`:`<div class="ans"><button id="hidStart">Бастау</button></div>`}];
+function newHidden(){const k=Math.floor(Math.random()*3);st.hid=k===0?{kind:"rest",v:0,a:0}:k===1?{kind:"uni",v:.5+Math.random()*.6,a:0}:{kind:"acc",v:.25+Math.random()*.3,a:.3+Math.random()*.3};
+  resetRun();walls.visible=true;lab.cam(2);$("go").disabled=true;$("go").textContent="Жабық вагон: F — ату";if(st.hid.kind!=="rest"){st.phase="run";st.stage=1;st.cv=st.hid.v;st.xLog=[]}}
+function endHidden(){st.hid=null;walls.visible=false;resetRun();lab.cam(0)}
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-1.4-mis",onRender:()=>{
+  const s=$("hidStart");if(s)s.onclick=()=>{st.streak=0;newHidden();$("stage").scrollIntoView({behavior:"smooth",block:"center"});M.render();lab.toast("Вагон жабылды. Ішінде допты атып, маятникті бақылаңыз (F — ату)")};
+  const ans=k=>{const real=st.hid.kind==="acc"?"A":"U";const ok=real===k;st.streak=ok?st.streak+1:0;lab.toast(ok?`Дұрыс! Вагон ${st.hid.kind==="rest"?"тыныштықта тұрған":st.hid.kind==="uni"?`${fmt(st.hid.v,2)} м/с жылдамдықпен бірқалыпты жүрген`:`${fmt(st.hid.a,2)} м/с² үдеумен жүрген`}.`:"Қате. Маятник пен доп не көрсетті?",ok?"ok":"warn",4200);
+    if(st.streak>=3){endHidden();M.done("closed")}else{newHidden();M.render()}};
+  const u=$("ansU");if(u)u.onclick=()=>ans("U");const a=$("ansA");if(a)a.onclick=()=>ans("A");
+  const n=$("hidNew");if(n)n.onclick=e=>{e.preventDefault();M.reset("closed")}}});
+M.render();
+
+/* --- Пернелер --- */
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;
+  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();go()}else if(e.code==="KeyF")fire();
+  else if(e.code==="ArrowUp"){e.preventDefault();setV(st.v+.05)}else if(e.code==="ArrowDown"){e.preventDefault();setV(st.v-.05)}
+  else if(e.code==="ArrowLeft"){e.preventDefault();setB(st.beta-2)}else if(e.code==="ArrowRight"){e.preventDefault();setB(st.beta+2)}});
+
+/* --- Кадр сайын --- */
+let gAcc=0;
+lab.onUpdate(dt0=>{const h=Math.min(.05,dt0)*st.speed,n=4;for(let i=0;i<n;i++){cartStep(h/n);ballStep(h/n)}pendStep(h);
+  if(arrT>0){arrT-=dt0;if(arrT<=0)[arrC,arrU,arrL].forEach(a=>a.visible=false)}
+  gAcc+=dt0;if(gAcc>.15&&(st.ball.state==="fly"||st.phase==="run")){gAcc=0;drawGraph()}});
+lab.after=()=>{const b=st.ball,hid=!!st.hid;const vb=b.state==="fly"?b.vel:null;
+  $("oV").textContent=hid?"?":fmt(st.cv,2);$("oU").textContent=fmt(st.u,2);$("oL").textContent=vb&&!hid?fmt(vb.x,2)+" ; "+fmt(vb.y,2):"—";
+  $("oT").textContent=b.state==="fly"?fmt(b.t,2):b.tf!=null?fmt(b.tf,3):"—";$("oDx").textContent=b.dx!=null?fmt(b.dx*100,1):"—";$("oTh").textContent=fmt(-st.th/D2R,1)+"°";
+  $("hud").textContent=`${st.frame==="lab"?"Кабинет жүйесі":"Арба жүйесі"}\nарба: x = ${hid?"?":fmt(st.cx,2)+" м"}  v = ${hid?"?":fmt(st.cv,2)+" м/с"}\na = ${hid?"?":fmt(st.ca,2)+" м/с²"}\nмаятник θ = ${fmt(-st.th/D2R,1)}°${b.state==="fly"?"\nдоп: y = "+fmt(b.p.y,2)+" м":""}`};
+
+setV(.8);setA(0);setU(2.6);setB(0);setFrame("lab");resetRun();renderTable();lab.cam(0);lab.start();
+lab.setHint("Арба рельсте тұр. «Арбаны жүргізу» батырмасын басыңыз (Space)",6000);
+</script>
+</body>
+</html>
