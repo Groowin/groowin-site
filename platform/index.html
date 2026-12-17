@@ -388,6 +388,7 @@ html[data-theme=light] .light-hide{display:none}
 .mtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .main .mtools input{width:240px}.mtools .out{margin:0}
 .upl{cursor:pointer;display:inline-block}
+.fpick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.fpick .upl{width:auto;margin:0;padding:8px 16px}.fpick .fname{font-size:.86rem;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}.fpick.has .fname{color:var(--ink);font-weight:600}
 .mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--grid)}
 .mrow .nm{flex:1;min-width:160px;cursor:pointer;word-break:break-word}.mrow .out{margin:0;padding:4px 10px}
 #stage .demo{display:block;max-width:100%;max-height:calc(100vh - 150px);margin:0 auto}
@@ -2451,7 +2452,7 @@ html[data-decor=tale] #rankBody td:first-child{font-size:1.25rem;text-align:cent
       <p class="sub" style="font-size:.9rem">Мектептің ресми сыныптары: оқушылардың аккаунты осында бекітіледі, мұғалімдер сыныпқа тағайындалады, үй тапсырмасы осыларға беріледі. Жеке оқушы тізімдерің (аккаунтсыз, ойынға) бөлек: <button type="button" class="lk" id="cToLists" style="display:inline;padding:0">«Менің тізімдерім» →</button></p>
       <label for="cName">Жаңа сынып</label>
       <input id="cName" placeholder="7А">
-      <button class="go" id="cAdd">Қосу</button>
+      <button class="go" id="cAdd" style="width:auto;flex:0 0 auto;padding:10px 22px">Қосу</button>
       <p class="msg" id="cMsg" role="status" aria-live="polite"></p>
       <div id="classList"></div>
     </div>
@@ -8947,17 +8948,31 @@ function resultPop(score, max, xp) {
 // Supabase-тің ішкі callback-інде басқа сұраныс жіберуге болмайды (қатып қалады), сондықтан setTimeout
 // ===== Иконка стилі: бір басумен «минимал / эмодзи / түсті» =====
 const ICON_ST = ['line', 'emoji', 'color'];
-const NAV_EMO = { physics: '⚛️', math: '📐', play: '🎮', rank: '🏆', news: '🔔', favs: '⭐', lessons: '📚', mats: '📁', sites: '🌐', students: '🎓', rosters: '📋', classes: '🏫', teachers: '👩‍🏫', games: '🕹️', hw: '📝', path: '🧭', inbox: '📥', plan: '🗓️', room: '🏠', projects: '🖼️' };
+const NAV_EMO = { home: '🏡', account: '⚙️', physics: '⚛️', math: '📐', play: '🎮', rank: '🏆', news: '🔔', favs: '⭐', lessons: '📚', mats: '📁', sites: '🌐', students: '🎓', rosters: '📋', classes: '🏫', teachers: '👩‍🏫', games: '🕹️', hw: '📝', path: '🧭', inbox: '📥', plan: '🗓️', room: '🏠', projects: '🖼️' };
 const TOOL_EMO = { lessons: '🗓️', quiz: '❓', race: '🚀', cloud: '☁️', poll: '📊', ask: '💬', wheel: '🎡', potato: '🥔', random: '🎲', groups: '👥', timer: '⏱️', refl: '🪞', team: '🏅', games: '🎮', spy: '🕵️', detective: '🕵️', bet: '🎲' };
 const IC_PAL = ['#3B6BFF', '#1FA971', '#F28C28', '#E8559A', '#7C5CFF', '#19B5D6', '#E5484D', '#D89E00'];
 function applyIcons() {
   let st = ls.get('icons'); if (!ICON_ST.includes(st)) st = 'emoji'; document.documentElement.dataset.icons = st;
   let n = 0;
-  document.querySelectorAll('#nav button').forEach(btn => { const sv = btn.querySelector('svg.ni'); if (!sv) return; if (!btn.querySelector('.ne')) { const e = document.createElement('i'); e.className = 'ne'; e.textContent = NAV_EMO[btn.dataset.v] || (btn.id === 'navPult' ? '📱' : '•'); sv.after(e); } btn.style.setProperty('--ic', IC_PAL[n++ % IC_PAL.length]); });
+  document.querySelectorAll('#nav button').forEach(btn => { const sv = btn.querySelector('svg.ni'); if (!sv) return; if (!btn.querySelector('.ne')) { const e = document.createElement('i'); e.className = 'ne'; e.textContent = NAV_EMO[btn.dataset.v] || (btn.id === 'navPult' ? '📱' : btn.id === 'subjHead' ? '📖' : btn.id === 'sbSrch' ? '🔎' : '•'); sv.after(e); } btn.style.setProperty('--ic', IC_PAL[n++ % IC_PAL.length]); });
   n = 0; document.querySelectorAll('#plGrid .gwrap').forEach(w => { const gi = w.querySelector('.gi'); if (!gi) return; const k = w.dataset.k; if (!gi.querySelector('.ne')) { const e = document.createElement('i'); e.className = 'ne'; e.textContent = TOOL_EMO[k] || (typeof BG !== 'undefined' && BG[k] ? BG[k].ic : '') || (typeof PLAY_TOOLS !== 'undefined' && k === 'croc' ? '🐊' : '✨'); gi.appendChild(e); } gi.style.setProperty('--ic', IC_PAL[n++ % IC_PAL.length]); });
   document.querySelectorAll('#icSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.i === st)));
 }
 document.querySelectorAll('#icSeg button').forEach(b => b.onclick = () => { ls.set('icons', b.dataset.i); applyIcons(); });
+// ===== Файл таңдау батырмасы: браузердің ағылшынша «Choose File» орнына біркелкі қазақша батырма =====
+(() => {
+  const D = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  document.querySelectorAll('#app input[type=file]:not([hidden])').forEach(inp => {
+    if (inp.closest('label')) return;
+    const row = el('div', 'fpick'), lab = el('label', 'out upl'), nm = el('span', 'fname', 'Файл таңдалмаған');
+    lab.tabIndex = 0; lab.append(el('span', '', '📎 ' + (inp.multiple ? 'Файлдарды таңдау' : 'Файл таңдау')));
+    lab.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } };
+    inp.before(row); row.append(lab, nm); lab.append(inp); inp.hidden = true;
+    const upd = () => { const f = inp.files || []; nm.textContent = !f.length ? 'Файл таңдалмаған' : f.length === 1 ? f[0].name : f.length + ' файл таңдалды'; row.classList.toggle('has', !!f.length); };
+    inp.addEventListener('change', upd);
+    try { Object.defineProperty(inp, 'value', { configurable: true, get() { return D.get.call(this); }, set(v) { D.set.call(this, v); upd(); } }); } catch { }
+  });
+})();
 // ===== Декор: стикерлер (Таза / Жеңіл / Бай) =====
 const isWinter = () => { const m = new Date().getMonth(); return m === 11 || m < 2; };
 function decorMode() { return ls.get('decor') === 'tale' ? 'tale' : 'off'; }
