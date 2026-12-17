@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Идеал газ және МКТ негізгі теңдеуі · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}.mini button{padding:6px 4px;font-size:12px}
+.sel{width:100%;margin-top:4px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px;font:500 13px var(--sans,inherit)}
+.inp{display:flex;gap:6px;margin-top:8px;align-items:center}.inp input{width:90px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px;font:600 13px var(--mono)}.inp span{font-size:12px;color:var(--mute)}
+.ptab{border-collapse:collapse;font:12px var(--mono);margin-top:6px;width:100%}.ptab td,.ptab th{border:1px solid var(--line);padding:2px 4px;text-align:center}.ptab th{color:var(--mute);font-weight:500}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Балқу, булану және қайнау · 3D зертхана</h1><p class="sub">Жылу құбылыстары · 7.3 · мұздан буға дейінгі қыздыру қисығы (λ мен L өлшеу, асқын суыну), қысымға тәуелді қайнау температурасы, психрометр және булану жылдамдығы</p></div>
+  <div class="hb"><a class="btn" href="7.2%20Калориметр%20және%20жылу%20мөлшері%203D%20зертхана.html">← 7.2</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="50">50×</button><button data-sp="20" aria-pressed="true">20×</button><button data-sp="5">5×</button><button data-sp="1">1×</button>
+    </div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tabs" id="mode"><button data-m="a" aria-pressed="true">Күй өзгерісі</button><button data-m="b" aria-pressed="false">Қайнау және қысым</button><button data-m="c" aria-pressed="false">Булану</button></div>
+      <div id="aBox">
+        <div class="mini" id="dir" style="grid-template-columns:1fr 1fr"><button data-d="1" aria-pressed="true">🔥 Қыздыру</button><button data-d="-1" aria-pressed="false">❄ Суыту</button></div>
+        <div class="lbl">Мұздың массасы <b id="amV"></b></div><input type="range" id="am" min="50" max="200" step="10" value="100" aria-label="Мұз массасы">
+        <div class="lbl">Мұздың бастапқы температурасы <b id="atV"></b></div><input type="range" id="at" min="-30" max="-5" step="1" value="-20" aria-label="Бастапқы температура">
+        <div class="lbl">Пельтье плитасының қуаты <b id="apV"></b></div><input type="range" id="ap" min="20" max="150" step="5" value="100" aria-label="Қуат">
+        <div class="row2"><button class="go" id="aGo">▶ Қосу</button><button id="aRs">↺ Жаңа мұз</button></div>
+      </div>
+      <div id="bBox" hidden>
+        <div class="lbl" style="margin-top:8px">Колбадағы қысым (насос/компрессор) <b id="bpV"></b></div><input type="range" id="bp" min="10" max="200" step="5" value="101" aria-label="Қысым">
+        <div class="row2"><button id="vac">⇣ Ауаны сору (20 кПа)</button><button id="atm">⇄ Атмосфера</button><button id="comp">⇡ Айдау (180 кПа)</button></div>
+        <div class="lbl">Қыздырғыш қуаты <b id="bwV"></b></div><input type="range" id="bw" min="0" max="150" step="5" value="80" aria-label="Қыздырғыш қуаты">
+      </div>
+      <div id="cBox" hidden>
+        <div class="lbl" style="margin-top:8px">Ауа температурасы <b id="ctV"></b></div><input type="range" id="ct" min="15" max="30" step="1" value="22" aria-label="Ауа температурасы">
+        <div class="lbl">Салыстырмалы ылғалдылық φ <b id="crV"></b></div><input type="range" id="cr" min="20" max="95" step="1" value="50" aria-label="Ылғалдылық">
+        <label class="tog"><input type="checkbox" id="hide"> Ылғалдылық белгісіз (психрометрмен табу)</label>
+        <div class="row2"><button id="fan">🌀 Желдеткішті қосу</button><button id="cRs">↺ Табақшаларды толтыру</button></div>
+        <div class="inp"><span>φ =</span><input id="phIn" inputmode="decimal" placeholder="%" aria-label="Ылғалдылық, %"><button id="phB">Тексеру</button></div>
+      </div>
+      <div class="row2"><button class="go" id="rec">＋ Кестеге жазу</button></div>
+      <div class="read">
+        <div><span id="l1"></span><b id="o1">—</b></div><div><span id="l2"></span><b id="o2">—</b></div><div><span id="l3"></span><b id="o3">—</b></div>
+        <div><span id="l4"></span><b id="o4">—</b></div><div><span id="l5"></span><b id="o5">—</b></div><div><span id="l6"></span><b id="o6">—</b></div>
+      </div>
+      <p class="calc" id="calc">Мұзды Пельтье плитасымен тұрақты қуатта қыздырыңыз. Температура тұрақты қалатын «сатыларды» бақылаңыз.</p>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">График</h2></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Нәтижелер</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead id="thd"></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Өлшеу нәтижелері осында жазылады.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">Q = λ·m<small>балқу, λ<sub>мұз</sub> = 334 кДж/кг</small></div>
+    <div class="eq">Q = L·m<small>булану, L<sub>су</sub> = 2,26 МДж/кг</small></div>
+    <div class="eq">t<sub>қайн</sub> = f(p)<small>сұйық қаныққан бу қысымы сыртқы қысымға теңелгенде қайнайды</small></div>
+    <div class="eq">φ = p<sub>бу</sub> / p<sub>қан</sub> · 100%<small>салыстырмалы ылғалдылық</small></div>
+    <details><summary>Психрометрлік кесте (желдеткішсіз), φ %</summary><div id="ptab"></div></details>
+    <details><summary>Асқын суыну деген не?</summary><p>Таза суда кристалдану орталықтары болмаса, ол 0 °C-тан төмен салқындап та сұйық күйде қалады. Кристалдар пайда болған сәтте бөлінген балқу жылуы суды бірден 0 °C-қа дейін қыздырады.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>Мұзды қыздырып, T(Q) қисығын алыңыз; балқу мен қайнау сатыларынан λ мен L табыңыз.</li>
+      <li>Суды толық ерітіп, суыту режиміне ауысыңыз — асқын суынуды көріңіз.</li>
+      <li>Колбада қысымды азайтып/арттырып, қайнау температурасын өлшеңіз.</li>
+      <li>Психрометр көрсетулері мен кесте бойынша ауаның ылғалдылығын табыңыз; спирт пен судың булануын салыстырыңыз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 7.3 Фазалық ауысулар ===================== */
+const GLB_APP="__GLB_APP__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const Ta=20,CI=2100,CWt=4190,LAM=3.34e5,LV=2.26e6;
+const st={mode:"a",speed:20,dir:1,am:100,at:-20,ap:100,aOn:false,bp:101,bw:80,ct:22,cr:50,hide:false,fan:false};
+const rows=[];window.__st=st;
+const lab=await makeLab({stage:$("stage"),id:"7.3",focus:V(0,1.0,0),
+  cam:[V(0,1.45,1.3),V(0,.98,0)],
+  cams:[{name:"Жалпы көрініс",p:V(0,1.45,1.3),t:V(0,.98,0)},{name:"Мұз → бу",p:V(-.58,1.12,.42),t:V(-.62,.93,0)},{name:"Колба",p:V(.08,1.15,.5),t:V(.06,.98,0)},{name:"Психрометр",p:V(.62,1.12,.6),t:V(.6,.96,0)},{name:"Бүкіл кабинет",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
+  board:(x,w,h)=>{x.font="600 56px 'IBM Plex Mono',monospace";x.fillText("Q = λm",60,110);x.fillText("Q = Lm",60,210);x.fillText("t қайн = f(p)",60,310);x.fillText("φ = p / pқан",60,410);
+    x.lineWidth=6;x.beginPath();[[0,0],[60,80],[160,80],[230,200],[400,200]].forEach((p,i)=>{const X=1150+p[0]*1.6,Y=440-p[1]*1.5;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()},
+  help:`<p class="sub">Сол жақта — таразыдағы Пельтье плитасы (қыздырады немесе суытады), стакандағы мұз бен термометр, джоульметр. Ортада — қыздыру қабындағы дөңгелек колба, манометр мен насос-компрессор. Оң жақта — психрометр (құрғақ және ылғал термометр), екі таразыдағы су мен спирт табақшалары, желдеткіш.</p>`,
+  keys:[["1/2/3","тәжірибе"],["Space","қосу/тоқтату"],["F","желдеткіш"],["R","жазу"]],
+  tour:[{sel:"#stage",text:"Үш тәжірибе: күй өзгерісі, қысым мен қайнау, булану."},
+    {sel:"#aGo",text:"Плитаны қосыңыз: мұз жылынады, балқиды, су қайнайды — графикте «сатылар» пайда болады."},
+    {sel:"#dir",text:"Суыту режимінде су қатады — бірақ алдымен 0 °C-тан төмен суынып кетуі мүмкін!"},
+    {sel:"#mode",text:"Басқа тәжірибелерге ауысыңыз."}]});
+const {scene}=lab;
+const gA=await parseGLB(GLB_APP);scene.add(shadowAll(gA.scene));
+const glassM=new THREE.MeshPhysicalMaterial({color:0xe2f1ff,transparent:true,opacity:.17,roughness:.05,depthWrite:false,side:THREE.DoubleSide});
+const metal=(c,r=.3,m=.85)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const waterMat=()=>new THREE.MeshPhysicalMaterial({color:0x5aa0d8,transparent:true,opacity:.45,roughness:.1,depthWrite:false});
+function lcdTex(w,h,pos,size,ry=0){const T=canvasTex(w,h,null);const m=new THREE.Mesh(new THREE.PlaneGeometry(size[0],size[1]),new THREE.MeshBasicMaterial({map:T.tex,toneMapped:false}));m.position.copy(pos);m.rotation.y=ry;scene.add(m);return T}
+function lcdDraw(T,lines){const x=T.ctx,w=x.canvas.width,h=x.canvas.height;x.fillStyle="#18281c";x.fillRect(0,0,w,h);const n=lines.length,lh=h/n;lines.forEach((l,i)=>{x.fillStyle="#6fa65e";x.font=`600 ${Math.round(lh*.32)}px 'IBM Plex Mono'`;x.textAlign="left";x.fillText(l[0],12,i*lh+lh*.62);x.fillStyle="#a6f08a";x.font=`600 ${Math.round(lh*.58)}px 'IBM Plex Mono'`;x.textAlign="right";x.fillText(l[1],w-12,i*lh+lh*.74)});x.textAlign="left";T.tex.needsUpdate=true}
+const dotTex=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.45,"rgba(255,255,255,.7)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+function bubbler(n,col=0xffffff,size=.005,op=.75){const p=new Float32Array(n*3),g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(p,3));const m=new THREE.PointsMaterial({color:col,size,map:dotTex,transparent:true,opacity:op,depthWrite:false});const pts=new THREE.Points(g,m);pts.frustumCulled=false;scene.add(pts);
+  const P=Array.from({length:n},()=>({x:0,y:-9,z:0,v:0}));return{m,step(dt,rate,cx,cz,r,y0,y1,vy=.08,spread=.001){P.forEach((b,i)=>{if(b.y<-1||b.y>y1){if(Math.random()<rate){const a=Math.random()*6.28,rr=Math.sqrt(Math.random())*r;b.x=cx+Math.cos(a)*rr;b.z=cz+Math.sin(a)*rr;b.y=y0;b.v=vy*(.6+Math.random()*.8)}else b.y=-9}else{b.y+=b.v*dt;b.x+=(Math.random()-.5)*spread;b.z+=(Math.random()-.5)*spread}p[i*3]=b.x;p[i*3+1]=b.y;p[i*3+2]=b.z});g.attributes.position.needsUpdate=true}}}
+function thermo(x,y,z,len){const g=new THREE.Group();g.position.set(x,y,z);const t=new THREE.Mesh(new THREE.CylinderGeometry(.0035,.0035,len,10),glassM);t.position.y=len/2;g.add(t);const b=new THREE.Mesh(new THREE.SphereGeometry(.005,10,8),new THREE.MeshStandardMaterial({color:0xd0201a}));g.add(b);
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0015,1,8),new THREE.MeshStandardMaterial({color:0xd0201a}));g.add(c);scene.add(g);return{g,set(T,t0,t1){const f=Math.max(.02,Math.min(1,(T-t0)/(t1-t0)));c.scale.y=f*len*.9;c.position.y=c.scale.y/2}}}
+
+/* ===== 1. Мұз → су → бу ===== */
+const AX=-.62,AY=.87,AR=.045;
+{const w=new THREE.Mesh(new THREE.CylinderGeometry(AR,AR,.12,36,1,true),glassM);w.position.set(AX,AY+.06,0);w.renderOrder=4;scene.add(w);const b=new THREE.Mesh(new THREE.CircleGeometry(AR,36),glassM);b.rotation.x=-Math.PI/2;b.position.set(AX,AY+.001,0);scene.add(b)}
+const aW=new THREE.Mesh(new THREE.CylinderGeometry(AR-.002,AR-.002,1,36),waterMat());aW.renderOrder=2;scene.add(aW);
+const iceMat=new THREE.MeshPhysicalMaterial({color:0xeaf6ff,transparent:true,opacity:.82,roughness:.2,transmission:.2});
+const cubes=[];for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),iceMat);const a=i/7*6.28;m.userData={x:Math.cos(a)*.02*(i?1:0),z:Math.sin(a)*.02*(i?1:0),ry:Math.random()*3,lay:i===0?1:0};scene.add(m);cubes.push(m)}
+{const arm=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.06,8),metal(0xd5d8de,.12));arm.rotation.x=Math.PI/2;arm.position.set(AX+.012,1.186,-.05);scene.add(arm);
+ const pr=new THREE.Mesh(new THREE.CylinderGeometry(.0025,.0025,1.186-AY-.008,8),metal(0xd5d8de,.12));pr.position.set(AX+.012,(1.186+AY+.008)/2,-.02);scene.add(pr)}
+const aB=bubbler(60),aS=bubbler(50,0xf2f4f8,.03,.18),aFrost=bubbler(30,0xffffff,.012,.3);
+const aLs=lcdTex(256,64,V(AX,.825,.1006),[.1,.025]),aLm=lcdTex(384,160,V(-.4,.845,.1956),[.12,.05]);
+const plateTop=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.002,32),new THREE.MeshStandardMaterial({color:0x888888,emissive:0xff3010,emissiveIntensity:0,metalness:.6,roughness:.4}));plateTop.position.set(AX,AY+.0005,0);scene.add(plateTop);
+const A={H:0,m:.1,Q:0,t:0,sup:false,nuc:false,hist:[],melt0:null,lamM:null,boil0:null,Lm:null,minT:99,wasLiquid:false,steam:0};window.__A=A;
+function aState(){const m=A.m;if(A.sup)return{T:(A.H-m*LAM)/(m*CWt),fi:0};if(A.H<0)return{T:A.H/(m*CI),fi:1};if(A.H<=m*LAM)return{T:0,fi:1-A.H/(m*LAM)};return{T:Math.min(100,(A.H-m*LAM)/(m*CWt)),fi:0}}
+function aReset(){A.m=st.am/1000;A.H=A.m*CI*st.at;A.Q=0;A.t=0;A.sup=false;A.nuc=false;A.hist=[];A.melt0=null;A.lamM=null;A.boil0=null;A.Lm=null;A.minT=st.at;A.steam=0;A.m0=A.m;st.aOn=false;st.dir=1;sync()}
+function aStep(H){if(!st.aOn&&A.t===0)return;const n=Math.max(1,Math.ceil(H/.5)),dt=H/n;for(let s=0;s<n;s++){A.t+=dt;let S=aState();const P=st.aOn?st.dir*st.ap:0;A.Q+=P*dt;A.H+=(P-.05*(S.T-Ta))*dt;
+    if(!A.sup&&!A.nuc&&st.dir<0&&S.fi===0&&S.T>-.01&&A.H<A.m*LAM){A.sup=true}
+    S=aState();if(A.sup&&S.T<-(2.2+Math.random()*.03)){A.sup=false;A.nuc=true;M.done("super");toast("Кристалдану басталды! Температура бірден 0 °C-қа секірді");beep(1700,.08,.05,"triangle")}
+    if(A.sup&&st.dir>0&&S.T>0)A.sup=false;
+    S=aState();if(!A.sup&&A.H>A.m*LAM+A.m*CWt*100){const ex=A.H-(A.m*LAM+A.m*CWt*100),dm=ex/LV;A.m-=dm;A.steam+=dm;A.H=A.m*LAM+A.m*CWt*100}
+    S=aState();if(S.fi===0&&S.T>0)A.nuc=false;
+    if(st.dir>0&&st.aOn){if(S.fi<1&&S.fi>0&&A.melt0==null)A.melt0=A.Q;if(A.melt0!=null&&S.fi===0&&A.lamM==null&&!A.sup){A.lamM=(A.Q-A.melt0)/A.m;check()}
+      if(S.T>=99.99&&A.boil0==null)A.boil0={Q:A.Q,m:A.m};if(A.boil0&&A.boil0.m-A.m>=.01&&A.Lm==null){A.Lm=(A.Q-A.boil0.Q)/(A.boil0.m-A.m);check()}}
+    A.minT=Math.min(A.minT,S.T);if(S.T>=99.99&&A.minT<=-10)M.done("curve")}}
+function aVis(dt){const S=aState(),mi=A.m*S.fi,mw=A.m*(1-S.fi);const lw=mw/1000/(Math.PI*(AR-.002)**2);aW.scale.y=Math.max(.0005,lw);aW.position.set(AX,AY+.002+lw/2,0);aW.visible=mw>.0005;
+  const side=Math.cbrt(Math.max(0,mi)/917/7);cubes.forEach((c,i)=>{const u=c.userData;c.visible=side>.002;c.scale.setScalar(side);const yb=lw>side*.9?AY+.002+lw-side*.45:AY+.002+side/2+(i?0:side);c.position.set(AX+u.x,yb,u.z);c.rotation.y=u.ry});
+  plateTop.material.emissive.setHex(st.dir>0?0xff3010:0x3080ff);plateTop.material.emissiveIntensity=st.aOn?st.ap/150*.8:0;
+  const boil=S.T>=99.9&&st.aOn&&st.dir>0;aB.step(dt,boil?.6:S.T>85?.05:0,AX,0,.035,AY+.004,AY+lw,.12);aS.step(dt,boil?.2:S.T>70?.03:0,AX,0,.035,AY+.12,AY+.4,.06);aFrost.step(dt,S.T<-2&&st.aOn&&st.dir<0?.08:0,AX,0,AR+.003,AY+.002,AY+.12,.01,.004)}
+
+/* ===== 2. Қайнау және қысым ===== */
+const BXc=0,FYc=.925,FR=.062;
+{const f=new THREE.Mesh(new THREE.SphereGeometry(FR,40,28,0,Math.PI*2,.32,Math.PI-.32),glassM);f.position.set(BXc,FYc,0);f.renderOrder=4;scene.add(f);
+ const n=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.09,24,1,true),glassM);n.position.set(BXc,FYc+FR*.95+.03,0);scene.add(n);
+ const sp=new THREE.Mesh(new THREE.CylinderGeometry(.021,.018,.025,20),new THREE.MeshStandardMaterial({color:0x8a2a1a,roughness:.8}));sp.position.set(BXc,FYc+FR+.065,0);scene.add(sp)}
+const bWm=waterMat();const bWat=new THREE.Mesh(new THREE.SphereGeometry(FR-.003,36,24,0,Math.PI*2,Math.PI*.42,Math.PI*.58),bWm);bWat.position.set(BXc,FYc,0);bWat.renderOrder=2;scene.add(bWat);
+const bTh=thermo(BXc+.009,FYc-.035,.004,.19);
+const tubeM=new THREE.MeshStandardMaterial({color:0x8a2a1a,roughness:.7});
+[[V(BXc-.005,FYc+FR+.078,0),V(BXc,1.11,0),V(.08,1.14,.02),V(.15,1.13,.05),V(.17,1.1,.046)],[V(BXc+.005,FYc+FR+.078,0),V(.02,1.12,-.04),V(.12,1.06,-.1),V(.2,.96,-.12),V(.21,.915,-.12)]].forEach(p=>scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),40,.0035,8),tubeM)));
+const gT=canvasTex(256,256,null);{const g=new THREE.Mesh(new THREE.CircleGeometry(.05,40),new THREE.MeshBasicMaterial({map:gT.tex,toneMapped:false}));g.position.set(.17,1.16,.0745);scene.add(g)}
+function drawGauge(p){const c=gT.ctx;c.fillStyle="#f7f5ee";c.beginPath();c.arc(128,128,126,0,7);c.fill();c.strokeStyle="#1a1a1a";c.fillStyle="#1a1a1a";c.font="600 19px 'IBM Plex Mono'";c.textAlign="center";
+  for(let i=0;i<=50;i++){const a=Math.PI*.75+i/50*Math.PI*1.5;c.lineWidth=i%5?1.5:3;c.beginPath();c.moveTo(128+Math.cos(a)*112,128+Math.sin(a)*112);c.lineTo(128+Math.cos(a)*(i%5?102:94),128+Math.sin(a)*(i%5?102:94));c.stroke();if(i%10===0)c.fillText(i*5,128+Math.cos(a)*76,135+Math.sin(a)*76)}
+  c.font="600 15px 'IBM Plex Sans'";c.fillText("кПа (абс.)",128,192);const a=Math.PI*.75+Math.min(1.02,p/250)*Math.PI*1.5;c.strokeStyle="#c0261b";c.lineWidth=4;c.beginPath();c.moveTo(128,128);c.lineTo(128+Math.cos(a)*100,128+Math.sin(a)*100);c.stroke();c.beginPath();c.arc(128,128,8,0,7);c.fill();gT.tex.needsUpdate=true}
+const pumpBox=gA.scene.getObjectByName("b_pump");
+const bB=bubbler(110,0xffffff,.006),bS=bubbler(30,0xf2f4f8,.02,.15);
+const bL=lcdTex(256,128,V(BXc,.835,.0906),[.09,.045]);
+const psat=T=>{const [a,b,c]=T<100?[8.07131,1730.63,233.426]:[8.14019,1810.94,244.485];return 10**(a-b/(c+T))*.133322};
+const tb=p=>{const mm=p/.133322;const [a,b,c]=p<=101.325?[8.07131,1730.63,233.426]:[8.14019,1810.94,244.485];return b/(a-Math.log10(mm))-c};
+const Bq={T:Ta,p:101.3,t:0,boil:0,hist:[],mw:.15,boilT:0,pumpOn:0};
+function bStep(H){const n=Math.max(1,Math.ceil(H/.25)),dt=H/n;for(let s=0;s<n;s++){Bq.t+=dt;const dp=st.bp-Bq.p;Bq.pumpOn=Math.abs(dp)>.5?1:0;Bq.p+=Math.sign(dp)*Math.min(Math.abs(dp),dt*6);
+  const Tb=tb(Bq.p),C=Bq.mw*CWt+150;let net=st.bw-.15*(Bq.T-Ta);Bq.T+=net*dt/C;Bq.boil=0;
+  if(Bq.T>=Tb){const ex=(Bq.T-Tb)*C;Bq.mw=Math.max(.05,Bq.mw-ex/LV);Bq.boil=Math.min(1,(Bq.T-Tb)*.5+Math.max(0,net)/120+.1);Bq.T=Tb+(Bq.T-Tb)*Math.exp(-dt/2)}
+  if(Bq.boil>0){Bq.boilT+=dt;if(Bq.boilT>3){if(Bq.T<=60)M.done("vac");if(Bq.T>=110)M.done("high")}}else Bq.boilT=0}}
+function bVis(dt){bTh.set(Bq.T,0,130);bB.step(dt,Bq.boil>0?Bq.boil*.8:Bq.T>tb(Bq.p)-8&&st.bw>0?.02:0,BXc,0,.045,FYc-FR+.01,FYc+.005,.15,.002);bS.step(dt,Bq.boil>.3?.1:0,BXc,0,.008,FYc+FR+.01,FYc+FR+.06,.04);
+  if(pumpBox){pumpBox.position.x=Bq.pumpOn?(Math.random()-.5)*.0015:0}}
+
+/* ===== 3. Булану ===== */
+const es=T=>.6112*Math.exp(17.62*T/(243.12+T));const esSp=T=>10**(8.20417-1642.89/(230.3+T))*.133322;
+const wetBulb=(T,rh,Aps)=>{const e=rh/100*es(T);let lo=-20,hi=T;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(es(m)-Aps*101.3*(T-m)>e)hi=m;else lo=m}return(lo+hi)/2};
+const rhFrom=(T,Tw,Aps=8e-4)=>Math.max(0,Math.min(100,(es(Tw)-Aps*101.3*(T-Tw))/es(T)*100));
+const CXs=[.5,.66],CZs=.1;
+const thD=thermo(.44,.9,-.103,.22),thW=thermo(.52,.9,-.103,.22);
+{const sl=new THREE.Mesh(new THREE.CylinderGeometry(.0075,.0075,.03,12),new THREE.MeshStandardMaterial({color:0xf0f0ea,roughness:.95}));sl.position.set(.52,.905,-.103);scene.add(sl);
+ const wick=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.07,6),sl.material);wick.position.set(.52,.855,-.093);wick.rotation.x=.2;scene.add(wick);
+ const cup=new THREE.Mesh(new THREE.CylinderGeometry(.018,.016,.03,20,1,true),glassM);cup.position.set(.52,.825,-.085);scene.add(cup);
+ const cw=new THREE.Mesh(new THREE.CylinderGeometry(.016,.015,.022,20),waterMat());cw.position.set(.52,.822,-.085);scene.add(cw);
+ const sc=canvasTex(128,512,(x,w,h)=>{x.fillStyle="#f4efe0";x.fillRect(0,0,w,h);x.fillStyle="#222";x.font="600 22px 'IBM Plex Mono'";for(let t=0;t<=40;t+=1){const y=h-30-(t/40)*(h-60);x.fillRect(0,y,t%5?18:34,2);if(t%10===0)x.fillText(t,46,y+8)}});
+ for(const xx of [.44,.52]){const pl=new THREE.Mesh(new THREE.PlaneGeometry(.022,.2),new THREE.MeshBasicMaterial({map:sc.tex}));pl.position.set(xx+.017,1.01,-.109);scene.add(pl)}}
+const dishes=CXs.map((x,i)=>{const g=new THREE.Group();g.position.set(x,.835,CZs);const d=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.012,32,1,true),glassM);d.position.y=.006;g.add(d);const b=new THREE.Mesh(new THREE.CircleGeometry(.045,32),glassM);b.rotation.x=-Math.PI/2;b.position.y=.001;g.add(b);
+  const l=new THREE.Mesh(new THREE.CylinderGeometry(.044,.044,1,32),i?new THREE.MeshPhysicalMaterial({color:0xe8f4ff,transparent:true,opacity:.35,roughness:.05,depthWrite:false}):waterMat());g.add(l);scene.add(g);return l});
+const cL=CXs.map(x=>lcdTex(256,64,V(x,.8225,CZs+.0556),[.07,.0175]));
+const fanG=new THREE.Group();fanG.position.set(.86,1.0,0);{const ring=new THREE.Mesh(new THREE.TorusGeometry(.07,.004,8,36),metal(0xdddddd,.4,.3));ring.rotation.y=Math.PI/2;fanG.add(ring);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.04,16),new THREE.MeshStandardMaterial({color:0xeeeeee,roughness:.5}));hub.rotation.z=Math.PI/2;hub.position.x=.015;fanG.add(hub)}
+const blades=new THREE.Group();for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(.004,.055,.02),new THREE.MeshStandardMaterial({color:0x88b8e8,roughness:.4,transparent:true,opacity:.9}));b.position.y=.032;const p=new THREE.Group();p.rotation.x=i/5*6.28;b.rotation.y=.4;p.add(b);blades.add(p)}
+fanG.add(blades);scene.add(fanG);
+const NA=60,ap=new Float32Array(NA*3),ag=new THREE.BufferGeometry();ag.setAttribute("position",new THREE.BufferAttribute(ap,3));const airM=new THREE.PointsMaterial({color:0xcfe8ff,size:.006,map:dotTex,transparent:true,opacity:0,depthWrite:false});const air=new THREE.Points(ag,airM);air.frustumCulled=false;scene.add(air);
+const AP=Array.from({length:NA},()=>({x:.8-Math.random()*.4,y:.85+Math.random()*.25,z:(Math.random()-.5)*.25}));
+const Cq={t:0,Td:22,Tw:22,mW:20,mS:20,hist:[],rhH:Math.round(30+Math.random()*50)};window.__rh=Cq.rhH;
+const rhNow=()=>st.hide?Cq.rhH:st.cr;
+function cStep(H){const n=Math.max(1,Math.ceil(H/.5)),dt=H/n;for(let s=0;s<n;s++){Cq.t+=dt;const Aps=st.fan?6.6e-4:8e-4,tau=st.fan?6:30,rh=rhNow(),T=st.ct;
+  Cq.Td+=(T-Cq.Td)*Math.min(1,dt/tau);const Twb=wetBulb(T,rh,Aps);Cq.Tw+=(Twb-Cq.Tw)*Math.min(1,dt/tau);
+  const f=st.fan?3:1,e=rh/100*es(T);Cq.mW=Math.max(0,Cq.mW-2.2e-3*f*Math.max(0,es(Twb)-e)*dt);Cq.mS=Math.max(0,Cq.mS-1.4e-3*f*esSp(T-4)*dt)}}
+function cVis(dt){thD.set(Cq.Td,0,40);thW.set(Cq.Tw,0,40);[Cq.mW,Cq.mS].forEach((m,i)=>{const h=Math.max(.0003,m/1000/(i?789:1000)/(Math.PI*.044*.044));dishes[i].scale.y=h;dishes[i].position.y=.0015+h/2;dishes[i].visible=m>.01});
+  if(st.fan)blades.rotation.x+=dt*40;airM.opacity=st.fan?.35:0;AP.forEach((p,i)=>{if(st.fan){p.x-=dt*.5;if(p.x<.38){p.x=.8;p.y=.85+Math.random()*.25;p.z=(Math.random()-.5)*.25}}ap[i*3]=p.x;ap[i*3+1]=p.y;ap[i*3+2]=p.z});ag.attributes.position.needsUpdate=true}
+function cReset(){Cq.mW=20;Cq.mS=20;Cq.t=0;Cq.hist=[];for(let i=rows.length-1;i>=0;i--)if(rows[i].md==="c")rows.splice(i,1);renderTable()}
+{let h="<table class='ptab'><tr><th>t\\Δ</th>"+[1,2,3,4,5,6,7,8].map(d=>"<th>"+d+"</th>").join("")+"</tr>";for(let T=14;T<=30;T+=2){h+="<tr><th>"+T+"</th>"+[1,2,3,4,5,6,7,8].map(d=>"<td>"+Math.round(rhFrom(T,T-d))+"</td>").join("")+"</tr>"}$("ptab").innerHTML=h+"</table><p class='sub'>Жол — құрғақ термометр t, °C; баған — Δ = t<sub>құрғ</sub> − t<sub>ылғ</sub>, °C.</p>"}
+
+/* --- Интерфейс --- */
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
+$("dir").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.dir=+b.dataset.d;sync()};
+$("am").oninput=e=>{st.am=+e.target.value;if(A.t===0)aReset();sync()};$("at").oninput=e=>{st.at=+e.target.value;if(A.t===0)aReset();sync()};$("ap").oninput=e=>{st.ap=+e.target.value;sync()};
+$("aGo").onclick=()=>{st.aOn=!st.aOn;beep(st.aOn?880:440,.06,.04);sync()};$("aRs").onclick=()=>{aReset();for(let i=rows.length-1;i>=0;i--)if(rows[i].md==="a")rows.splice(i,1);renderTable()};
+$("bp").oninput=e=>{st.bp=+e.target.value;sync()};$("vac").onclick=()=>{st.bp=20;$("bp").value=20;sync()};$("atm").onclick=()=>{st.bp=101;$("bp").value=101;sync()};$("comp").onclick=()=>{st.bp=180;$("bp").value=180;sync()};$("bw").oninput=e=>{st.bw=+e.target.value;sync()};
+$("ct").oninput=e=>{st.ct=+e.target.value;sync()};$("cr").oninput=e=>{st.cr=+e.target.value;sync()};$("hide").onchange=e=>{st.hide=e.target.checked;sync()};
+$("fan").onclick=()=>{st.fan=!st.fan;sync()};$("cRs").onclick=cReset;
+$("phB").onclick=()=>{const v=parseFloat(($("phIn").value||"").replace(",","."));if(!(v>0)){toast("φ мәнін пайызбен енгізіңіз");return}const r=rhNow();if(Math.abs(v-r)<=5){if(st.hide)M.done("psy");$("calc").textContent=`Дұрыс! φ = ${r}% (айырма ${fmt(Math.abs(v-r),0)}%).`+(st.hide?"":" Енді «Ылғалдылық белгісіз» режимінде көріңіз.");beep(1320,.12,.05)}else{$("calc").textContent=`Әзірге дәл емес (${v>r?"көп":"аз"}). Δ = t_құрғ − t_ылғ мәнін есептеп, психрометрлік кестеден қараңыз.`;beep(300,.1,.05)}};
+function setMode(m){st.mode=m;$("calc").textContent=CALC[m];sync();lab.cam(m==="a"?1:m==="b"?2:3);renderTable();drawGraph()}
+const CALC={a:"Мұзды Пельтье плитасымен тұрақты қуатта қыздырыңыз. Температура тұрақты қалатын «сатыларды» бақылаңыз.",b:"Насоспен колбадағы ауаны сорып немесе айдап, судың қай температурада қайнайтынын өлшеңіз.",c:"Құрғақ және ылғал термометр көрсетулерінің айырмасы Δ ауаның ылғалдылығына байланысты. Кестеден φ табыңыз."};
+$("mode").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};
+const LBL={a:["t, °C","күй","Q, кДж","m су+мұз, г","λ өлш., кДж/кг","L өлш., МДж/кг"],b:["p, кПа","T су, °C","t қайн(p), °C","күй","p қан(T), кПа","бу шығыны, г"],c:["t құрғ, °C","t ылғ, °C","Δ, °C","Δm су, г","Δm спирт, г","желдеткіш"]};
+function sync(){$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===st.mode));["a","b","c"].forEach(m=>$(m+"Box").hidden=st.mode!==m);
+  $("dir").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.d===st.dir));$("amV").textContent=st.am+" г";$("atV").textContent=st.at+" °C";$("apV").textContent=st.ap+" Вт";$("aGo").textContent=st.aOn?"⏸ Өшіру":"▶ Қосу";
+  $("bpV").textContent=st.bp+" кПа";$("bwV").textContent=st.bw+" Вт";$("ctV").textContent=st.ct+" °C";$("crV").textContent=st.hide?"?":st.cr+" %";$("cr").disabled=st.hide;$("fan").textContent=st.fan?"⏻ Желдеткішті өшіру":"🌀 Желдеткішті қосу";$("fan").setAttribute("aria-pressed",st.fan);
+  LBL[st.mode].forEach((t,i)=>$("l"+(i+1)).textContent=t)}
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;if(e.code==="Digit1")setMode("a");if(e.code==="Digit2")setMode("b");if(e.code==="Digit3")setMode("c");
+  if(e.code==="Space"&&st.mode==="a"){st.aOn=!st.aOn;sync();e.preventDefault()}if(e.code==="KeyF"){st.fan=!st.fan;sync()}if(e.code==="KeyR")rec()});
+
+/* --- Кесте, график --- */
+const HD={a:"<tr><th>№</th><th>t, °C</th><th>Q, кДж</th><th>мұз, г</th><th>су, г</th><th>бу, г</th></tr>",b:"<tr><th>№</th><th>p, кПа</th><th>T, °C</th><th>қайнау</th><th>t қайн. теория</th></tr>",c:"<tr><th>№</th><th>t құрғ</th><th>t ылғ</th><th>Δ</th><th>φ кесте, %</th><th>желд.</th><th>v су, мг/с</th><th>v спирт, мг/с</th></tr>"};
+const rate=(k)=>{const h=Cq.hist;if(h.length<2)return 0;const a=h.find(q=>q[0]>=Cq.t-30)||h[0],b=h[h.length-1];return b[0]>a[0]?(a[k]-b[k])/(b[0]-a[0])*1000:0};
+function rec(){let r;if(st.mode==="a"){const S=aState();r={md:"a",T:S.T,Q:A.Q,mi:A.m*S.fi,mw:A.m*(1-S.fi),ms:A.steam}}
+  else if(st.mode==="b"){r={md:"b",p:Bq.p,T:Bq.T,boil:Bq.boil>0,tb:tb(Bq.p)};const R=rows.filter(q=>q.md==="b"&&q.boil);if(r.boil&&new Set(R.concat([r]).map(q=>Math.round(q.p/10))).size>=5)M.done("bcurve")}
+  else{r={md:"c",Td:Cq.Td,Tw:Cq.Tw,rh:rhFrom(Cq.Td,Cq.Tw),fan:st.fan,vW:rate(2),vS:rate(3)};if(Cq.t>40&&r.vS>=5*r.vW&&r.vW>0)M.done("spirit");const R=rows.filter(q=>q.md==="c").concat([r]);if(R.some(a=>a.fan&&R.some(b=>!b.fan&&b.vW>0&&a.vW>=1.8*b.vW)))M.done("fan")}
+  r.n=rows.length+1;rows.push(r);renderTable();drawGraph();beep(900,.04,.04)}
+$("rec").onclick=rec;
+function renderTable(){$("thd").innerHTML=HD[st.mode];const R=rows.filter(r=>r.md===st.mode);$("tEmpty").hidden=R.length>0;
+  $("tb").innerHTML=R.map(r=>r.md==="a"?`<tr><td>${r.n}</td><td>${fmt(r.T,1)}</td><td>${fmt(r.Q/1000,1)}</td><td>${fmt(r.mi*1000,1)}</td><td>${fmt(r.mw*1000,1)}</td><td>${fmt(r.ms*1000,1)}</td></tr>`:
+    r.md==="b"?`<tr><td>${r.n}</td><td>${fmt(r.p,1)}</td><td>${fmt(r.T,1)}</td><td>${r.boil?"иә":"жоқ"}</td><td>${fmt(r.tb,1)}</td></tr>`:
+    `<tr><td>${r.n}</td><td>${fmt(r.Td,1)}</td><td>${fmt(r.Tw,1)}</td><td>${fmt(r.Td-r.Tw,1)}</td><td>${fmt(r.rh,0)}</td><td>${r.fan?"иә":"жоқ"}</td><td>${fmt(r.vW,2)}</td><td>${fmt(r.vS,2)}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{for(let i=rows.length-1;i>=0;i--)if(rows[i].md===st.mode)rows.splice(i,1);renderTable();drawGraph()};
+$("csv").onclick=()=>{const L=rows.map(r=>r.md==="a"?["күй",r.T.toFixed(2),(r.Q/1000).toFixed(2),(r.mi*1000).toFixed(1),(r.mw*1000).toFixed(1),(r.ms*1000).toFixed(1)]:r.md==="b"?["қайнау",r.p.toFixed(1),r.T.toFixed(2),r.boil?1:0,r.tb.toFixed(2)]:["булану",r.Td.toFixed(2),r.Tw.toFixed(2),r.rh.toFixed(0),r.fan?1:0,r.vW.toFixed(3),r.vS.toFixed(3)]);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+L.map(x=>x.join(";").replace(/\./g,",")).join("\n")],{type:"text/csv"}));a.download="фазалық-ауысу.csv";a.click()};
+const gc=$("graph");
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const c=G.c;c.font="12px 'IBM Plex Sans'";
+  if(st.mode==="a"){$("gTitle").textContent="Қыздыру/суыту қисығы T(Q)";const qs=A.hist.map(h=>h[1]),q0=Math.min(0,...qs),q1=Math.max(10,...qs);const xm=nice(q1*1.05),x0=q0<0?-nice(-q0*1.05):0;G.axes(xm,110,"Q, кДж","t, °C",x0,-40);
+    G.line(A.hist.map(h=>[G.X(h[1],xm,x0),G.Y(h[2],110,-40)]),"#ff8a6a",2.5);
+    [[0,"балқу / қату"],[100,"қайнау"]].forEach(([T,l])=>{const y=G.Y(T,110,-40);G.line([[G.L,y],[G.W-G.R,y]],"#ffffff33",1,[4,4]);c.fillStyle="#93a0b8";c.fillText(l,G.L+6,y-4)});
+    $("fit").textContent=(A.lamM?`Балқу сатысы: λ = ΔQ/m = ${fmt(A.lamM/1000,0)} кДж/кг. `:"")+(A.Lm?`Қайнау: L = ΔQ/Δm = ${fmt(A.Lm/1e6,2)} МДж/кг.`:"")||"Сатылардың ұзындығы жасырын жылуға тең: Q = λm, Q = Lm."}
+  else if(st.mode==="b"){$("gTitle").textContent="Қайнау температурасы мен қысым";G.axes(130,250,"t, °C","p, кПа");const pts=[];for(let T=0;T<=130;T+=2)pts.push([G.X(T,130),G.Y(Math.min(260,psat(T)),250)]);G.line(pts,"#ffb45488",1.5,[5,4]);
+    rows.filter(r=>r.md==="b"&&r.boil).forEach(r=>G.dot(G.X(r.T,130),G.Y(r.p,250),"#7be0a0"));G.dot(G.X(Bq.T,130),G.Y(Bq.p,250),"#ffd24a",6);
+    $("fit").textContent="Үзік сызық — судың қаныққан бу қысымы p(t). Сары нүкте — қазіргі күй: ол қисыққа жеткенде су қайнайды."}
+  else{$("gTitle").textContent="Буланған масса Δm(t)";const tm=Math.max(60,nice(Cq.t*1.1)),ym=nice(Math.max(.5,20-Cq.mS,20-Cq.mW)*1.15);G.axes(tm,ym,"t, с","Δm, г");G.line(Cq.hist.map(h=>[G.X(h[0],tm),G.Y(20-h[2],ym)]),"#6ea8ff",2.5);G.line(Cq.hist.map(h=>[G.X(h[0],tm),G.Y(20-h[3],ym)]),"#e9e9e9",2.5,[5,3]);
+    c.fillStyle="#6ea8ff";c.fillText("● су",G.W-G.R-120,G.T+14);c.fillStyle="#e9e9e9";c.fillText("● спирт",G.W-G.R-70,G.T+14);$("fit").textContent=`Булану жылдамдығы: су ${fmt(rate(2),2)} мг/с, спирт ${fmt(rate(3),2)} мг/с.`}}
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"curve",t:"Толық қыздыру қисығы",d:"−10 °C-тан төмен мұздан бастап, су қайнағанға дейін қыздырыңыз."},
+  {id:"lam",t:"Балқу жылуы λ",d:"Балқу сатысынан λ = P·Δt/m мәнін 8% дәлдікпен табыңыз."},
+  {id:"L",t:"Булану жылуы L",d:"Кемінде 10 г су буланғанда L = P·Δt/Δm мәнін 8% дәлдікпен табыңыз."},
+  {id:"super",t:"Асқын суыну",d:"Суды суытып, 0 °C-тан төмен сұйық күйдегі су кенет қатқанын көріңіз."},
+  {id:"vac",t:"Суық қайнау",d:"Қысымды азайтып, суды 60 °C-тан төмен қайнатыңыз."},
+  {id:"high",t:"Қысымдағы қайнау",d:"Қысымды арттырып, суды 110 °C-тан жоғары қайнатыңыз."},
+  {id:"bcurve",t:"p(t) қисығы",d:"Әртүрлі қысымда (кемінде 5) қайнау нүктелерін кестеге жазыңыз."},
+  {id:"psy",t:"Психрометр",d:"«Ылғалдылық белгісіз» режимінде φ-ді ±5% дәлдікпен табыңыз."},
+  {id:"spirit",t:"Спирт тез буланады",d:"Спирттің булану жылдамдығы судан кемінде 5 есе көп екенін жазыңыз."},
+  {id:"fan",t:"Жел буландырады",d:"Желдеткішпен судың булануы кемінде 1,8 есе тезірек болатынын көрсетіңіз."}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-7.3-mis"});
+function check(){if(A.lamM&&Math.abs(A.lamM/LAM-1)<.08){M.done("lam")}if(A.Lm&&Math.abs(A.Lm/LV-1)<.08)M.done("L");drawGraph()}
+
+/* --- Кадр сайын --- */
+let gAcc=0,lAcc=0,hAcc=0;
+lab.onUpdate(dt0=>{const d=Math.min(.05,dt0),H=d*st.speed;if(!(H>0))return;
+  if(st.mode==="a")aStep(H);if(st.mode==="b")bStep(H);if(st.mode==="c")cStep(H);
+  aVis(d);bVis(d);cVis(d);
+  hAcc+=d;if(hAcc>.12){hAcc=0;if(st.mode==="a"&&A.t>0){const S=aState();const l=A.hist[A.hist.length-1];if(!l||Math.abs(l[1]-A.Q/1000)>.05||Math.abs(l[2]-S.T)>.2){A.hist.push([A.t,A.Q/1000,S.T]);if(A.hist.length>4000)A.hist.shift()}}
+    if(st.mode==="b"){Bq.hist.push([Bq.t,Bq.p,Bq.T])}if(st.mode==="c"){Cq.hist.push([Cq.t,Cq.Td,Cq.mW,Cq.mS]);if(Cq.hist.length>4000)Cq.hist.shift()}}
+  lAcc+=d;if(lAcc>.15){lAcc=0;const S=aState();lcdDraw(aLs,[["г",fmt(80+A.m*1000,2)]]);lcdDraw(aLm,[["t, °C",fmt(S.T,1)],["Q, кДж",fmt(A.Q/1000,2)]]);drawGauge(Bq.p);lcdDraw(bL,[["t, °C",fmt(Bq.T,1)],["p, кПа",fmt(Bq.p,1)]]);lcdDraw(cL[0],[["г",fmt(60+Cq.mW,2)]]);lcdDraw(cL[1],[["г",fmt(60+Cq.mS,2)]])}
+  gAcc+=d;if(gAcc>.3){gAcc=0;drawGraph()}});
+const PH=S=>S.fi===1?(S.T<0?"мұз":"мұз (0 °C)"):S.fi>0?"балқу/қату":A.sup?"асқын суынған су!":S.T>=99.9?"қайнау":"су";
+lab.after=()=>{const o=(i,v)=>$("o"+i).textContent=v;
+  if(st.mode==="a"){const S=aState();o(1,fmt(S.T,1));o(2,PH(S));o(3,fmt(A.Q/1000,1));o(4,fmt(A.m*1000,1));o(5,A.lamM?fmt(A.lamM/1000,0):"—");o(6,A.Lm?fmt(A.Lm/1e6,2):"—");
+    $("hud").textContent=`Күй өзгерісі · ${st.dir>0?"қыздыру":"суыту"} ${st.aOn?st.ap+" Вт":"(өшірулі)"} · ${st.speed}×\nt = ${fmt(S.T,1)} °C · ${PH(S)}\nмұз ${fmt(A.m*S.fi*1000,1)} г · су ${fmt(A.m*(1-S.fi)*1000,1)} г · бу ${fmt(A.steam*1000,1)} г`}
+  else if(st.mode==="b"){o(1,fmt(Bq.p,1));o(2,fmt(Bq.T,1));o(3,fmt(tb(Bq.p),1));o(4,Bq.boil>0?"қайнап жатыр":"қайнамайды");o(5,fmt(psat(Bq.T),1));o(6,fmt((.15-Bq.mw)*1000,1));
+    $("hud").textContent=`Қайнау және қысым · ${st.speed}×\np = ${fmt(Bq.p,1)} кПа → t қайн = ${fmt(tb(Bq.p),1)} °C\nсу ${fmt(Bq.T,1)} °C ${Bq.boil>0?"· ҚАЙНАП ЖАТЫР":""}`}
+  else{o(1,fmt(Cq.Td,1));o(2,fmt(Cq.Tw,1));o(3,fmt(Cq.Td-Cq.Tw,1));o(4,fmt(20-Cq.mW,2));o(5,fmt(20-Cq.mS,2));o(6,st.fan?"қосулы":"өшірулі");
+    $("hud").textContent=`Булану · ауа ${st.ct} °C, φ = ${st.hide?"?":st.cr+"%"} · ${st.speed}×\nпсихрометр: ${fmt(Cq.Td,1)} / ${fmt(Cq.Tw,1)} °C (Δ = ${fmt(Cq.Td-Cq.Tw,1)})\nбуланды: су ${fmt(20-Cq.mW,2)} г, спирт ${fmt(20-Cq.mS,2)} г`}};
+
+aReset();Cq.Td=Cq.Tw=st.ct;sync();renderTable();lab.cam(0);lab.start();
+lab.setHint("«Қосу» батырмасын басып, мұзды қыздырыңыз; уақыт 20× жылдамдатылған",6000);
+</script>
+</body>
+</html>
