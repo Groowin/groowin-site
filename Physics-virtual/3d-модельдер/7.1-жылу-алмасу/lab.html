@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Идеал газ және МКТ негізгі теңдеуі · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}.mini button{padding:6px 4px;font-size:12px}
+.sel{width:100%;margin-top:4px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px;font:500 13px var(--sans,inherit)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Жылу алмасу түрлері · 3D зертхана</h1><p class="sub">Жылу құбылыстары · 7.1 · Ингенхауз тәжірибесі (балауыз қыстырғыштар), судағы конвекция ағындары, сәуле шығару: қара және жылтыр бет, Лесли кубы</p></div>
+  <div class="hb"><a class="btn" href="6.3%20Күй%20теңдеуі%20және%20изопроцестер%203D%20зертхана.html">← 6.3</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="60">60×</button><button data-sp="30">30×</button><button data-sp="10" aria-pressed="true">10×</button><button data-sp="1">1×</button>
+    </div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tabs" id="mode"><button data-m="k" aria-pressed="true">Жылуөткізгіштік</button><button data-m="c" aria-pressed="false">Конвекция</button><button data-m="r" aria-pressed="false">Сәуле шығару</button></div>
+      <div id="kBox">
+        <div class="lbl" style="margin-top:8px">Қорaптағы су температурасы <b id="ThV"></b></div>
+        <input type="range" id="Th" min="60" max="100" step="1" value="90" aria-label="Су температурасы">
+        <div class="row2"><button class="go" id="heat">🔥 Қыздырғышты қосу</button><button id="kRs">↺ Басынан</button></div>
+        <div class="lbl">X өзегі қандай металдан жасалған?</div>
+        <select class="sel" id="xSel" aria-label="X металы"><option value="">— таңдаңыз —</option><option value="br">жез (латунь)</option><option value="zn">мырыш</option><option value="pb">қорғасын</option><option value="ss">тот баспайтын болат</option><option value="al">алюминий</option><option value="fe">темір</option></select>
+      </div>
+      <div id="cBox" hidden>
+        <div class="lbl" style="margin-top:8px">Қыздырғыш орны</div>
+        <div class="mini" id="hp"><button data-h="b" aria-pressed="true">Төменде</button><button data-h="s" aria-pressed="false">Бұрышта</button><button data-h="t" aria-pressed="false">Жоғарыда</button></div>
+        <div class="lbl">Қыздырғыш температурасы <b id="cPV"></b></div>
+        <input type="range" id="cP" min="0" max="95" step="1" value="85" aria-label="Қыздырғыш температурасы">
+        <label class="tog"><input type="checkbox" id="ice"> Жоғарғы бұрышқа мұз қою</label>
+        <div class="row2"><button id="dye">💧 Марганцовка тастау</button><button id="cRs">↺ Басынан</button></div>
+      </div>
+      <div id="rBox" hidden>
+        <div class="row2" style="margin-top:8px"><button class="go" id="lamp">💡 Шамды қосу</button><button id="pour">♨ Ыстық су құю</button></div>
+        <div class="lbl">Жылтыр банканың қаралық дәрежесі ε <b id="eV"></b></div>
+        <input type="range" id="eps" min="0.05" max="0.95" step="0.05" value="0.1" aria-label="Қаралық дәрежесі">
+        <div class="row2"><button id="rot">⟳ Лесли кубын бұру</button><button id="cube">♨ Кубқа ыстық су</button></div>
+      </div>
+      <label class="tog"><input type="checkbox" id="therm"> Жылу камерасы (тепловизор)</label>
+      <div class="row2"><button class="go" id="rec">＋ Кестеге жазу</button></div>
+      <div class="read">
+        <div><span id="l1"></span><b id="o1">—</b></div><div><span id="l2"></span><b id="o2">—</b></div><div><span id="l3"></span><b id="o3">—</b></div>
+        <div><span id="l4"></span><b id="o4">—</b></div><div><span id="l5"></span><b id="o5">—</b></div><div><span id="l6"></span><b id="o6">—</b></div>
+      </div>
+      <p class="calc" id="calc">Қыздырғышты қосыңыз: жылу өзектер бойымен тарап, балауыз еріген жерде қыстырғыштар түседі.</p>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">График</h2></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Нәтижелер</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead id="thd"></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Өлшеу нәтижелері осында жазылады.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">Q = λ·S·ΔT·t / l<small>Фурье заңы: λ — жылуөткізгіштік, Вт/(м·К)</small></div>
+    <div class="eq">x² ∼ λ<small>Ингенхауз: орнықты күйде балауыз еріген ұзындықтың квадраты λ-ға пропорционал</small></div>
+    <div class="eq">ρ<sub>ыстық</sub> &lt; ρ<sub>суық</sub><small>конвекция: жылы сұйық жоғары көтеріледі, суығы төмен түседі</small></div>
+    <div class="eq">P = ε·σ·S·T⁴ ,  σ = 5,67·10⁻⁸ Вт/(м²·К⁴)<small>Стефан–Больцман заңы</small></div>
+    <details><summary>Неге қара бет жақсы жұтады әрі жақсы шығарады?</summary><p>Кирхгоф заңы: денеге түскен сәуленің қанша бөлігін жұтса (ε), сол температурадағы абсолют қара денемен салыстырғанда сонша бөлігін шығарады. Жылтыр бет сәулені шағылдырады — аз жұтады да, аз шығарады.</p></details>
+    <details><summary>Неге қыздырғышты жоғарыға қойғанда төменгі су суық қалады?</summary><p>Жылы су жеңіл — ол жоғарыда қалады, ағын пайда болмайды. Ал судың жылуөткізгіштігі өте аз (0,6 Вт/(м·К)), сондықтан төменгі қабаттар ұзақ уақыт суық болады.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>Қыздырғышты қосып, қай өзектен қыстырғыштар бірінші түсетінін бақылаңыз.</li>
+      <li>Орнықты күйге дейін күтіп (60×), Ингенхауз қатынасын тексеріңіз; X металын анықтаңыз.</li>
+      <li>Конвекцияда қыздырғышты әр жерге қойып, марганцовка тастаңыз; термометрлерді салыстырыңыз.</li>
+      <li>Шамды қосып, қара және жылтыр банкаларды салыстырыңыз; сосын ыстық су құйып, суынуын бақылаңыз.</li>
+      <li>Лесли кубының әр бетін детекторға бұрып, сәуле шығаруын өлшеңіз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 7.1 Жылу алмасу ===================== */
+const GLB_APP="__GLB_APP__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const SIG=5.670e-8,Ta=20,K0=273.15;
+const st={mode:"k",speed:10,therm:false,Th:90,heat:false,hp:"b",cP:85,ice:false,lamp:false,eps:.1,face:0};
+const rows=[];window.__st=st;
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const lab=await makeLab({stage:$("stage"),id:"7.1",focus:V(0,1.0,0),
+  cam:[V(0,1.5,1.35),V(0,.98,0)],
+  cams:[{name:"Жалпы көрініс",p:V(0,1.5,1.35),t:V(0,.98,0)},{name:"Өзектер",p:V(-.5,1.22,.5),t:V(-.62,.97,0)},{name:"Конвекция",p:V(0,1.06,.6),t:V(0,.995,0)},{name:"Сәуле шығару",p:V(.62,1.2,.62),t:V(.66,.98,0)},{name:"Бүкіл кабинет",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
+  board:(x,w,h)=>{x.font="600 56px 'IBM Plex Mono',monospace";x.fillText("Q = λSΔT·t / l",60,110);x.fillText("x² ∼ λ",60,210);x.fillText("P = εσST⁴",60,310);x.font="500 40px 'IBM Plex Sans'";x.fillText("өткізгіштік · конвекция · сәуле",60,410);
+    x.lineWidth=6;for(let k=0;k<3;k++){x.beginPath();for(let i=0;i<=40;i++){const X=1250+i*10,Y=140+k*110+Math.sin(i*.6)*18;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}},
+  help:`<p class="sub">Үш тәжірибе бір үстелде (тек таңдалған тәжірибенің уақыты жүреді): сол жақта — ыстық су қорабынан шыққан бес өзек (мыс, алюминий, темір, шыны, белгісіз X), ортада — қыздырғышы бар жұқа шыны ыдыс, оң жақта — инфрақызыл шам, қара және жылтыр банкалар, Лесли кубы мен термобаған-детектор. Уақытты 60×-ке дейін жылдамдатуға болады.</p>`,
+  keys:[["1/2/3","тәжірибе"],["H","жылу камерасы"],["R","жазу"]],
+  tour:[{sel:"#stage",text:"Сол жақта — өзектер, ортада — конвекция ыдысы, оң жақта — шам мен банкалар."},
+    {sel:"#heat",text:"Қыздырғышты қосыңыз: балауыз еріген жерде қыстырғыштар түседі."},
+    {sel:"#therm",text:"Жылу камерасы температураны түспен көрсетеді — көзге көрінбейтін жылуды көріңіз."},
+    {sel:"#mode",text:"Конвекция мен сәуле шығару тәжірибелеріне ауысыңыз."}]});
+const {scene}=lab;
+const gA=await parseGLB(GLB_APP);scene.add(shadowAll(gA.scene));
+const glassM=new THREE.MeshPhysicalMaterial({color:0xe2f1ff,transparent:true,opacity:.15,roughness:.05,depthWrite:false,side:THREE.DoubleSide});
+const metal=(c,r=.3,m=.85)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+function cmap(t){t=Math.max(0,Math.min(1,t));const S=[[0,10,0,40],[.25,90,20,150],[.5,225,45,70],[.75,255,155,10],[1,255,255,210]];for(let k=1;k<S.length;k++)if(t<=S[k][0]){const a=S[k-1],b=S[k],f=(t-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f]}return[255,255,210]}
+const cmapC=(T,c)=>{const q=cmap(T/100);return c.setRGB(q[0]/255,q[1]/255,q[2]/255,THREE.SRGBColorSpace)};
+function lcdTex(w,h,pos,size){const T=canvasTex(w,h,null);const m=new THREE.Mesh(new THREE.PlaneGeometry(size[0],size[1]),new THREE.MeshBasicMaterial({map:T.tex,toneMapped:false}));m.position.copy(pos);scene.add(m);return T}
+function lcdDraw(T,lines){const x=T.ctx,w=x.canvas.width,h=x.canvas.height;x.fillStyle="#18281c";x.fillRect(0,0,w,h);const n=lines.length,lh=h/n;lines.forEach((l,i)=>{x.fillStyle="#6fa65e";x.font=`600 ${Math.round(lh*.32)}px 'IBM Plex Mono'`;x.textAlign="left";x.fillText(l[0],12,i*lh+lh*.62);x.fillStyle="#a6f08a";x.font=`600 ${Math.round(lh*.58)}px 'IBM Plex Mono'`;x.textAlign="right";x.fillText(l[1],w-12,i*lh+lh*.74)});x.textAlign="left";T.tex.needsUpdate=true}
+
+/* ===== 1. Жылуөткізгіштік (Ингенхауз) ===== */
+const MAT={cu:{n:"мыс",k:401,r:8960,c:385,col:0xc87533},al:{n:"алюминий",k:237,r:2700,c:900,col:0xcfd2d8},fe:{n:"темір",k:80,r:7870,c:450,col:0x5e6168},gl:{n:"шыны",k:1.0,r:2500,c:840,col:0xd8eef5},
+  br:{n:"жез",k:109,r:8500,c:380},zn:{n:"мырыш",k:116,r:7140,c:388},pb:{n:"қорғасын",k:35,r:11340,c:129},ss:{n:"тот баспайтын болат",k:16,r:8000,c:500}};
+const XK=["br","zn","pb","ss"][Math.floor(Math.random()*4)];window.__xk=XK;
+const NN=61,DX=.005,RR=.003,HL=40,LR=.3,RY=.99,RX0=-.75,RZ=[-.1,-.05,0,.05,.1],TMELT=52,CX=[];for(let i=1;i<=11;i++)CX.push(i*.025);
+const K={Tb:Ta,t:0,on:false,hist:[]};
+const rods=["cu","al","fe","gl","X"].map((id,ri)=>{const m=id==="X"?MAT[XK]:MAT[id];
+  const g=new THREE.CylinderGeometry(.004,.004,LR,12,30);g.rotateZ(-Math.PI/2);const cnt=g.attributes.position.count;g.setAttribute("color",new THREE.BufferAttribute(new Float32Array(cnt*3),3));
+  const mm=id==="X"?new THREE.MeshStandardMaterial({color:0x7d8a6a,metalness:.45,roughness:.5}):id==="gl"?new THREE.MeshStandardMaterial({color:m.col,roughness:.08,transparent:true,opacity:.75}):metal(m.col,.3);
+  const mesh=new THREE.Mesh(g,mm);mesh.position.set(RX0+LR/2,RY,RZ[ri]);mesh.castShadow=true;scene.add(mesh);
+  const clips=CX.map(x=>{const w=new THREE.Mesh(new THREE.SphereGeometry(.0038,10,8),new THREE.MeshStandardMaterial({color:0xf3e6b8,roughness:.6}));w.position.set(RX0+x,RY-.0035,RZ[ri]);scene.add(w);
+    const c=new THREE.Mesh(new THREE.TorusGeometry(.0045,.0007,6,20),metal(0xc8ccd2,.25));c.scale.set(1,2.4,1);c.position.set(RX0+x,RY-.017,RZ[ri]);scene.add(c);return{x,w,c,s:0,vy:0,t:null}});
+  return{id,m,name:id==="X"?"X":m.n,a:m.k/(m.r*m.c),b:2*HL/(RR*m.r*m.c),T:new Float32Array(NN).fill(Ta),mesh,mm,clips,x52:0,ri}});
+const thermM=new THREE.MeshBasicMaterial({vertexColors:true});
+const kL=lcdTex(256,128,V(-.8,1.02,.1506),[.07,.035]);
+function kReset(){K.Tb=Ta;K.t=0;K.on=false;st.heat=false;K.hist=[];K.steady=false;rods.forEach(r=>{r.T.fill(Ta);r.x52=0;r.clips.forEach((c,i)=>{c.s=0;c.t=null;c.w.scale.setScalar(1);c.w.visible=true;c.c.position.set(RX0+c.x,RY-.017,RZ[r.ri]);c.c.rotation.set(0,0,0)})});for(let i=rows.length-1;i>=0;i--)if(rows[i].md==="k")rows.splice(i,1);sync();renderTable()}
+function kStep(H){const n=Math.max(1,Math.ceil(H/.07)),dt=H/n;
+  for(let s=0;s<n;s++){K.Tb+=(K.on?(st.Th-K.Tb)*.03:(Ta-K.Tb)*.002)*dt;if(K.on)K.t+=dt;
+    for(const r of rods){const T=r.T,c=r.a*dt/(DX*DX),bb=r.b*dt;let prev=T[0];T[0]=K.Tb;for(let i=1;i<NN-1;i++){const cur=T[i];T[i]=cur+c*(T[i+1]-2*cur+prev)-bb*(cur-Ta);prev=cur}T[NN-1]=T[NN-2]}}
+  for(const r of rods){const T=r.T;let x=0;if(T[0]>=TMELT){x=LR;for(let i=1;i<NN;i++)if(T[i]<TMELT){x=(i-1+(T[i-1]-TMELT)/(T[i-1]-T[i]))*DX;break}}r.x52=x;
+    r.clips.forEach((c,ci)=>{if(c.s===0){const fi=c.x/DX,i0=Math.floor(fi),f=fi-i0;const Tc=T[i0]*(1-f)+T[Math.min(NN-1,i0+1)]*f;if(Tc>=TMELT){c.s=1;c.t=K.t;c.vy=0;rows.push({md:"k",n:rows.length+1,rod:r.name,x:c.x,t:K.t});renderTable();if(r.id==="cu"&&ci===0)M.done("first");checkOrder()}}})}}
+function checkOrder(){const t=id=>rods.find(r=>r.id===id).clips[1].t;const a=t("cu"),b=t("al"),c=t("fe");if(a!=null&&b!=null&&c!=null&&a<b&&b<c)M.done("order")}
+function kVis(dt){for(const r of rods){r.clips.forEach(c=>{if(c.s===1){c.w.scale.multiplyScalar(Math.max(0,1-dt*6));if(c.w.scale.x<.05)c.w.visible=false;c.vy-=9.8*dt;c.c.position.y+=c.vy*dt;c.c.rotation.x+=dt*7;
+      if(c.c.position.y<=.8225){c.c.position.y=.8225;c.c.rotation.x=Math.PI/2;c.s=2;beep(2600+Math.random()*600,.02,.03,"triangle")}}});
+    if(st.therm){r.mesh.material=thermM;const g=r.mesh.geometry,p=g.attributes.position,col=g.attributes.color;const cc=new THREE.Color();for(let i=0;i<p.count;i++){const fi=(p.getX(i)+LR/2)/DX,i0=Math.max(0,Math.min(NN-2,Math.floor(fi))),f=fi-i0;cmapC(r.T[i0]*(1-f)+r.T[i0+1]*f,cc);col.setXYZ(i,cc.r,cc.g,cc.b)}col.needsUpdate=true}
+    else r.mesh.material=r.mm}}
+
+/* ===== 2. Конвекция (2D сұйық моделі) ===== */
+const NX=72,NY=52,CW=.005,W2=NX+2,SZ=W2*(NY+2),TY0=.86,TH=NY*CW,TW=NX*CW;
+const F={U:new Float32Array(SZ),Vv:new Float32Array(SZ),U0:new Float32Array(SZ),V0:new Float32Array(SZ),T:new Float32Array(SZ).fill(Ta),T0:new Float32Array(SZ),D:new Float32Array(SZ),D0:new Float32Array(SZ),P:new Float32Array(SZ),DV:new Float32Array(SZ)};
+const IX=(i,j)=>i+W2*j;const C={t:0,hist:[],top:Ta,bot:Ta,vmax:0};
+function bnd(b,x){for(let i=1;i<=NX;i++){x[IX(i,0)]=b===2?-x[IX(i,1)]:x[IX(i,1)];x[IX(i,NY+1)]=b===2?-x[IX(i,NY)]:x[IX(i,NY)]}
+  for(let j=1;j<=NY;j++){x[IX(0,j)]=b===1?-x[IX(1,j)]:x[IX(1,j)];x[IX(NX+1,j)]=b===1?-x[IX(NX,j)]:x[IX(NX,j)]}
+  x[IX(0,0)]=.5*(x[IX(1,0)]+x[IX(0,1)]);x[IX(NX+1,0)]=.5*(x[IX(NX,0)]+x[IX(NX+1,1)]);x[IX(0,NY+1)]=.5*(x[IX(1,NY+1)]+x[IX(0,NY)]);x[IX(NX+1,NY+1)]=.5*(x[IX(NX,NY+1)]+x[IX(NX+1,NY)])}
+function adv(b,d,d0,u,v,dt){const k=dt/CW;for(let j=1;j<=NY;j++)for(let i=1;i<=NX;i++){const id=IX(i,j);let x=i-k*u[id],y=j-k*v[id];x=x<.5?.5:x>NX+.5?NX+.5:x;y=y<.5?.5:y>NY+.5?NY+.5:y;
+  const i0=x|0,j0=y|0,s=x-i0,t=y-j0;d[id]=(1-s)*((1-t)*d0[IX(i0,j0)]+t*d0[IX(i0,j0+1)])+s*((1-t)*d0[IX(i0+1,j0)]+t*d0[IX(i0+1,j0+1)])}bnd(b,d)}
+function proj(){const {U,Vv,P,DV}=F;for(let j=1;j<=NY;j++)for(let i=1;i<=NX;i++){const id=IX(i,j);DV[id]=-.5*CW*(U[id+1]-U[id-1]+Vv[id+W2]-Vv[id-W2]);P[id]=0}bnd(0,DV);bnd(0,P);
+  for(let k=0;k<22;k++){for(let j=1;j<=NY;j++)for(let i=1;i<=NX;i++){const id=IX(i,j);P[id]=(DV[id]+P[id-1]+P[id+1]+P[id-W2]+P[id+W2])/4}bnd(0,P)}
+  for(let j=1;j<=NY;j++)for(let i=1;i<=NX;i++){const id=IX(i,j);U[id]-=.5*(P[id+1]-P[id-1])/CW;Vv[id]-=.5*(P[id+W2]-P[id-W2])/CW}bnd(1,U);bnd(2,Vv)}
+const HP={b:[NX/2-5,NX/2+5,1,3],s:[2,12,1,3],t:[NX/2-5,NX/2+5,NY-6,NY-4]},ICE=[NX-13,NX-2,NY-3,NY];
+const PT=[12,NY-3],PB=[NX-12,5];
+function cStep(dt){const {U,Vv,T,D}=F,GB=9.81*2.1e-4,kd=Math.exp(-dt*1.6);C.t+=dt;
+  if(C.crys&&C.crys.left>0){const c=C.crys;c.left-=dt;for(let j=c.j;j<=c.j+1;j++)for(let i=c.i-1;i<=c.i+1;i++)D[IX(i,j)]+=dt*2.5;crysM.scale.setScalar(Math.max(.05,c.left/40))}else if(C.crys){crysM.visible=false}
+  for(let j=1;j<=NY;j++)for(let i=1;i<=NX;i++){const id=IX(i,j);Vv[id]=(Vv[id]+dt*GB*(T[id]-Ta))*kd;U[id]*=kd}
+  const h=HP[st.hp];if(st.cP>Ta)for(let j=h[2];j<=h[3];j++)for(let i=h[0];i<=h[1];i++){const id=IX(i,j);T[id]+=(st.cP-T[id])*Math.min(1,dt*2.5)}
+  if(st.ice)for(let j=ICE[2];j<=ICE[3];j++)for(let i=ICE[0];i<=ICE[1];i++){const id=IX(i,j);T[id]+=(0-T[id])*Math.min(1,dt*2.5)}
+  for(let j=1;j<=NY;j++){for(const i of [1,NX]){const id=IX(i,j);T[id]+=(Ta-T[id])*dt*.004}}
+  bnd(0,T);proj();F.U0.set(U);F.V0.set(Vv);adv(1,U,F.U0,F.U0,F.V0,dt);adv(2,Vv,F.V0,F.U0,F.V0,dt);proj();F.T0.set(T);adv(0,T,F.T0,U,Vv,dt);F.D0.set(D);adv(0,D,F.D0,U,Vv,dt)}
+const crysM=new THREE.Mesh(new THREE.OctahedronGeometry(.004),new THREE.MeshStandardMaterial({color:0x3a0838,roughness:.3,metalness:.3}));crysM.visible=false;scene.add(crysM);
+function cReset(){C.crys=null;crysM.visible=false;F.U.fill(0);F.Vv.fill(0);F.T.fill(Ta);F.D.fill(0);C.t=0;C.hist=[];C.flag={};for(let i=rows.length-1;i>=0;i--)if(rows[i].md==="c")rows.splice(i,1);renderTable()}
+C.flag={};
+const tankTex=canvasTex(NX,NY,null);tankTex.tex.magFilter=THREE.LinearFilter;tankTex.tex.minFilter=THREE.LinearFilter;const img=tankTex.ctx.createImageData(NX,NY);
+{const p=new THREE.Mesh(new THREE.PlaneGeometry(TW,TH),new THREE.MeshBasicMaterial({map:tankTex.tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));p.position.set(0,TY0+TH/2,0);p.renderOrder=2;scene.add(p);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(TW+.01,TH+.015,.05),glassM);b.position.set(0,TY0+TH/2+.004,0);b.renderOrder=4;scene.add(b)}
+function cDraw(){const {T,D}=F,d=img.data;for(let j=1;j<=NY;j++)for(let i=1;i<=NX;i++){const id=IX(i,j),o=((NY-j)*NX+(i-1))*4;
+  if(st.therm){const q=cmap(T[id]/100);d[o]=q[0];d[o+1]=q[1];d[o+2]=q[2];d[o+3]=235}
+  else{const g=Math.min(1,Math.hypot(T[id+1]-T[id-1],T[id+W2]-T[id-W2])*.05),dd=Math.min(1,D[id]*3);const L=1-.35*g;d[o]=(205*(1-dd)+120*dd)*L;d[o+1]=(228*(1-dd)+18*dd)*L;d[o+2]=(245*(1-dd)+125*dd)*L;d[o+3]=95+150*dd+70*g}}
+  tankTex.ctx.putImageData(img,0,0);tankTex.tex.needsUpdate=true}
+const heater=new THREE.Mesh(new THREE.BoxGeometry(.055,.012,.03),new THREE.MeshStandardMaterial({color:0x222222,emissive:0xff3010,emissiveIntensity:0}));scene.add(heater);
+const hWire=new THREE.Mesh(new THREE.CylinderGeometry(.002,.002,1,6),new THREE.MeshStandardMaterial({color:0x202020}));scene.add(hWire);
+const iceM=new THREE.Mesh(new THREE.BoxGeometry(.05,.022,.035),new THREE.MeshPhysicalMaterial({color:0xe8f6ff,transparent:true,opacity:.8,roughness:.15}));iceM.position.set(TW/2-.035,TY0+TH-.006,0);scene.add(iceM);
+const cell2w=(i,j)=>V(-TW/2+(i-.5)*CW,TY0+(j-.5)*CW,0);
+[PT,PB].forEach(p=>{const w=cell2w(p[0],p[1]);const r=new THREE.Mesh(new THREE.CylinderGeometry(.0025,.0025,1.165-w.y,8),metal(0xd5d8de,.12));r.position.set(w.x,(1.165+w.y)/2,.005);scene.add(r);const tip=new THREE.Mesh(new THREE.SphereGeometry(.004,8,6),new THREE.MeshStandardMaterial({color:0x222222}));tip.position.set(w.x,w.y,.005);scene.add(tip)});
+const cL=lcdTex(384,128,V(0,.845,.1956),[.12,.04]);
+function placeHeater(){const h=HP[st.hp],a=cell2w((h[0]+h[1])/2,(h[2]+h[3])/2);heater.position.set(a.x,a.y,0);const y1=1.165;hWire.scale.y=y1-a.y;hWire.position.set(a.x+.025,(y1+a.y)/2,.008)}
+const probeT=p=>{const id=IX(p[0],p[1]);return F.T[id]};
+
+/* ===== 3. Сәуле шығару ===== */
+const RC={b:{T:Ta,eps:.95},s:{T:Ta,eps:.1},Tc:90,U:0,lampP:0,t:0,hist:[],pour:null,lampOff:0},CM=.05*4190+30,AC=.03,AP=.007,IL=1000,HC=6;
+const FACES=[{n:"қара",e:.97,m:new THREE.MeshStandardMaterial({color:0x0d0d0f,roughness:.9})},{n:"ақ",e:.9,m:new THREE.MeshStandardMaterial({color:0xf3f3f0,roughness:.85})},{n:"күңгірт металл",e:.3,m:metal(0x8f9399,.75,.8)},{n:"жылтыр",e:.05,m:metal(0xeef0f4,.05,1)}];
+const cubeMats=[FACES[1].m,FACES[3].m,metal(0x9aa0a8,.5),metal(0x9aa0a8,.5),FACES[0].m,FACES[2].m];
+const cube=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.08),cubeMats);cube.position.set(.84,.94,0);cube.castShadow=true;scene.add(cube);
+{const lid=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.02,12),metal(0xb08a3a));lid.position.set(0,.05,0);cube.add(lid)}
+const det=new THREE.Group();{const b=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.05,20),new THREE.MeshStandardMaterial({color:0x2a2d33,metalness:.5,roughness:.4}));b.rotation.x=Math.PI/2;b.position.z=.02;det.add(b);
+  const horn=new THREE.Mesh(new THREE.CylinderGeometry(.013,.03,.04,24,1,true),metal(0xd0d4da,.15,1));horn.rotation.x=Math.PI/2;horn.position.z=-.025;horn.material.side=THREE.DoubleSide;det.add(horn);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(.013,20),new THREE.MeshBasicMaterial({color:0x050505}));disc.position.z=-.006;det.add(disc)}
+det.position.set(.84,.94,.165);scene.add(det);
+const cans={};[["b",.46],["s",.62]].forEach(([k,x])=>{const g=new THREE.Group();g.position.set(x,.82,0);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.1,32,1,true),k==="b"?new THREE.MeshStandardMaterial({color:0x111214,roughness:.9,side:THREE.DoubleSide}):new THREE.MeshStandardMaterial({color:0xe9ecf0,metalness:1,roughness:.06,side:THREE.DoubleSide}));body.position.y=.05;body.castShadow=true;g.add(body);body.userData.m=body.material;
+  const bot=new THREE.Mesh(new THREE.CircleGeometry(.035,32),body.material);bot.rotation.x=-Math.PI/2;bot.position.y=.001;g.add(bot);
+  const w=new THREE.Mesh(new THREE.CircleGeometry(.034,32),new THREE.MeshStandardMaterial({color:0x3b7fb8,roughness:.1,transparent:true,opacity:.85}));w.rotation.x=-Math.PI/2;w.position.y=.088;g.add(w);
+  const tube=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.2,10),glassM);tube.position.set(.012,.12,0);g.add(tube);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.0045,10,8),new THREE.MeshStandardMaterial({color:0xd0201a}));bulb.position.set(.012,.03,0);g.add(bulb);
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.0017,.0017,1,8),new THREE.MeshStandardMaterial({color:0xd0201a}));col.position.x=.012;g.add(col);
+  scene.add(g);cans[k]={g,body,col}});
+const lampG=new THREE.Group();lampG.position.set(.54,1.24,0);
+{const refl=new THREE.Mesh(new THREE.ConeGeometry(.06,.07,32,1,true),metal(0xd9dde3,.12,1));refl.material.side=THREE.DoubleSide;lampG.add(refl);const rod=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.03,8),metal(0xd5d8de));rod.position.y=.045;lampG.add(rod)}
+const bulbM=new THREE.MeshStandardMaterial({color:0x803020,emissive:0xff5a20,emissiveIntensity:0,roughness:.3});const lb=new THREE.Mesh(new THREE.SphereGeometry(.032,24,16),bulbM);lb.position.y=-.02;lampG.add(lb);scene.add(lampG);
+const spot=new THREE.SpotLight(0xff9a50,0,1.4,.75,.6,1.2);spot.position.set(.54,1.2,0);spot.target.position.set(.54,.85,0);scene.add(spot,spot.target);
+const rayM=new THREE.MeshBasicMaterial({color:0xff4a20,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});const rays=new THREE.Mesh(new THREE.ConeGeometry(.17,.3,32,1,true),rayM);rays.position.set(.54,1.07,0);scene.add(rays);
+const rL=lcdTex(384,192,V(.66,.845,.2256),[.1,.05]);
+function rStep(dt){const R=RC;R.t+=dt;R.lampP+=((st.lamp?1:0)-R.lampP)*Math.min(1,dt*1.5);if(st.lamp)R.lampOff=0;else R.lampOff+=dt;R.s.eps=st.eps;
+  for(const c of [R.b,R.s]){const TK=c.T+K0,P=c.eps*IL*R.lampP*AP-c.eps*SIG*AC*(TK**4-(Ta+K0)**4)-HC*AC*(c.T-Ta);c.T+=P*dt/CM}
+  R.Tc+=(Ta-R.Tc)*dt*.0004;const f=FACES[st.face];const Ut=.00455*f.e*SIG*((R.Tc+K0)**4-(Ta+K0)**4);R.U+=(Ut-R.U)*Math.min(1,dt*1.2)}
+function rReset(){RC.b.T=Ta;RC.s.T=Ta;RC.t=0;RC.hist=[];RC.pour=null;for(let i=rows.length-1;i>=0;i--)if(rows[i].md==="r")rows.splice(i,1);renderTable()}
+const Tapp=(T,e)=>Math.pow(e*(T+K0)**4+(1-e)*(Ta+K0)**4,.25)-K0;
+let cubeA=0;const thermBasic=FACES.map(()=>new THREE.MeshBasicMaterial());const canTh={b:new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),s:new THREE.MeshBasicMaterial({side:THREE.DoubleSide})};
+function rVis(dt){const R=RC;bulbM.emissiveIntensity=R.lampP*3;spot.intensity=R.lampP*2.5;rayM.opacity=R.lampP*(.06+.02*Math.sin(performance.now()/90));
+  ["b","s"].forEach(k=>{const c=cans[k],T=RC[k].T;c.col.scale.y=.02+Math.max(0,T)/100*.16;c.col.position.y=.03+c.col.scale.y/2;
+    if(st.therm){cmapC(Tapp(T,RC[k].eps),canTh[k].color);c.body.material=canTh[k]}else c.body.material=c.body.userData.m});
+  {const m=cans.s.body.userData.m;const e=st.eps;m.color.setRGB(.92-.85*e,.93-.86*e,.95-.86*e);m.roughness=.06+.8*e;m.metalness=1-e}
+  const tgt=-st.face*Math.PI/2;cubeA+=(tgt-cubeA)*Math.min(1,dt*5);cube.rotation.y=cubeA;
+  if(st.therm){[[0,4],[1,0],[2,5],[3,1]].forEach(([fi,slot])=>{cmapC(Tapp(R.Tc,FACES[fi].e),thermBasic[fi].color);cubeMats[slot]=thermBasic[fi]})}else[[0,4],[1,0],[2,5],[3,1]].forEach(([fi,slot])=>cubeMats[slot]=FACES[fi].m);cube.material=cubeMats}
+
+/* --- Интерфейс --- */
+const setSp=v=>{st.speed=v;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.sp===v?"true":"false"))};
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(b)setSp(+b.dataset.sp)};
+$("Th").oninput=e=>{st.Th=+e.target.value;sync()};
+$("heat").onclick=()=>{K.on=!K.on;st.heat=K.on;beep(K.on?880:440,.06,.04);sync()};$("kRs").onclick=kReset;
+$("xSel").onchange=e=>{const v=e.target.value;if(!v)return;if(v===XK){M.done("X");$("calc").innerHTML=`Дұрыс! X — ${MAT[XK].n}, λ = ${MAT[XK].k} Вт/(м·К).`;beep(1320,.12,.05)}else{$("calc").textContent=`Жоқ, ${MAT[v].n} емес. Орнықты күйде x₅₂² қатынасын темірмен салыстырыңыз: λ_X ≈ 80·(x_X/x_темір)².`;beep(300,.1,.05)}};
+$("hp").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.hp=b.dataset.h;C.flag={};sync();placeHeater()};
+$("cP").oninput=e=>{st.cP=+e.target.value;sync()};$("ice").onchange=e=>{st.ice=e.target.checked};$("cRs").onclick=()=>{cReset()};
+$("dye").onclick=()=>{const h=HP[st.hp];C.crys={i:Math.round(st.hp==="t"?NX/2+8:(h[0]+h[1])/2+7),j:2,left:40};const w=cell2w(C.crys.i,1);crysM.position.set(w.x,TY0+.003,.004);crysM.visible=true;crysM.scale.setScalar(1);beep(520,.05,.04)};
+$("lamp").onclick=()=>{st.lamp=!st.lamp;beep(st.lamp?880:440,.06,.04);sync()};$("eps").oninput=e=>{st.eps=+e.target.value;sync()};
+$("pour").onclick=()=>{RC.b.T=75;RC.s.T=75;RC.pour=RC.t;st.lamp=false;noiseBurst(.4,900,.2);sync()};
+$("rot").onclick=()=>{st.face=(st.face+1)%4;sync()};$("cube").onclick=()=>{RC.Tc=95;noiseBurst(.4,900,.2)};
+$("therm").onchange=e=>{st.therm=e.target.checked;if(st.therm)M.done("therm")};
+function setMode(m){st.mode=m;sync();lab.cam(m==="k"?1:m==="c"?2:3);renderTable();drawGraph()}
+$("mode").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};
+const LBL={k:["t, с","T су, °C","x₅₂ мыс, см","x₅₂ алюм., см","x₅₂ темір, см","x₅₂ X, см"],c:["t, с","T жоғары, °C","T төмен, °C","қыздырғыш, °C","v max, см/с","ΔT, °C"],r:["T қара, °C","T жылтыр, °C","ΔT, °C","шам","Лесли беті","U, мВ"]};
+function sync(){$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===st.mode));["k","c","r"].forEach(m=>$(m+"Box").hidden=st.mode!==m);
+  $("ThV").textContent=st.Th+" °C";$("heat").textContent=K.on?"⏻ Қыздырғышты өшіру":"🔥 Қыздырғышты қосу";$("cPV").textContent=st.cP<=Ta?"өшірулі":st.cP+" °C";$("hp").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.h===st.hp));
+  $("lamp").textContent=st.lamp?"⏻ Шамды өшіру":"💡 Шамды қосу";$("eV").textContent=fmt(st.eps,2);$("rot").textContent="⟳ Лесли: "+FACES[st.face].n+" бет";$("therm").checked=st.therm;
+  LBL[st.mode].forEach((t,i)=>$("l"+(i+1)).textContent=t)}
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;if(e.code==="Digit1")setMode("k");if(e.code==="Digit2")setMode("c");if(e.code==="Digit3")setMode("r");
+  if(e.code==="KeyH"){st.therm=!st.therm;if(st.therm)M.done("therm");sync()}if(e.code==="KeyR")rec()});
+
+/* --- Кесте, график --- */
+const HD={k:"<tr><th>№</th><th>өзек</th><th>x, см</th><th>түсу уақыты t, с</th></tr>",c:"<tr><th>№</th><th>қыздырғыш</th><th>t, с</th><th>T жоғ., °C</th><th>T төм., °C</th></tr>",r:"<tr><th>№</th><th>t, с</th><th>шам</th><th>T қара</th><th>T жылт.</th><th>ε</th><th>Лесли беті</th><th>U, мВ</th></tr>"};
+const HPN={b:"төменде",s:"бұрышта",t:"жоғарыда"};
+function rec(){if(st.mode==="k"){toast("Өзектер тәжірибесінде қыстырғыштар түскен сайын кесте өзі толады");return}
+  if(st.mode==="c")rows.push({md:"c",n:rows.length+1,hp:st.hp,t:C.t,top:probeT(PT),bot:probeT(PB)});
+  else{rows.push({md:"r",n:rows.length+1,t:RC.t,lamp:st.lamp,Tb:RC.b.T,Ts:RC.s.T,eps:st.eps,face:st.face,U:RC.U});const R=rows.filter(q=>q.md==="r");const ub=R.filter(q=>q.face===0).map(q=>q.U),us=R.filter(q=>q.face===3).map(q=>q.U);if(ub.length&&us.length&&Math.max(...ub)>=5*Math.min(...us))M.done("leslie")}
+  renderTable();beep(900,.04,.04)}
+$("rec").onclick=rec;
+function renderTable(){$("thd").innerHTML=HD[st.mode];const R=rows.filter(r=>r.md===st.mode);$("tEmpty").hidden=R.length>0;
+  $("tb").innerHTML=R.map(r=>r.md==="k"?`<tr><td>${r.n}</td><td>${r.rod}</td><td>${fmt(r.x*100,1)}</td><td>${fmt(r.t,1)}</td></tr>`:r.md==="c"?`<tr><td>${r.n}</td><td>${HPN[r.hp]}</td><td>${fmt(r.t,0)}</td><td>${fmt(r.top,1)}</td><td>${fmt(r.bot,1)}</td></tr>`:
+    `<tr><td>${r.n}</td><td>${fmt(r.t,0)}</td><td>${r.lamp?"қосулы":"өшірулі"}</td><td>${fmt(r.Tb,1)}</td><td>${fmt(r.Ts,1)}</td><td>${fmt(r.eps,2)}</td><td>${FACES[r.face].n}</td><td>${fmt(r.U,3)}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{for(let i=rows.length-1;i>=0;i--)if(rows[i].md===st.mode)rows.splice(i,1);renderTable();drawGraph()};
+$("csv").onclick=()=>{const L=rows.map(r=>r.md==="k"?["өзек",r.rod,(r.x*100).toFixed(1),r.t.toFixed(1)]:r.md==="c"?["конвекция",HPN[r.hp],r.t.toFixed(0),r.top.toFixed(2),r.bot.toFixed(2)]:["сәуле",r.t.toFixed(0),r.lamp?1:0,r.Tb.toFixed(2),r.Ts.toFixed(2),r.eps,FACES[r.face].n,r.U.toFixed(4)]);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+L.map(x=>x.join(";").replace(/\./g,",")).join("\n")],{type:"text/csv"}));a.download="жылу-алмасу.csv";a.click()};
+const RCOL=["#e8925a","#c9d2e0","#8a93a6","#7fd6e8","#a8d06a"];
+const gc=$("graph");
+function series(G,hist,idx,xm,x0,ym,col,dash){G.line(hist.map(h=>[G.X(h[0],xm,x0),G.Y(h[idx],ym)]),col,2,dash)}
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const c=G.c;
+  if(st.mode==="k"){$("gTitle").textContent="Өзектер бойындағы температура T(x)";G.axes(30,100,"x, см","T, °C");G.line([[G.X(0,30),G.Y(TMELT,100)],[G.X(30,30),G.Y(TMELT,100)]],"#ffffff55",1,[4,4]);
+    rods.forEach((r,k)=>{const pts=[];for(let i=0;i<NN;i++)pts.push([G.X(i*DX*100,30),G.Y(r.T[i],100)]);G.line(pts,RCOL[k],2);if(r.x52>0&&r.x52<LR)G.dot(G.X(r.x52*100,30),G.Y(TMELT,100),RCOL[k])});
+    c.font="12px 'IBM Plex Sans'";rods.forEach((r,k)=>{c.fillStyle=RCOL[k];c.fillText("● "+r.name,G.W-G.R-150+(k%2)*75,G.T+14+Math.floor(k/2)*15)});
+    $("fit").textContent=`Үзік сызық — балауыздың балқу температурасы ${TMELT} °C. Нүктелер — балауыз еріген шекара x₅₂.`}
+  else if(st.mode==="c"){$("gTitle").textContent="Термометрлер: жоғарғы және төменгі";const tm=Math.max(120,nice(C.t*1.1)),ym=nice(Math.max(40,...C.hist.map(h=>Math.max(h[1],h[2])*1.1)));G.axes(tm,ym,"t, с","T, °C");
+    series(G,C.hist,1,tm,0,ym,"#ff8a6a");series(G,C.hist,2,tm,0,ym,"#6ea8ff");c.font="12px 'IBM Plex Sans'";c.fillStyle="#ff8a6a";c.fillText("● жоғарғы",G.W-G.R-160,G.T+14);c.fillStyle="#6ea8ff";c.fillText("● төменгі",G.W-G.R-80,G.T+14);
+    $("fit").textContent=`Қыздырғыш ${HPN[st.hp]}. Жылы су жеңіл — жоғары көтеріледі; суық су төмен түседі.`}
+  else{$("gTitle").textContent="Банкалардың температурасы";const tm=Math.max(120,nice(RC.t*1.1)),ym=nice(Math.max(40,...RC.hist.map(h=>Math.max(h[1],h[2])*1.1)));G.axes(tm,ym,"t, с","T, °C");
+    series(G,RC.hist,1,tm,0,ym,"#e9e9e9");series(G,RC.hist,2,tm,0,ym,"#7fd6e8",[5,3]);c.font="12px 'IBM Plex Sans'";c.fillStyle="#e9e9e9";c.fillText("● қара",G.W-G.R-150,G.T+14);c.fillStyle="#7fd6e8";c.fillText("● жылтыр",G.W-G.R-90,G.T+14);
+    const R=rows.filter(q=>q.md==="r");const byF=FACES.map((f,i)=>{const u=R.filter(q=>q.face===i).map(q=>q.U);return u.length?f.n+" "+fmt(u[u.length-1],2):null}).filter(Boolean);
+    $("fit").textContent=byF.length?"Лесли кубы, детектор (мВ): "+byF.join(" · "):"Лесли кубының әр бетін детекторға бұрып, «Кестеге жазу» басыңыз."}}
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"first",t:"Бірінші қыстырғыш",d:"Қыздырғышты қосып, мыс өзектен бірінші қыстырғыштың түскенін көріңіз."},
+  {id:"order",t:"Жылуөткізгіштік қатары",d:"5 см-дегі қыстырғыштар мыс → алюминий → темір ретімен түседі."},
+  {id:"therm",t:"Жылу камерасы",d:"Тепловизорды қосып, көрінбейтін температура өрісін көріңіз."},
+  {id:"ingen",t:"Ингенхауз заңы",d:"Су ≥ 80 °C, орнықты күй: (x_мыс/x_темір)² ≈ λ_мыс/λ_темір."},
+  {id:"X",t:"Белгісіз металл",d:"X өзегінің x₅₂ мәнінен оның металын анықтаңыз."},
+  {id:"conv",t:"Конвекция ағыны",d:"Қыздырғыш төменде: жоғарғы термометр 8 °C-қа жылынсын."},
+  {id:"top",t:"Жоғарыдан қыздыру",d:"Қыздырғыш жоғарыда: жоғарғы су 15 °C-қа жылынса да, төменгі су 2 °C-тан аз өзгереді."},
+  {id:"ice",t:"Суық су батады",d:"Мұз қойып, қыздырғышты өшіріңіз: төменгі термометр 4 °C-қа салқындасын."},
+  {id:"abs",t:"Қара бет көп жұтады",d:"Шамды қосыңыз: қара банка жылтырдан 5 °C ыстық болсын."},
+  {id:"kirch",t:"Қара бет көп шығарады",d:"Ыстық су құйып, шамсыз 2 минут суытыңыз: қара банка 3 °C суығырақ болсын."},
+  {id:"leslie",t:"Лесли кубы",d:"Қара және жылтыр беттің сәулесін жазыңыз: қара бет ≥ 5 есе көп шығарады."}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-7.1-mis"});
+function missions(){const cu=rods[0],fe=rods[2];
+  if(K.on&&st.Th>=80&&K.Tb>st.Th-.6&&fe.x52>.01){K.hist.push([K.t,cu.x52,fe.x52]);while(K.hist.length&&K.hist[0][0]<K.t-40)K.hist.shift();const h0=K.hist[0];
+    if(h0&&K.t-h0[0]>30&&cu.x52<LR-.01&&Math.abs(cu.x52-h0[1])<.0008&&Math.abs(fe.x52-h0[2])<.0005&&!K.steady){K.steady=true;const q=(cu.x52/fe.x52)**2,kk=MAT.cu.k/MAT.fe.k;M.done("ingen");
+      $("calc").innerHTML=`Орнықты күй: x<sub>мыс</sub> = ${fmt(cu.x52*100,1)} см, x<sub>темір</sub> = ${fmt(fe.x52*100,1)} см. (x<sub>мыс</sub>/x<sub>темір</sub>)² = ${fmt(q,2)}, λ<sub>мыс</sub>/λ<sub>темір</sub> = ${fmt(kk,2)}. x<sub>X</sub> = ${fmt(rods[4].x52*100,1)} см → λ<sub>X</sub> ≈ ${fmt(80*(rods[4].x52/fe.x52)**2,0)} Вт/(м·К).`;toast("Орнықты күйге жетті")}}else K.hist=[];
+  const top=probeT(PT),bot=probeT(PB);
+  if(st.hp==="b"&&st.cP>Ta&&top-Ta>=8)M.done("conv");
+  if(st.hp==="t"&&st.cP>Ta&&top-Ta>=15&&Math.abs(bot-Ta)<2&&C.t>60)M.done("top");
+  if(st.ice&&st.cP<=Ta&&Ta-bot>=4)M.done("ice");
+  if(st.lamp&&RC.b.T-RC.s.T>=5)M.done("abs");
+  if(RC.pour!=null&&RC.lampOff>=RC.t-RC.pour-.5&&RC.t-RC.pour>=120&&RC.s.T-RC.b.T>=3)M.done("kirch")}
+
+/* --- Кадр сайын --- */
+let gAcc=0,lAcc=0,hAcc=0,ttick=0;
+lab.onUpdate(dt0=>{const H=Math.min(.05,dt0)*st.speed;if(!(H>0))return;
+  if(st.mode==="k")kStep(H);kVis(Math.min(.05,dt0));
+  const Hc=Math.min(H,.05*8);if(st.mode==="c"||C.t<1){const n=Math.max(1,Math.ceil(Hc/.05));for(let i=0;i<n;i++)cStep(Hc/n)}
+  if(st.mode==="r"){const n=Math.max(1,Math.ceil(H/.5));for(let i=0;i<n;i++)rStep(H/n)}rVis(Math.min(.05,dt0));
+  heater.material.emissiveIntensity=st.cP>Ta?(st.cP-Ta)/75*2:0;iceM.visible=st.ice;
+  hAcc+=dt0;if(hAcc>.2){hAcc=0;C.hist.push([C.t,probeT(PT),probeT(PB)]);if(C.hist.length>1500)C.hist.shift();RC.hist.push([RC.t,RC.b.T,RC.s.T]);if(RC.hist.length>1500)RC.hist.shift();
+    let vm=0;for(let i=0;i<SZ;i++){const v=F.U[i]*F.U[i]+F.Vv[i]*F.Vv[i];if(v>vm)vm=v}C.vmax=Math.sqrt(vm)}
+  missions();if(st.mode==="c")cDraw();
+  lAcc+=dt0;if(lAcc>.15){lAcc=0;lcdDraw(kL,[["су, °C",fmt(K.Tb,1)]]);lcdDraw(cL,[["жоғ.",fmt(probeT(PT),1)],["төм.",fmt(probeT(PB),1)]]);lcdDraw(rL,[["қара",fmt(RC.b.T,1)],["жылт.",fmt(RC.s.T,1)],["U, мВ",fmt(RC.U,3)]])}
+  gAcc+=dt0;if(gAcc>.3){gAcc=0;drawGraph()}});
+lab.after=()=>{const o=(i,v)=>$("o"+i).textContent=v;
+  if(st.mode==="k"){o(1,fmt(K.t,0));o(2,fmt(K.Tb,1));[0,1,2,4].forEach((k,i)=>o(i+3,fmt(rods[k].x52*100,1)));$("hud").textContent=`Ингенхауз тәжірибесі · ${st.speed}×\nt = ${fmt(K.t,0)} с   су ${fmt(K.Tb,1)} °C${K.on?" (қыздырғыш қосулы)":""}\nтүскен қыстырғыштар: ${rods.map(r=>r.name+" "+r.clips.filter(c=>c.s).length).join(", ")}`}
+  else if(st.mode==="c"){const a=probeT(PT),b=probeT(PB);o(1,fmt(C.t,0));o(2,fmt(a,1));o(3,fmt(b,1));o(4,st.cP>Ta?st.cP:"—");o(5,fmt(C.vmax*100,1));o(6,fmt(a-b,1));$("hud").textContent=`Конвекция · қыздырғыш ${HPN[st.hp]}${st.ice?" · мұз":""} · ${Math.min(st.speed,8)}×\nt = ${fmt(C.t,0)} с   жоғ. ${fmt(a,1)} °C   төм. ${fmt(b,1)} °C`}
+  else{o(1,fmt(RC.b.T,1));o(2,fmt(RC.s.T,1));o(3,fmt(RC.b.T-RC.s.T,1));o(4,st.lamp?"қосулы":"өшірулі");o(5,FACES[st.face].n);o(6,fmt(RC.U,3));$("hud").textContent=`Сәуле шығару · ${st.speed}×\nқара ${fmt(RC.b.T,1)} °C   жылтыр (ε=${fmt(st.eps,2)}) ${fmt(RC.s.T,1)} °C\nЛесли кубы ${fmt(RC.Tc,0)} °C, ${FACES[st.face].n} бет: U = ${fmt(RC.U,3)} мВ`}};
+
+placeHeater();sync();renderTable();lab.cam(0);lab.start();
+lab.setHint("Тәжірибені таңдаңыз; уақытты 10×–60× жылдамдатуға болады",6000);
+</script>
+</body>
+</html>
