@@ -248,6 +248,13 @@ function checkMissions(){const r=rows[rows.length-1];if(!r)return;if(!r.static&&
   const pts=rows.filter(x=>!x.static&&x.mat===r.mat);if(new Set(pts.map(x=>x.m)).size>=3)M.done("line")}
 M.render();
 
+/* --- Қолмен басқару: брусокты тақта бойымен жылжыту, тақтаны көтеру, датчикті басу --- */
+const gBlock=lab.grab(block,{tip:"Брусокты тақта бойымен жылжыту",enabled:()=>!st.pulling&&!st.lifting&&st.stuck,
+  start(){gBlock.line=[board.localToWorld(V(XS,TOPY,0)),board.localToWorld(V(XTOP,TOPY,0))]},get:()=>(st.x-XS)/(XTOP-XS),
+  set(t){st.x=XS+t*(XTOP-XS);st.x0=st.x;st.v=0;st.crit=null;placeBlock()},val:()=>"x = "+fmt(st.x,2)+" м"});
+lab.grab(board,{tip:"Тақтаны көтеру / түсіру",slider:"ang",angle:{c:V(HX,HY,0),n:V(0,0,1),ref:V(1,0,0),a0:0,a1:40*D2R},val:()=>"α = "+fmt(st.ang,1)+"°"});
+lab.clickable(sensor,()=>startPull(),()=>st.pulling?"Датчик: тартуды тоқтату":"Датчик: тартуды бастау",()=>st.mode==="pull");
+
 /* --- Пернелер --- */
 addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;
   if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();if(st.mode==="tilt")$("lift").click();else startPull()}

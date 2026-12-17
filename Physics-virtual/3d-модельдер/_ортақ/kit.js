@@ -52,6 +52,14 @@ function graphCtx(cv){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixe
 /* --- Қалыпты зертхана бөлмесі --- */
 async function makeLab(o){
   const stage=o.stage,saveQ="fizlab-quality";
+  /* Пән түсі мен оқулық параграфы белгісі */
+  {const MODN=["","Кинематика","Динамика","Статика және айналу","Сақталу заңдары","Сұйықтар мен газдар механикасы","МКТ және газ заңдары","Жылу алмасу және агрегаттық күйлер","Термодинамика","Сұйық және қатты денелер","Электростатика","Тұрақты ток","Әртүрлі ортадағы ток"];
+   const mod=parseInt(o.id)||1,subj=mod<=5?"mech":mod<=9?"mol":"el";document.body.dataset.subj=subj;
+   const ICON={mech:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 27h26L3 11z"/><path d="M10 15.5l4.5-2.6 2.6 4.5-4.5 2.6z"/><path d="M20 9l5-3m0 0l-1 3m1-3l-3-.6"/></svg>',
+     mol:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M13 19V6a3 3 0 016 0v13a5.5 5.5 0 11-6 0z"/><path d="M16 10v12"/><circle cx="26" cy="7" r="2"/><circle cx="25" cy="16" r="1.6"/><circle cx="6" cy="10" r="1.8"/></svg>',
+     el:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M18 3L7 18h8l-2 11 12-16h-8z"/></svg>'};
+   const hd=document.querySelector("header>div:not(.hb)");if(hd&&!hd.querySelector(".para")){const d=document.createElement("div");d.className="para";d.innerHTML=ICON[subj]+`<b>§ ${o.id}</b><span>${MODN[mod]||""}</span>`;hd.prepend(d);
+     const sb=hd.querySelector(".sub");if(sb)sb.textContent=sb.textContent.replace(/^[^·]{2,40}·\s*\d+\.\d+\s*·\s*/,"")}}
   let Q=localStorage.getItem(saveQ)||"auto";
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;
@@ -172,12 +180,15 @@ async function makeLab(o){
   function sound(){SND.on=!SND.on;localStorage.setItem("fizlab-sound",SND.on?"1":"0");tools.querySelector('[data-t="snd"]').textContent=SND.on?"🔊":"🔇";toast(SND.on?"Дыбыс қосылды":"Дыбыс өшірілді")}
   function modal(html){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}<div class="row2"><button data-close>Жабу</button></div></div>`;document.body.appendChild(m);
     const close=()=>{m.remove();removeEventListener("keydown",esc)},esc=e=>{if(e.key==="Escape")close()};m.addEventListener("click",e=>{if(e.target===m||e.target.closest("[data-close]"))close()});addEventListener("keydown",esc);m.querySelector("button").focus();return m}
-  function help(){const keys=[["Тышқан / саусақ","сахнаны айналдыру, жылжыту (оң батырма), жақындату (дөңгелек)"],["H","осы көмек"],["F","толық экран"],["M","дыбысты қосу/өшіру"],["1…"+o.cams.length,"камера көріністері"],...(o.keys||[])];
+  function help(){const keys=[["Тышқан / саусақ","сахнаны айналдыру, жылжыту (оң батырма), жақындату (дөңгелек)"],["✋ сүйреу","жарқыраған аспап бөлшектерін тышқанмен ұстап жылжытуға, бұруға болады; 👆 — басуға болады"],["H","осы көмек"],["F","толық экран"],["M","дыбысты қосу/өшіру"],["1…"+o.cams.length,"камера көріністері"],...(o.keys||[])];
     const m=modal(`<h3>Көмек</h3>${o.help||""}<div class="keys">${keys.map(k=>`<kbd>${k[0]}</kbd><span>${k[1]}</span>`).join("")}</div><div class="row2"><button data-tour>Таныстыру турын қайта көру</button></div>`);
     m.querySelector("[data-tour]").onclick=()=>{m.remove();tour(true)}}
   function quality(){const m=modal(`<h3>Сурет сапасы</h3><p class="sub">Компьютер баяу болса, сапаны төмендетіңіз. «Авто» кадр жиілігіне қарап өзі таңдайды.</p><div class="qrow">${[["auto","Авто"],["high","Жоғары"],["mid","Орташа"],["low","Төмен"]].map(q=>`<button data-q="${q[0]}" aria-pressed="${curQ===q[0]}">${q[1]}</button>`).join("")}</div>`);
     m.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{curQ=b.dataset.q;localStorage.setItem(saveQ,curQ);applyQ(curQ);m.querySelectorAll("[data-q]").forEach(x=>x.setAttribute("aria-pressed",x===b))})}
-  tools.onclick=e=>{const b=e.target.closest("button");if(!b)return;({help,q:quality,snd:sound,fs:fullscreen})[b.dataset.t]()};
+  const handB=document.createElement("button");handB.dataset.t="hand";handB.title="Қолмен басқаруға болатын заттар";handB.setAttribute("aria-label",handB.title);handB.textContent="✋";handB.hidden=true;tools.prepend(handB);
+  function handInfo(){pulse();const L=grabs.filter(g=>gVis(g.obj)&&(!g.enabled||g.enabled())).map(g=>{const t=typeof g.tip==="function"?g.tip():g.tip||(gS(g)&&gS(g).getAttribute("aria-label"))||"";return`<li>${g.click?"👆 басыңыз":"✋ сүйреңіз"} — ${t}</li>`});
+    toast(L.length?"<b>Жарқыраған заттарды қолмен басқарыңыз:</b><ul style='margin:6px 0 0;padding-left:18px'>"+[...new Set(L)].join("")+"</ul>":"Бұл тәжірибеде қолмен басқарылатын зат жоқ","",6500)}
+  tools.onclick=e=>{const b=e.target.closest("button");if(!b)return;({help,q:quality,snd:sound,fs:fullscreen,hand:handInfo})[b.dataset.t]()};
   addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
     if(k==="h"||k==="?"||k==="р")help();else if(k==="f"||k==="а")fullscreen();else if(k==="m"||k==="ь")sound();else if(/^[1-9]$/.test(k)&&o.cams[+k-1])api.cam(+k-1)});
 
@@ -215,7 +226,7 @@ async function makeLab(o){
     plant.children.forEach(p=>{p.rotation.z=Math.sin(t*.9+p.userData.ph)*.04});
     trees.forEach(tr=>{tr.rotation.z=Math.sin(t*.7+tr.userData.ph)*.02;tr.rotation.x=Math.cos(t*.5+tr.userData.ph)*.015});
     if(dust.visible){const a=dg.attributes.position.array;for(let i=0;i<NDUST;i++){a[i*3]+=Math.sin(t*.3+i)*.0006;a[i*3+1]+=Math.sin(t*.2+i*1.7)*.0004+.0002;if(a[i*3+1]>2.9)a[i*3+1]=.3}dg.attributes.position.needsUpdate=true}
-    updates.forEach(u=>u(dt,t));
+    updates.forEach(u=>u(dt,t));gUpdate(dt);
     if(follow){const fp=follow();if(follow.last){const d=fp.t.clone().sub(follow.last);camera.position.add(d);controls.target.add(d)}follow.last=fp.t.clone();if(follow.k<1){follow.k+=dt/2;const f=1-Math.exp(-dt*5);controls.target.lerp(fp.t,f);camera.position.lerp(fp.p,f);if(follow.k>=1){camera.position.copy(fp.p);controls.target.copy(fp.t)}}}
     if(fly){fly.u=Math.min(1,fly.u+dt/fly.dur);const e=1-Math.pow(1-fly.u,3);camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(fly.u>=1)fly=null}
     controls.update();clampCam();renderer.render(scene,camera);api.after&&api.after(dt,t);
@@ -231,9 +242,50 @@ async function makeLab(o){
   const lampMesh=[];room.traverse(m=>{if(m.isMesh&&m.name==="lamps")lampMesh.push(m)});
   function setDark(f){darkF=f;hemi.intensity=base0.h*(.08+.92*f);sun.intensity=(base0.s??=sun.intensity)*f;lampL.forEach((l,i)=>l.intensity=base0.l[i]*f);spot.intensity=base0.sp*(.05+.95*f);
     scene.environmentIntensity=base0.e*(.15+.85*f);lampMesh.forEach(m=>m.material.emissiveIntensity=1.6*f+.02)}
+
+  /* Қолмен басқару: тышқанмен/саусақпен сүйрелетін және басылатын 3D заттар */
+  const grabs=[],gray=new THREE.Raycaster(),gndc=new THREE.Vector2(),cvs=renderer.domElement;
+  const gtip=document.createElement("div");gtip.className="gtip";stage.appendChild(gtip);
+  let ghov=null,gdrag=null,gclick=null,gpulse=0;
+  const haloM=new THREE.MeshBasicMaterial({color:0xffd23c,transparent:true,opacity:0,depthWrite:false,depthFunc:THREE.LessEqualDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false});
+  function gRay(e){const r=cvs.getBoundingClientRect();gndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);gray.setFromCamera(gndc,camera);return r}
+  const gVis=o=>{for(let q=o;q;q=q.parent)if(q.visible===false)return false;return true};
+  function gPick(){let best=null;for(const g of grabs){if(!gVis(g.obj)||(g.enabled&&!g.enabled()))continue;const h=gray.intersectObject(g.obj,true).find(x=>!x.object.userData.halo&&x.object.isMesh&&gVis(x.object));if(h&&(!best||h.distance<best.d))best={g,d:h.distance,p:h.point.clone()}}return best}
+  function gHalo(g){if(g.halo)return g.halo;g.halo=[];const list=[];g.obj.traverse(m=>{if(m.isMesh&&!m.userData.halo)list.push(m)});
+    list.forEach(m=>{const h=new THREE.Mesh(m.geometry,g.hm||(g.hm=haloM.clone()));h.userData.halo=1;h.raycast=()=>{};h.renderOrder=9;m.add(h);g.halo.push(h)});return g.halo}
+  function gSet(g,o){gHalo(g);g.hm.opacity=o}
+  function gParam(g){if(g.line){const a=g.line[0],b=g.line[1],d1=b.clone().sub(a),d2=gray.ray.direction,w=a.clone().sub(gray.ray.origin);const A=d1.dot(d1),B=d1.dot(d2),C=d2.dot(d2),D=d1.dot(w),E=d2.dot(w),den=A*C-B*B;return Math.abs(den)<1e-12?null:(B*E-C*D)/den}
+    if(g.angle){const {c,n,ref,a0,a1}=g.angle,pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,c),p=new THREE.Vector3();if(!gray.ray.intersectPlane(pl,p))return null;const v=p.sub(c);const ang=Math.atan2(ref.clone().cross(v).dot(n),ref.dot(v));
+      if(g.lastA!=null){let d=ang-g.lastA;d-=Math.round(d/(2*Math.PI))*2*Math.PI;g.acc+=d}else g.acc=ang;g.lastA=ang;return(g.acc-a0)/(a1-a0)}
+    return null}
+  const gS=g=>typeof g.slider==="string"?$(g.slider):g.slider;
+  function gGet(g){if(g.get)return g.get();const s=gS(g);if(s)return(+s.value-+s.min)/(+s.max-+s.min);return 0}
+  function gApply(g,t){t=Math.max(0,Math.min(1,t));const s=gS(g);if(s){const mn=+s.min,mx=+s.max,stp=+s.step||(mx-mn)/100;let v=mn+t*(mx-mn);v=+(Math.round((v-mn)/stp)*stp+mn).toFixed(6);
+      if(+s.value!==v){s.value=v;s.dispatchEvent(new Event("input",{bubbles:true}));s.dispatchEvent(new Event("change",{bubbles:true}));if(SND.on&&performance.now()-(g.tk||0)>60){g.tk=performance.now();beep(1500,.012,.02)}}}
+    if(g.set)g.set(t)}
+  function gText(g){const s=gS(g);const v=g.val?g.val():s?(($(s.id+"V")||$(s.id+"v")||{}).textContent||s.value):"";const t=typeof g.tip==="function"?g.tip():g.tip||(s&&s.getAttribute("aria-label"))||"";
+    return (g.click?"👆 ":"✋ ")+t+(v!==""&&v!=null?`<i>${v}</i>`:"")}
+  function gTip(g,e){if(!g){gtip.classList.remove("on");return}const r=stage.getBoundingClientRect();gtip.innerHTML=gText(g);gtip.style.left=(e.clientX-r.left)+"px";gtip.style.top=(e.clientY-r.top)+"px";gtip.classList.add("on")}
+  function gHover(g,e){if(ghov&&ghov!==g)gSet(ghov,0);ghov=g;if(g){gSet(g,.3);cvs.style.cursor=g.click?"pointer":"grab"}else cvs.style.cursor="";gTip(g,e)}
+  stage.addEventListener("pointermove",e=>{if(gdrag||e.pointerType==="touch")return;if(e.target!==cvs){if(ghov)gHover(null,e);return}gRay(e);const h=gPick();gHover(h&&h.g,e)});
+  stage.addEventListener("pointerleave",e=>{if(!gdrag&&ghov)gHover(null,e)});
+  stage.addEventListener("pointerdown",e=>{if(e.target!==cvs||e.button>0||!grabs.length)return;gRay(e);const h=gPick();if(!h)return;const g=h.g;
+    if(g.click){gclick={g,x:e.clientX,y:e.clientY,p:h.p};return}
+    e.stopPropagation();e.preventDefault();fly=null;
+    g.lastA=null;g.acc=0;g.start&&g.start();const p=gParam(g);if(p==null)return;gdrag={g,p0:p,t0:gGet(g)};cvs.style.cursor="grabbing";gSet(g,.42);gTip(g,e);try{cvs.setPointerCapture(e.pointerId)}catch(_){}},true);
+  addEventListener("pointermove",e=>{if(!gdrag)return;gRay(e);const p=gParam(gdrag.g);if(p==null)return;gApply(gdrag.g,gdrag.t0+(p-gdrag.p0));gTip(gdrag.g,e)});
+  addEventListener("pointerup",e=>{if(gclick){const c=gclick;gclick=null;if(Math.hypot(e.clientX-c.x,e.clientY-c.y)<6&&(!c.g.enabled||c.g.enabled())){c.g.click(c.p);beep(1100,.03,.04);gSet(c.g,.55);setTimeout(()=>gSet(c.g,ghov===c.g?.3:0),180);gTip(c.g,e)}}
+    if(!gdrag)return;const g=gdrag.g;gdrag=null;g.end&&g.end();gSet(g,0);gHover(null,e)});
+  function gUpdate(dt){if(gpulse>0){gpulse=Math.max(0,gpulse-dt);const o=gpulse>0?.34*Math.max(0,Math.sin(gpulse*7.5)):0;grabs.forEach(g=>{if(g!==ghov&&(!gdrag||gdrag.g!==g)&&gVis(g.obj)&&(!g.enabled||g.enabled()))gSet(g,o)})}
+    document.querySelectorAll('input[type=range]').forEach(r=>{const f=((+r.value-+r.min)/(+r.max-+r.min)*100||0).toFixed(1)+"%";if(r.style.getPropertyValue("--p")!==f)r.style.setProperty("--p",f)})}
+  function pulse(){gpulse=2.6}
   const api={renderer,scene,camera,controls,sun,spot,room,BOX,setHint,flyTo,toast,modal,tour,drawBoard,setWorld,setDark,
     onUpdate:fn=>updates.push(fn),
+    grab(obj,opt){const g=Object.assign({obj},opt);grabs.push(g);handB.hidden=false;return g},
+    clickable(obj,fn,tip,enabled){const g={obj,click:fn,tip,enabled};grabs.push(g);handB.hidden=false;return g},
+    pulse,
+    zone(pos,size){const m=new THREE.Mesh(new THREE.BoxGeometry(size.x,size.y,size.z),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.copy(pos);scene.add(m);return m},
     follow:fn=>{fly=null;follow=fn;fn.last=null;fn.k=0},
     cam(i){const c=o.cams[i];camsEl.querySelectorAll("button").forEach((b,k)=>b.setAttribute("aria-pressed",k===i?"true":"false"));if(c.follow)api.follow(c.follow);else flyTo(c.p,c.t);c.on&&c.on()},
-    start(){resize();frame();const l=$("loading");if(l)l.hidden=true;window.__lab3d=true;setTimeout(()=>tour(false),600)}};
+    start(){resize();frame();const l=$("loading");if(l)l.hidden=true;window.__lab3d=true;window.__labApi=api;if(grabs.length)setTimeout(pulse,1400);setTimeout(()=>tour(false),600)}};
   return api}

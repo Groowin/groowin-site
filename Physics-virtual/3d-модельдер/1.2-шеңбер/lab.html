@@ -323,6 +323,13 @@ lab.after=()=>{const nu=st.w/TAU,T=nu>.005?1/nu:null,v=st.w*st.r,a=st.w*st.w*st.
   $("hud").textContent=`${st.mode==="dyn"?"Жүк "+st.m*1000+" г":"Болат шар 30 г"} · r = ${fmt(st.r*100,1)} см\nν = ${hid?"?":fmt(nu,3)+" Гц"}   T = ${hid?"?":T?fmt(T,3)+" с":"∞"}\nω = ${hid?"?":fmt(st.w,2)+" рад/с"}\nv = ${hid?"?":fmt(v,3)+" м/с"}\na = ${hid?"?":fmt(a,2)+" м/с²"}${st.strobe?"\nстробоскоп: "+fmt(st.fs,2)+" Гц":""}`;
   const fl=$("fl");if(st.mode==="dyn"){const r=renderer.domElement.getBoundingClientRect();v3.copy(riderWorld()).project(camera);fl.hidden=!(v3.z<1);fl.style.left=((v3.x+1)/2*r.width)+"px";fl.style.top=((1-v3.y)/2*r.height-28)+"px";fl.textContent=`F = ${fmt(F,2)} Н`}else fl.hidden=true};
 
+/* --- Қолмен басқару (kit.grab) --- */
+{const gRider=lab.grab(rider,{tip:"Жүкті радиус бойымен жылжыту",slider:"r",enabled:()=>st.mode==="dyn"&&Math.abs(st.w)<.3,
+  start(){gRider.line=[rotor.localToWorld(V(.06,.03,0)),rotor.localToWorld(V(.22,.03,0))]}});
+const gKnob=lab.grab(knob,{tip:"Мотор жиілігін бұрап реттеу",slider:"rpm",enabled:()=>!st.hidden,
+  start(){gKnob.angle={c:knob.getWorldPosition(V()),n:V(0,1,0),ref:V(1,0,0),a0:0,a1:-4.5}}});
+lab.clickable(ball,()=>cut(),()=>st.ball.free?"Шарды қайта байлау":"Жіпті кесу",()=>st.mode==="ball");}
+/* --- /Қолмен басқару --- */
 setMode("dyn");drawLCD();renderTable();lab.cam(0);lab.start();
 lab.setHint("Платформа айналып тұр. Санағышпен периодты өлшеңіз немесе стробоскопты қосыңыз",6000);
 </script>

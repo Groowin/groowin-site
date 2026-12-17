@@ -385,6 +385,13 @@ lab.after=()=>{const r=renderer.domElement.getBoundingClientRect();
   const P=planet(),b=BODIES[st.body],sim=st.sim,o=sim?sampleAt(sim,st.t):{s:0,v:0};
   $("hud").textContent=`${b.name} · ${P.name}\ng = ${P.secret?"?":fmt(P.g,2)+" м/с²"}${st.air&&P.rho>0?"":" · вакуум"}\nt = ${fmt(Math.min(st.t,sim?sim.tEnd:0),3)} с\ns = ${fmt(o.s,3)} м\nv = ${fmt(o.v,2)} м/с`};
 
+/* --- Қолмен басқару (kit.grab) --- */
+{gates.forEach((g,i)=>lab.grab(g,{tip:(i+1)+"-фотоқақпаны штатив бойымен жылжыту",slider:"d"+(i+1),line:[V(PX,Y_CORE-.10,0),V(PX,Y_CORE-1.70,0)],enabled:()=>st.mode==="fall"&&st.phase!=="fall"}));
+Object.values(MESH).forEach(m=>lab.clickable(m,()=>startDrop(),"Денені тастау (магнитті ажырату)",()=>st.mode==="fall"&&st.phase!=="fall"));
+lab.clickable(magLed,()=>startDrop(),"Электромагнитті ажырату",()=>st.mode==="fall"&&st.phase!=="fall");
+lab.clickable(pumpG,()=>$("pump").click(),()=>TB.pumping?"Насосты тоқтату":"Насоспен түтіктен ауаны сору",()=>st.mode==="tube");
+lab.clickable(pivot,()=>flip(),"Түтікті аудару",()=>st.mode==="tube");}
+/* --- /Қолмен басқару --- */
 placeBodyAtMagnet();tubeUI();renderTable();drawGraph();lab.cam(0);lab.start();
 lab.setHint("Дене электромагнитте ілулі тұр. «Тастау» батырмасын басыңыз (Space)",6000);
 </script>
