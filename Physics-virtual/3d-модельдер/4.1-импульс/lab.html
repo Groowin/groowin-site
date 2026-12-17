@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Импульс және соқтығысу · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+.sum{margin-top:8px;font:13px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;white-space:pre-wrap}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Импульс және соқтығысу · 3D зертхана</h1><p class="sub">Сақталу заңдары · 4.1 · импульстің сақталуы, серпімді және серпімсіз соқтығысу · ауа жолы, арбашалар, фотоқақпалар</p></div>
+  <div class="hb"><a class="btn" href="3.4%20Массалар%20центрі%20және%20тепе-теңдік%20түрлері%203D%20зертхана.html">← 3.4</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="1" aria-pressed="true">1×</button><button data-sp="0.25">¼×</button><button data-sp="0.05">1/20×</button>
+    </div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h2>Ауа жолы</h2>
+      <div class="tabs" id="kind"><button data-k="el" aria-pressed="true">Серпімді (серіппе)</button><button data-k="in" aria-pressed="false">Серпімсіз (жабысқақ)</button></div>
+      <div class="lbl" style="margin-top:8px">A арбашасы (көк)</div><div class="chips" id="mA"></div>
+      <div class="lbl">B арбашасы (сарғыш)</div><div class="chips" id="mB"></div>
+      <div class="lbl">Атқыштың жылдамдығы v₀ <b id="v0V"></b></div>
+      <input type="range" id="v0" min="0.2" max="0.8" step="0.05" value="0.5" aria-label="Бастапқы жылдамдық">
+      <label class="tog"><input type="checkbox" id="bmove"> B арбашасы қарсы қозғалады (−0,3 м/с)</label>
+      <label class="tog"><input type="checkbox" id="air" checked> Ауа үрлегіш қосулы</label>
+      <div class="row2"><button class="go" id="fire">▶ Ату</button><button id="reset">↺ Орнына</button></div>
+      <div class="read">
+        <div><span>vA, м/с</span><b id="oA">—</b></div><div><span>vB, м/с</span><b id="oB">—</b></div><div><span>Σp, кг·м/с</span><b id="oP">—</b></div>
+      </div>
+      <div class="sum" id="sum">Фотоқақпалар: соқтығысуға дейінгі және кейінгі жылдамдықтарды өлшейді.</div>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">x(t)</h2><div class="tabs" style="flex:none"><button id="gX" aria-pressed="true">x(t)</button><button id="gP" aria-pressed="false">p(t)</button></div></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Фотоқақпа өлшеулері</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead><tr><th>№</th><th>қақпа</th><th>арбаша</th><th>Δt, мс</th><th>v, м/с</th><th>p, кг·м/с</th><th>кезең</th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Жалауша (5 см) қақпадан өткенде уақыт жазылады.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">p = m·v<small>импульс</small></div>
+    <div class="eq">m₁v₁ + m₂v₂ = m₁v₁′ + m₂v₂′<small>импульстің сақталуы</small></div>
+    <div class="eq">v′ = (m₁v₁ + m₂v₂)/(m₁ + m₂)<small>серпімсіз соқтығысу</small></div>
+    <div class="eq">v = d / Δt<small>d = 5 см жалауша</small></div>
+    <details><summary>Серпімді соқтығысу</summary><p>Импульс те, кинетикалық энергия да сақталады. Массалары бірдей арбашалар жылдамдықтарымен алмасады: соққан арбаша тоқтайды, екіншісі сол жылдамдықпен кетеді.</p></details>
+    <details><summary>Неге ауа жолы?</summary><p>Ауа қабаты үйкелісті мүлдем дерлік жояды — жүйе тұйық болады. Үрлегішті сөндіріп көріңіз: үйкеліс күші сыртқы күш ретінде импульсті өзгертеді.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>Массалары бірдей арбашаларды серпімді соқтығыстырыңыз.</li>
+      <li>Фотоқақпа деректерінен соқтығысуға дейінгі және кейінгі импульсті есептеңіз.</li>
+      <li>Серпімсіз соқтығысуды жасап, ортақ жылдамдықты және энергия шығынын табыңыз.</li>
+      <li>Массаларды өзгертіп, нәтижелерді салыстырыңыз.</li>
+      <li>X арбашасының массасын импульстің сақталу заңымен табыңыз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 4.1 Импульс және соқтығысу ===================== */
+const GLB_APP="__GLB_APP__",GLB_GLIDER="__GLB_GLIDER__",GLB_GATE="__GLB_GATE__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),G0=9.81;
+const TY=.95,LEN=.15,FL=.05,GATES=[-.3,.45],XL=-.76,XR=.794,SP=.012,KS=900;
+const KEY="fizlab-4.1-3d";const save=JSON.parse(localStorage.getItem(KEY)||"{}");if(!save.x){save.x=220+Math.floor(Math.random()*231);localStorage.setItem(KEY,JSON.stringify(save))}
+const MA=[[.2,"200 г"],[.3,"300 г"],[.4,"400 г"]],MB=[[.2,"200 г"],[.3,"300 г"],[.4,"400 г"],[save.x/1000,"X"]];
+const st={kind:"el",ia:0,ib:0,v0:.5,bmove:false,air:true,speed:1,t:0,run:false,stuck:false,launch:0,col:null,log:[]};
+const A={x:XL+LEN/2,v:0,m:.2},B={x:.1,v:0,m:.2};
+const rows=[];window.__st=st;window.__A=A;window.__B=B;
+
+const lab=await makeLab({stage:$("stage"),id:"4.1",focus:V(0,1.0,0),
+  cam:[V(.35,1.45,1.55),V(0,.97,0)],
+  cams:[{name:"Жалпы көрініс",p:V(.35,1.45,1.55),t:V(0,.97,0)},{name:"Соқтығысу аймағы",p:V(.15,1.08,.55),t:V(.1,.97,0)},
+    {name:"A арбашасымен",follow:()=>({t:V(A.x,.97,0),p:V(A.x+.15,1.1,.5)})},{name:"1-қақпа",p:V(GATES[0]+.12,1.05,.3),t:V(GATES[0],.98,0)},{name:"2-қақпа",p:V(GATES[1]+.12,1.05,.3),t:V(GATES[1],.98,0)},
+    {name:"Бүкіл кабинет",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
+  board:(x,w,h)=>{x.font="600 60px 'IBM Plex Mono',monospace";x.fillText("p = mv",60,110);x.fillText("m₁v₁ + m₂v₂ =",60,200);x.fillText("m₁v₁′ + m₂v₂′",160,280);x.font="48px 'IBM Plex Mono',monospace";x.fillText("v′ = Σp / Σm",60,370);
+    x.lineWidth=5;x.strokeRect(860,260,120,50);x.strokeRect(1060,260,120,50);x.beginPath();x.moveTo(800,330);x.lineTo(1260,330);x.stroke();x.beginPath();x.moveTo(990,240);x.lineTo(1040,240);x.lineTo(1025,228);x.moveTo(1040,240);x.lineTo(1025,252);x.stroke()},
+  help:`<p class="sub">Ауа жолы: тесіктерден үрленген ауа арбашаларды көтеріп тұрады, үйкеліс жоқ дерлік. Атқыш A арбашасын итереді, ол B-мен соқтығысады. Әр арбашада 5 см жалауша бар: фотоқақпа оның өту уақытын өлшейді, v = 5 см / Δt.</p>`,
+  keys:[["Пробел","ату"],["R","орнына қою"]],
+  tour:[{sel:"#stage",text:"Ауа жолы: сол жақта атқыш, екі арбаша, екі фотоқақпа, артта үрлегіш."},
+    {sel:"#kind",text:"Соқтығысу түрін таңдаңыз: серіппелі бампер немесе жабысқақ (велкро)."},
+    {sel:"#fire",text:"Ату! Фотоқақпалар жылдамдықтарды өлшейді."},
+    {sel:"#sum",text:"Соқтығысуға дейінгі және кейінгі импульс пен энергия осында салыстырылады."},
+    {sel:"#misCard",text:"Тапсырмаларды орындаңыз."}]});
+const {scene}=lab;
+const [gA,gG,gQ]=await Promise.all([parseGLB(GLB_APP),parseGLB(GLB_GLIDER),parseGLB(GLB_GATE)]);
+scene.add(shadowAll(gA.scene));
+
+/* --- Арбашалар --- */
+function makeGlider(col){const g=gG.scene.clone(true);g.traverse(o=>{if(o.isMesh&&o.material.name==="glider"){o.material=o.material.clone();o.material.color.set(col)}});shadowAll(g);
+  const grp=new THREE.Group();grp.add(g);scene.add(grp);return grp}
+const gAo=makeGlider(0x5b8def),gBo=makeGlider(0xf2a03d);
+// Бамперлер: серіппе (A оң жағы, B сол жағы) немесе велкро
+const wireM=new THREE.MeshStandardMaterial({color:0xd0d4da,metalness:.9,roughness:.25});
+function bumper(side){const g=new THREE.Group();const loop=new THREE.Mesh(new THREE.TorusGeometry(.012,.0012,6,24,Math.PI),wireM);loop.rotation.z=side>0?-Math.PI/2:Math.PI/2;loop.position.set(side*(LEN/2),.0,0);g.add(loop);
+  const vel=new THREE.Mesh(new THREE.BoxGeometry(.004,.03,.05),new THREE.MeshStandardMaterial({color:side>0?0x2f9e5b:0x1e6b3e,roughness:1}));vel.position.set(side*(LEN/2+.002),-.005,0);g.add(vel);g.userData={loop,vel};return g}
+const bA=bumper(1),bB=bumper(-1);gAo.add(bA);gBo.add(bB);
+const weightM=new THREE.MeshStandardMaterial({color:0xc79e4c,metalness:.85,roughness:.3});
+function setWeights(go,m,isX){go.children.filter(c=>c.userData.w).forEach(c=>go.remove(c));const n=Math.round((m-.2)/.1);
+  if(isX){const box=new THREE.Mesh(new THREE.BoxGeometry(.1,.025,.05),new THREE.MeshStandardMaterial({color:0x7e57c2,roughness:.5}));box.position.y=.024;box.userData.w=1;box.castShadow=true;go.add(box);return}
+  for(let i=0;i<n;i++)[-.05,.05].forEach(x=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.012,20),weightM);w.position.set(x,.017+i*.013,0);w.userData.w=1;w.castShadow=true;go.add(w)})}
+// Атқыш поршені
+const plunger=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.06,12),wireM);plunger.rotation.z=Math.PI/2;scene.add(plunger);
+const pPad=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.006,20),new THREE.MeshStandardMaterial({color:0x111,roughness:.8}));pPad.rotation.z=Math.PI/2;scene.add(pPad);
+let plX=0;
+/* --- Фотоқақпалар --- */
+const gates=GATES.map((gx,i)=>{const g=gQ.scene.clone(true);shadowAll(g);g.position.set(gx,TY,0);scene.add(g);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.0008,.0008,.1,6),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.6}));beam.rotation.x=Math.PI/2;beam.position.set(gx,TY+.035,0);scene.add(beam);
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.003,8,6),new THREE.MeshBasicMaterial({color:0x40ff60}));led.position.set(gx+.009,TY+.077,-.03);scene.add(led);
+  const lt=canvasTex(64,64,(c)=>{c.fillStyle="#fff";c.font="700 44px 'IBM Plex Sans',sans-serif";c.textAlign="center";c.fillText(i+1,32,48)});const lb=new THREE.Mesh(new THREE.PlaneGeometry(.014,.014),new THREE.MeshBasicMaterial({map:lt.tex,transparent:true}));lb.position.set(gx,TY+.077,.058);scene.add(lb);
+  return {x:gx,beam,led,blocked:{A:false,B:false},t0:{A:0,B:0}}});
+// Ауа ағыны белгісі (жол үстіндегі ұсақ бөлшектер)
+const NP=120,pts=new THREE.InstancedMesh(new THREE.SphereGeometry(.0015,4,3),new THREE.MeshBasicMaterial({color:0xcfe8ff,transparent:true,opacity:.35}),NP);scene.add(pts);
+const pp=[...Array(NP)].map(()=>({x:-.8+Math.random()*1.6,y:Math.random()*.02,z:(Math.random()-.5)*.04}));
+// Таймер экраны
+const tT=canvasTex(512,220,null);const tScr=new THREE.Mesh(new THREE.PlaneGeometry(.18,.077),new THREE.MeshBasicMaterial({map:tT.tex,toneMapped:false}));tScr.rotation.x=-.0;tScr.position.set(.45,.845,.2855);scene.add(tScr);
+let lastEv=["—","—"];
+function drawTimer(){const x=tT.ctx;x.fillStyle="#18281c";x.fillRect(0,0,512,220);x.fillStyle="#6fa65e";x.font="600 26px 'IBM Plex Mono'";x.fillText("ФОТОҚАҚПА  Δt, мс",18,36);
+  x.fillStyle="#a6f08a";x.font="600 58px 'IBM Plex Mono'";x.fillText("1: "+lastEv[0],18,110);x.fillText("2: "+lastEv[1],18,186);tT.tex.needsUpdate=true}
+
+/* --- Интерфейс --- */
+function chips(id,list,key){list.forEach((v,i)=>{const b=document.createElement("button");b.textContent=v[1];b.dataset.i=i;$(id).appendChild(b)});$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;st[key]=+b.dataset.i;sync();reset()}}
+chips("mA",MA,"ia");chips("mB",MB,"ib");
+function sync(){$("mA").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===st.ia));$("mB").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===st.ib));
+  $("kind").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===st.kind));$("v0V").textContent=fmt(st.v0,2)+" м/с";
+  A.m=MA[st.ia][0];B.m=MB[st.ib][0];setWeights(gAo,A.m,false);setWeights(gBo,B.m,st.ib===3);
+  bA.userData.loop.visible=bB.userData.loop.visible=st.kind==="el";bA.userData.vel.visible=bB.userData.vel.visible=st.kind==="in"}
+$("kind").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.kind=b.dataset.k;sync();reset()};
+$("v0").oninput=e=>{st.v0=+e.target.value;sync()};
+$("bmove").onchange=e=>{st.bmove=e.target.checked;reset()};
+$("air").onchange=e=>{st.air=e.target.checked;if(st.air)noiseBurst(.4,600,.06)};
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
+function reset(){A.x=XL+LEN/2+.001;A.v=0;B.x=st.bmove?.6:.1;st.checked=0;st.airDone=0;st.res=null;B.v=0;st.run=false;st.stuck=false;st.col=null;st.launch=0;st.t=0;st.log=[];plX=0;gates.forEach(g=>{g.blocked={A:false,B:false}});
+  st.ev=[];$("sum").textContent="Фотоқақпалар: соқтығысуға дейінгі және кейінгі жылдамдықтарды өлшейді.";$("fire").disabled=false}
+function fire(){reset();st.run=true;st.launch=.12;A.v=0;if(st.bmove)B.v=-.3;beep(220,.08,.08,"square")}
+$("fire").onclick=fire;$("reset").onclick=reset;
+
+/* --- Физика --- */
+const mu=()=>st.air?0:.12;
+function fric(g,h){if(!st.air){const dv=mu()*G0*h;if(Math.abs(g.v)<=dv)g.v=0;else g.v-=Math.sign(g.v)*dv}else g.v*=1-.004*h}
+function step(h){st.t+=h;
+  if(st.launch>0){st.launch-=h;plX=Math.min(.03,plX+h*.5);if(st.launch<=0){A.v=st.v0;plX=0;noiseBurst(.08,1200,.12)}}
+  // Соқтығысу
+  const gap=B.x-A.x-LEN;const el=st.kind==="el";
+  if(st.stuck){const v=(A.m*A.v+B.m*B.v)/(A.m+B.m);A.v=B.v=v}
+  else if(el){const d=SP-gap;if(d>0){const rel=B.v-A.v;const Ff=Math.max(0,KS*d-.15*rel);A.v-=Ff/A.m*h;B.v+=Ff/B.m*h;if(!st.col)st.col={t:st.t,pA:A.m*A.v,pB:B.m*B.v};st.inC=true}else if(st.inC){st.inC=false;thud()}}
+  else if(gap<=.004&&A.v>B.v){const v=(A.m*A.v+B.m*B.v)/(A.m+B.m);if(!st.col)st.col={t:st.t};A.v=B.v=v;st.stuck=true;thud()}
+  fric(A,h);fric(B,h);A.x+=A.v*h;B.x+=B.v*h;
+  if(st.stuck)B.x=A.x+LEN+.004;
+  // ұштар
+  const lo=XL+LEN/2,hi=XR-LEN/2;if(A.x<lo){A.x=lo;if(A.v<0){A.v=-A.v*.7;thud()}}if(B.x>hi){B.x=hi;if(B.v>0){B.v=-B.v*.75;beep(140,.06,.05)}}if(st.stuck&&B.x>=hi-.0001){A.v=B.v}
+  if(A.x>B.x-LEN-.0001&&st.kind==="el"&&SP-(B.x-A.x-LEN)>.03){A.x=B.x-LEN-SP+.03}
+  // Фотоқақпалар
+  [["A",A],["B",B]].forEach(([n,g])=>gates.forEach((G,gi)=>{const inside=Math.abs(g.x-G.x)<FL/2;if(inside&&!G.blocked[n]){G.blocked[n]=true;G.t0[n]=st.t;G.dir0=Math.sign(g.v)}
+    else if(!inside&&G.blocked[n]){G.blocked[n]=false;const dt=st.t-G.t0[n];if(dt>0&&dt<20){const v=Math.sign(g.v||1)*FL/dt;gateEvent(gi,n,dt,v,g)}}}))}
+function gateEvent(gi,n,dt,v,g){const m=n==="A"?A.m:B.m;const phase=st.col&&st.t>st.col.t?"кейін":"дейін";const r={n:rows.length+1,gate:gi+1,who:n,dt,v,p:m*v,phase,mi:n==="A"?st.ia:st.ib,t:st.t};rows.push(r);st.ev.push(r);renderTable();
+  lastEv[gi]=fmt(dt*1000,1);beep(1500,.03,.04);gates[gi].led.material.color.set(0xff3020);setTimeout(()=>gates[gi].led.material.color.set(0x40ff60),200);analyse()}
+
+/* --- Талдау: дейін / кейін --- */
+function analyse(){const ev=st.ev;if(!st.col)return;const before=ev.filter(e=>e.phase==="дейін"),after=ev.filter(e=>e.phase==="кейін");
+  const vA0=before.filter(e=>e.who==="A").pop(),vB0=st.bmove?before.filter(e=>e.who==="B").pop():{v:0};
+  const firstAfter=w=>after.find(e=>e.who===w);let a1=firstAfter("A"),b1=firstAfter("B");
+  if(!vA0||!vB0)return;if(!b1)return;if(!a1){if(st.stuck)a1={v:b1.v};else if(Math.abs(A.v)<.01)a1={v:0};else return}
+  const p0=A.m*vA0.v+B.m*vB0.v,p1=A.m*a1.v+B.m*b1.v,E0=A.m*vA0.v**2/2+B.m*vB0.v**2/2,E1=A.m*a1.v**2/2+B.m*b1.v**2/2;
+  const hideB=st.ib===3;st.res={p0,p1,E0,E1,vA:vA0.v,vB:vB0.v,a1:a1.v,b1:b1.v};
+  $("sum").textContent=`Дейін:  vA = ${fmt(vA0.v,3)}  vB = ${fmt(vB0.v,3)} м/с\nКейін: vA′ = ${fmt(a1.v,3)}  vB′ = ${fmt(b1.v,3)} м/с\n`+(hideB?"B массасы белгісіз — оны импульс арқылы табыңыз:\nmB = mA(vA − vA′)/(vB′ − vB)":
+    `Σp: ${fmt(p0,4)} → ${fmt(p1,4)} кг·м/с (${p1>=p0?"+":""}${fmt((p1/p0-1)*100,1)}%)\nEк: ${fmt(E0*1000,1)} → ${fmt(E1*1000,1)} мДж (${fmt((E1/E0-1)*100,0)}%)`);
+  if(!st.checked){st.checked=1;checkRes()}}
+function renderTable(){$("tEmpty").hidden=rows.length>0;$("tb").innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.gate}</td><td>${r.who}</td><td>${fmt(r.dt*1000,1)}</td><td>${fmt(r.v,3)}</td><td>${r.who==="B"&&r.mi===3?"?":fmt((r.who==="A"?MA[r.mi][0]:MB[r.mi][0])*r.v,4)}</td><td>${r.phase}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{rows.length=0;renderTable()};
+$("csv").onclick=()=>{const head="№;қақпа;арбаша;Δt (с);v (м/с);кезең\n";const body=rows.map(r=>[r.n,r.gate,r.who,r.dt.toFixed(4),r.v.toFixed(4),r.phase].join(";").replace(/\./g,",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+head+body],{type:"text/csv"}));a.download="импульс.csv";a.click()};
+
+/* --- График --- */
+const gc=$("graph");let gMode="X";
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const L=st.log;const tm=Math.max(4,Math.ceil((L.length?L[L.length-1][0]:0)));
+  if(gMode==="X"){$("gTitle").textContent="Арбашалардың орны x(t)";G.axes(tm,.8,"t, с","x, м",0,-.8);if(L.length>1){G.line(L.map(q=>[G.X(q[0],tm),G.Y(q[1],.8,-.8)]),"#5b8def",2);G.line(L.map(q=>[G.X(q[0],tm),G.Y(q[2],.8,-.8)]),"#f2a03d",2)}
+    GATES.forEach(g=>G.line([[G.X(0,tm),G.Y(g,.8,-.8)],[G.X(tm,tm),G.Y(g,.8,-.8)]],"#93a0b8",1,[4,4]));$("fit").textContent="Көк — A, сарғыш — B. Үзік сызықтар — фотоқақпалар. Көлбеулік — жылдамдық."}
+  else{$("gTitle").textContent="Импульс p(t)";const pm=nice(Math.max(.1,...L.map(q=>Math.max(Math.abs(q[3]),Math.abs(q[4]),Math.abs(q[3]+q[4]))))*1.1);G.axes(tm,pm,"t, с","p, кг·м/с",0,-pm);
+    if(L.length>1){G.line(L.map(q=>[G.X(q[0],tm),G.Y(q[3],pm,-pm)]),"#5b8def",1.6);G.line(L.map(q=>[G.X(q[0],tm),G.Y(q[4],pm,-pm)]),"#f2a03d",1.6);G.line(L.map(q=>[G.X(q[0],tm),G.Y(q[3]+q[4],pm,-pm)]),"#7be0a0",2.6)}
+    $("fit").textContent="Жасыл — толық импульс: соқтығысу кезінде өзгермейді (ауа үрлегіш қосулы болса)."}}
+$("gX").onclick=()=>{gMode="X";$("gX").setAttribute("aria-pressed","true");$("gP").setAttribute("aria-pressed","false");drawGraph()};
+$("gP").onclick=()=>{gMode="P";$("gP").setAttribute("aria-pressed","true");$("gX").setAttribute("aria-pressed","false");drawGraph()};
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"swap",t:"Жылдамдықпен алмасу",d:"Серпімді соқтығысу, массалар бірдей, B тыныштықта: A тоқтайды, B оның жылдамдығымен кетеді."},
+  {id:"cons",t:"Импульс сақталады",d:"Кез келген соқтығысуда фотоқақпа бойынша Σp 5%-дан аз өзгерсін."},
+  {id:"half",t:"Серпімсіз соқтығысу",d:"Массалары бірдей арбашалар жабысып, v′ ≈ v/2 жылдамдықпен бірге кетеді."},
+  {id:"loss",t:"Энергия шығыны",d:"Серпімсіз соқтығысуда кинетикалық энергияның 40%-дан астамы жоғалатынын көрсетіңіз."},
+  {id:"back",t:"Кері серпілу",d:"Жеңіл A ауыр B-ға серпімді соғылғанда кері қайтады."},
+  {id:"air",t:"Үйкеліс",d:"Ауа үрлегішін сөндіріп атыңыз: не болады?"},
+  {id:"x",t:"X арбашасының массасы",d:"B ретінде X арбашасын алып, массасын импульс арқылы табыңыз (±10%).",
+   extra:done=>done?"":`<div class="ans"><input id="qIn" inputmode="decimal" placeholder="m, г" aria-label="X массасы, грамм"><button id="qGo">Тексеру</button></div><div class="msg" id="qMsg"></div>`}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-4.1-mis",onRender:()=>{const g=$("qGo");if(g)g.onclick=()=>{const v=parseFloat(($("qIn").value||"").replace(",","."));const ok=Math.abs(v-save.x)<=save.x*.1;
+  $("qMsg").textContent=isNaN(v)?"Санды енгізіңіз.":ok?`Дұрыс! X = ${save.x} г.`:"Қайта есептеңіз: mB = mA(vA − vA′)/vB′.";$("qMsg").style.color=ok?"var(--ok)":"var(--hot)";if(ok)M.done("x")}}});
+function checkRes(){const r=st.res;if(!r)return;if(st.ib!==3&&Math.abs(r.p1/r.p0-1)<.05&&st.air)M.done("cons");
+  if(st.kind==="el"&&st.ia===st.ib&&!st.bmove&&Math.abs(r.a1)<.03*Math.abs(r.vA)+.005&&Math.abs(r.b1/r.vA-1)<.06)M.done("swap");
+  if(st.kind==="in"&&st.ia===st.ib&&!st.bmove&&Math.abs(r.b1/r.vA-.5)<.05)M.done("half");if(st.kind==="in"&&st.ib!==3&&r.E1/r.E0<.6)M.done("loss");if(st.kind==="el"&&r.a1<-.02&&A.m<B.m)M.done("back")}
+M.render();
+
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;if(e.code==="Space"){e.preventDefault();fire()}else if(e.code==="KeyR")reset()});
+
+/* --- Кадр сайын --- */
+let gAcc=0,pAcc=0,lAcc=0,hum=0;
+lab.onUpdate(dt0=>{const H=Math.min(.05,dt0)*st.speed,n=60;for(let i=0;i<n;i++)step(H/n);
+  if(st.run&&!st.air&&A.v===0&&B.v===0&&st.launch<=0&&!st.airDone&&st.t>.5){st.airDone=1;M.done("air");$("sum").textContent+="\nҮйкеліс арбашаларды тоқтатты — сыртқы күш импульсті өзгертті."}
+  const lift=st.air?.0:-.004;gAo.position.set(A.x,TY+lift,0);gBo.position.set(B.x,TY+lift,0);
+  plunger.position.y=TY+.025;pPad.position.set(XL+.003-plX,TY+.025,0);plunger.position.x=XL-.027-plX;
+  const m4=new THREE.Matrix4();pts.visible=st.air;if(st.air){pp.forEach((q,i)=>{q.y+=dt0*.05;if(q.y>.025){q.y=0;q.x=-.8+Math.random()*1.6}m4.makeTranslation(q.x,TY+q.y,q.z);pts.setMatrixAt(i,m4)});pts.instanceMatrix.needsUpdate=true}
+  if(st.air){hum+=dt0;if(hum>.5){hum=0;noiseBurst(.5,400,.012)}}
+  gates.forEach(G=>{G.beam.material.opacity=G.blocked.A||G.blocked.B?1:.5});
+  lAcc+=H;if(st.run&&lAcc>.03&&st.t<30){lAcc=0;st.log.push([st.t,A.x,B.x,A.m*A.v,B.m*B.v])}
+  pAcc+=dt0;if(pAcc>.1){pAcc=0;drawTimer()}gAcc+=dt0;if(gAcc>.2){gAcc=0;drawGraph()}});
+lab.after=()=>{$("oA").textContent=fmt(A.v,3);$("oB").textContent=fmt(B.v,3);$("oP").textContent=st.ib===3?"?":fmt(A.m*A.v+B.m*B.v,4);
+  $("hud").textContent=`mA = ${fmt(A.m*1000,0)} г   mB = ${st.ib===3?"?":fmt(B.m*1000,0)+" г"}\nvA = ${fmt(A.v,3)}   vB = ${fmt(B.v,3)} м/с\n${st.kind==="el"?"серпімді":"серпімсіз"} · ауа ${st.air?"қосулы":"сөнді"}`};
+
+sync();reset();drawTimer();renderTable();lab.cam(0);lab.start();
+lab.setHint("Пробел немесе «Ату» — A арбашасын атыңыз",6000);
+</script>
+</body>
+</html>
