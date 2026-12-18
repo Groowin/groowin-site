@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Массалар центрі және тепе-теңдік түрлері · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+.bal{margin-top:8px;padding:6px 9px;border-radius:7px;font:600 13px var(--sans);border:1px solid var(--line);text-align:center}
+.bal.ok{background:#10281b;border-color:#2c7a4c;color:var(--ok)}
+.bal.no{background:#2a1a10;border-color:#7a4a2c;color:var(--hot)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Массалар центрі және тепе-теңдік түрлері · 3D зертхана</h1><p class="sub">Статика · 3.4 · ауырлық центрін шақул әдісімен табу, инемен тексеру, орнықты / орнықсыз / талғаусыз тепе-теңдік</p></div>
+  <div class="hb"><a class="btn" href="3.3%20Инерция%20моменті%20және%20импульс%20моменті%203D%20зертхана.html">← 3.3</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a><a class="btn" href="4.1%20Импульс%20және%20соқтығысу%203D%20зертхана.html">4.1 →</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h2>Фанер пішін</h2>
+      <div class="chips" id="shape"></div>
+      <div class="lbl">Қай тесіктен ілеміз?</div><div class="chips" id="holes"></div>
+      <div class="row2"><button class="go" id="line">✎ Шақул бойымен сызу</button><button id="push">↻ Итеру</button></div>
+      <div class="row2"><button id="drill" disabled>◎ Табылған нүктені тесу</button><button id="erase">Сызықтарды өшіру</button></div>
+      <div class="row2"><button id="needle" disabled>▲ Инеге қою</button><button id="hang" disabled>↩ Қайта ілу</button></div>
+      <div class="bal no" id="bal">—</div>
+      <div class="read">
+        <div><span>Сызықтар</span><b id="oN">0</b></div><div><span>Тербеліс ω, рад/с</span><b id="oW">—</b></div>
+      </div>
+      <p class="calc" id="calc">Пішінді бір тесіктен іліңіз. Тербелісі басылғанда шақул жібінің бойымен сызық сызыңыз.</p>
+    </div>
+    <div class="card">
+      <h2>Тепе-теңдік түрлері</h2>
+      <p class="sub">Артқы тақтада үш шар: ойыс, дөңес және жазық бетте.</p>
+      <div class="row2"><button class="go" id="kick">→ Шарларды итеру</button><button id="kreset">↺ Орнына</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">x<sub>c</sub> = Σmᵢxᵢ / Σmᵢ<small>массалар центрі</small></div>
+    <div class="eq">ілу нүктесі мен центр бір тік сызықта<small>ілінген дененің тепе-теңдігі</small></div>
+    <details open><summary>Тепе-теңдік түрлері</summary><p><b>Орнықты</b>: ауытқығанда күш қайтадан тепе-теңдікке қайтарады (ойыстағы шар, ауырлық центрінен жоғары ілінген дене). <b>Орнықсыз</b>: ауытқу артады (дөңес үстіндегі шар). <b>Талғаусыз</b>: кез келген қалыпта тепе-теңдік (жазық беттегі шар, дәл ауырлық центрінен ілінген дене).</p></details>
+    <details><summary>Неге екі сызық жеткілікті?</summary><p>Ілінген дененің ауырлық центрі ілу нүктесі арқылы өтетін тік сызықта жатады. Әр ілуде осындай бір сызық шығады — екі сызықтың қиылысуы ізделген нүкте. Үшінші сызық тексеру үшін.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>Пішінді 1-тесіктен іліп, тынышталғанша күтіңіз. Шақул бойымен сызық сызыңыз.</li>
+      <li>2-тесіктен іліп, тағы сызыңыз. Қиылысу нүктесі — ауырлық центрі.</li>
+      <li>3-тесіктен тексеріңіз: үшінші сызық сол нүктеден өте ме?</li>
+      <li>Пішінді инеге қойып тексеріңіз. Тесіп, сол нүктеден іліңіз — тепе-теңдік қандай?</li>
+      <li>Шарларды итеріп, тепе-теңдік түрлерін салыстырыңыз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 3.4 Массалар центрі ===================== */
+const GLB_APP="__GLB_APP__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),G0=9.81,MP=.15,TH=.006;
+const PIN=V(-.25,1.45,.03),NEEDLE=V(.28,.98,.12),TABLE=.81;
+const SHAPES=[
+  {n:"L-пішін",p:[[0,0],[30,0],[30,10],[10,10],[10,28],[0,28]],h:[[3,25],[27,3],[4,4]]},
+  {n:"Үшбұрыш",p:[[0,0],[32,0],[8,26]],h:[[3.5,1.6],[28.5,1.6],[8.3,22]]},
+  {n:"Еркін пішін",p:[[0,4],[12,0],[28,3],[33,14],[24,22],[27,30],[12,31],[4,22],[6,13]],h:[[12,3],[30,13],[13,28]]}];
+// Пішіндердің геометриясы (м), центрі — bbox ортасы
+SHAPES.forEach(S=>{const xs=S.p.map(q=>q[0]),ys=S.p.map(q=>q[1]);const ox=(Math.min(...xs)+Math.max(...xs))/2,oy=(Math.min(...ys)+Math.max(...ys))/2;
+  S.P=S.p.map(([x,y])=>[(x-ox)/100,(y-oy)/100]);S.H=S.h.map(([x,y])=>[(x-ox)/100,(y-oy)/100]);
+  let A=0,cx=0,cy=0,J=0;const P=S.P;for(let i=0;i<P.length;i++){const [x0,y0]=P[i],[x1,y1]=P[(i+1)%P.length];const c=x0*y1-x1*y0;A+=c;cx+=(x0+x1)*c;cy+=(y0+y1)*c;J+=c*(x0*x0+x0*x1+x1*x1+y0*y0+y0*y1+y1*y1)}
+  A/=2;cx/=6*A;cy/=6*A;J/=12;const rho=MP/A;S.A=A;S.C=[cx,cy];S.Jcm=rho*J-MP*(cx*cx+cy*cy);
+  S.W=Math.max(...S.P.map(q=>q[0]))-Math.min(...S.P.map(q=>q[0]));S.Hh=Math.max(...S.P.map(q=>q[1]))-Math.min(...S.P.map(q=>q[1]))});
+const st={si:0,hi:0,th:0,w:0,lines:[],drilled:null,mode:"hang",tilt:0,tw:0,q:null,balT:0,pushes:{}};
+const found={};
+window.__st=st;window.__S=SHAPES;
+
+const lab=await makeLab({stage:$("stage"),id:"3.4",focus:V(0,1.2,0),
+  cam:[V(.35,1.4,1.25),V(-.1,1.25,0)],
+  cams:[{name:"Ілгіш",p:V(-.2,1.32,.85),t:V(-.25,1.3,0)},{name:"Жалпы көрініс",p:V(.35,1.4,1.25),t:V(-.1,1.25,0)},{name:"Ине",p:V(.5,1.25,.6),t:V(.28,.98,.12)},
+    {name:"Шарлар",p:V(.2,1.15,.45),t:V(.2,.88,-.25)},{name:"Бүкіл кабинет",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
+  board:(x,w,h)=>{x.font="600 60px 'IBM Plex Mono',monospace";x.fillText("xc = Σmx / Σm",60,110);x.font="46px 'IBM Plex Sans',sans-serif";x.fillText("орнықты · орнықсыз · талғаусыз",60,200);
+    x.lineWidth=6;x.beginPath();x.moveTo(800,260);x.quadraticCurveTo(900,420,1000,260);x.stroke();x.beginPath();x.arc(900,320,18,0,7);x.fill();
+    x.beginPath();x.moveTo(1040,420);x.quadraticCurveTo(1140,260,1240,420);x.stroke();x.beginPath();x.arc(1140,320,18,0,7);x.fill()},
+  help:`<p class="sub">Фанерден жасалған пішінді штативтің инесіне тесіктерінің бірінен іліңіз. Шақул (жіптегі жүк) тік бағытты көрсетеді: оның бойымен пішінге сызық сызылады. Екі сызықтың қиылысуы — ауырлық центрі. Пішінді инеге қойып немесе сол нүктеден іліп тексеріңіз. 3D көріністе пішінді басып, инеге қоятын нүктені таңдауға болады.</p>`,
+  keys:[["L","сызық сызу"],["1 / 2 / 3","тесік таңдау"],["Пробел","итеру"]],
+  tour:[{sel:"#stage",text:"Штатив инесіне ілінген фанер пішін және шақул. Оң жақта ине тұғыры, артта тепе-теңдік түрлерінің шарлары."},
+    {sel:"#holes",text:"Тесікті таңдаңыз — пішін сол тесіктен ілініп, тербеледі."},
+    {sel:"#line",text:"Тербеліс басылғанда шақул бойымен сызық сызыңыз."},
+    {sel:"#needle",text:"Екі сызық қиылысқанда пішінді инеге қойып тексеріңіз."},
+    {sel:"#kick",text:"Шарларды итеріп, тепе-теңдік түрлерін бақылаңыз."}]});
+const {scene,camera,renderer}=lab;
+const gA=await parseGLB(GLB_APP);scene.add(shadowAll(gA.scene));
+
+/* --- Пішін (фанер) --- */
+const plyT=canvasTex(512,512,(x,w,h)=>{x.fillStyle="#d9b98a";x.fillRect(0,0,w,h);for(let i=0;i<70;i++){x.strokeStyle=`rgba(${140+Math.random()*40},${100+Math.random()*30},60,${.12+Math.random()*.15})`;x.lineWidth=1+Math.random()*3;x.beginPath();const y=Math.random()*h;x.moveTo(0,y);x.bezierCurveTo(w*.3,y+Math.random()*30-15,w*.6,y+Math.random()*30-15,w,y+Math.random()*20-10);x.stroke()}});
+plyT.tex.wrapS=plyT.tex.wrapT=THREE.RepeatWrapping;
+const plyM=new THREE.MeshStandardMaterial({map:plyT.tex,roughness:.75});const edgeM=new THREE.MeshStandardMaterial({color:0xc59a62,roughness:.8});
+const hangG=new THREE.Group();scene.add(hangG);   // ілу: айналу осі — ине
+const plateG=new THREE.Group();hangG.add(plateG);
+let plateMesh=null,drawPlane=null,drawCv=null,holeMarks=[];
+const dT={};
+function buildPlate(){plateG.clear();const S=SHAPES[st.si];const sh=new THREE.Shape(S.P.map(([x,y])=>new THREE.Vector2(x,y)));
+  const holes=[...S.H,...(st.drilled?[st.drilled]:[])];holes.forEach(([x,y])=>{const p=new THREE.Path();p.absarc(x,y,.0045,0,Math.PI*2,true);sh.holes.push(p)});
+  const g=new THREE.ExtrudeGeometry(sh,{depth:TH,bevelEnabled:false,curveSegments:14});g.translate(0,0,-TH/2);
+  const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*3,uv.getY(i)*3);
+  plateMesh=new THREE.Mesh(g,[plyM,edgeM]);plateMesh.castShadow=true;plateMesh.receiveShadow=true;plateG.add(plateMesh);
+  // Сызу қабаты (алдыңғы бет)
+  const bw=S.W+.02,bh=S.Hh+.02;drawCv=canvasTex(1024,Math.round(1024*bh/bw),null);dT.bw=bw;dT.bh=bh;
+  drawPlane=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({map:drawCv.tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  const pu=drawPlane.geometry.attributes.position,uu=drawPlane.geometry.attributes.uv;for(let i=0;i<pu.count;i++)uu.setXY(i,(pu.getX(i)+bw/2)/bw,(pu.getY(i)+bh/2)/bh);
+  drawPlane.position.z=TH/2+.0004;plateG.add(drawPlane);
+  // тесік нөмірлері
+  holeMarks=S.H.map(([x,y],i)=>{const t=canvasTex(64,64,(c)=>{c.fillStyle="#1b1f27";c.font="700 46px 'IBM Plex Sans',sans-serif";c.textAlign="center";c.fillText(i+1,32,48)});const m=new THREE.Mesh(new THREE.PlaneGeometry(.018,.018),new THREE.MeshBasicMaterial({map:t.tex,transparent:true,depthWrite:false}));
+    const d=Math.hypot(x-S.C[0],y-S.C[1]);m.position.set(x+(S.C[0]-x)/d*.018,y+(S.C[1]-y)/d*.018,TH/2+.001);plateG.add(m);return m});
+  redraw()}
+function toCv(x,y){const c=drawCv.cv;return [(x+dT.bw/2)/dT.bw*c.width,(1-(y+dT.bh/2)/dT.bh)*c.height]}
+function redraw(){const c=drawCv.ctx,cv=drawCv.cv;c.clearRect(0,0,cv.width,cv.height);const cols=["#1d4ed8","#b91c1c","#15803d","#7c3aed"];
+  st.lines.forEach((L,i)=>{const a=toCv(L.p[0]-L.d[0]*.5,L.p[1]-L.d[1]*.5),b=toCv(L.p[0]+L.d[0]*.5,L.p[1]+L.d[1]*.5);c.strokeStyle=cols[i%4];c.lineWidth=4;c.setLineDash([]);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()});
+  const X=inter();if(X){const [u,v]=toCv(X[0],X[1]);c.strokeStyle="#111";c.lineWidth=3;c.beginPath();c.arc(u,v,12,0,7);c.stroke();c.beginPath();c.moveTo(u-18,v);c.lineTo(u+18,v);c.moveTo(u,v-18);c.lineTo(u,v+18);c.stroke()}
+  if(st.q){const [u,v]=toCv(st.q[0],st.q[1]);c.fillStyle="#f59e0b";c.beginPath();c.arc(u,v,8,0,7);c.fill()}
+  drawCv.tex.needsUpdate=true;$("oN").textContent=st.lines.length}
+function inter(){if(st.lines.length<2)return null;const [A,B]=st.lines;const det=A.d[0]*(-B.d[1])-A.d[1]*(-B.d[0]);if(Math.abs(det)<.05)return null;
+  const rx=B.p[0]-A.p[0],ry=B.p[1]-A.p[1];const t=(rx*(-B.d[1])-ry*(-B.d[0]))/det;return [A.p[0]+A.d[0]*t,A.p[1]+A.d[1]*t]}
+
+/* --- Шақул --- */
+const strM=new THREE.MeshStandardMaterial({color:0x222,roughness:.8});
+const plumb=new THREE.Group();plumb.position.copy(PIN).add(V(0,0,.012));scene.add(plumb);
+const pStr=new THREE.Mesh(new THREE.CylinderGeometry(.0006,.0006,.36,6),strM);pStr.position.y=-.18;plumb.add(pStr);
+const bob=new THREE.Mesh(new THREE.ConeGeometry(.008,.025,16),new THREE.MeshStandardMaterial({color:0xc79e4c,metalness:.85,roughness:.3}));bob.rotation.x=Math.PI;bob.position.y=-.372;plumb.add(bob);
+const bobTop=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.006,16),bob.material);bobTop.position.y=-.357;plumb.add(bobTop);
+let plumbSw=0,plumbW=0;
+
+/* --- Интерфейс --- */
+SHAPES.forEach((S,i)=>{const b=document.createElement("button");b.textContent=S.n;b.dataset.i=i;$("shape").appendChild(b)});
+$("shape").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.si=+b.dataset.i;st.lines=[];st.drilled=null;st.q=null;st.hi=0;st.mode="hang";buildPlate();renderUI();hangAt(0,true)};
+function renderUI(){$("shape").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===st.si));const S=SHAPES[st.si];$("holes").innerHTML="";
+  [...S.H,...(st.drilled?[st.drilled]:[])].forEach((h,i)=>{const b=document.createElement("button");b.textContent=i<3?`${i+1}-тесік`:"◎ центр";b.dataset.i=i;b.setAttribute("aria-pressed",st.mode==="hang"&&i===st.hi);$("holes").appendChild(b)});
+  const X=inter();$("drill").disabled=!X||!!st.drilled||st.mode!=="hang";$("needle").disabled=!(X||st.q)||st.mode!=="hang";$("hang").disabled=st.mode==="hang";$("line").disabled=st.mode!=="hang";$("push").disabled=st.mode!=="hang"}
+$("holes").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(st.mode!=="hang")toHang();st.hi=+b.dataset.i;hangAt(st.hi);renderUI()};
+function holeP(){const S=SHAPES[st.si];return st.hi<3?S.H[st.hi]:st.drilled}
+function hangAt(i,fresh){const p=holeP();if(fresh)st.th=.35;st.w=0;plateG.position.set(-p[0],-p[1],0);beep(500,.05,.04);$("calc").innerHTML=st.hi===3?"Пішін табылған нүктеден ілінді. Итеріп көріңіз: қай қалыпта тоқтайды?":"Пішін тербеліп тұр. Тынышталғанын күтіп, шақул бойымен сызық сызыңыз."}
+function calm(){return Math.abs(st.w)<.03&&Math.abs(st.rx||0)<.002}
+function J(){const S=SHAPES[st.si],p=holeP();return S.Jcm+MP*((S.C[0]-p[0])**2+(S.C[1]-p[1])**2)}
+function drawLine(){if(st.mode!=="hang")return;if(st.hi===3){lab.toast("Центрден ілгенде сызудың мәні жоқ.","warn");return}
+  const p=holeP();st.lines.push({p:[...p],d:[-Math.sin(st.th),-Math.cos(st.th)],hi:st.hi,still:calm()});
+  if(!calm())lab.toast("Пішін әлі тербеліп тұр — сызық қисық шығуы мүмкін!","warn");
+  noiseBurst(.25,3000,.05,"highpass");redraw();renderUI();checkLines()}
+$("line").onclick=drawLine;
+$("push").onclick=()=>{if(st.mode==="hang"){st.w+=1.6;st.pushes[st.hi===3?"c":"h"]=1}};
+$("erase").onclick=()=>{st.lines=[];st.q=null;redraw();renderUI()};
+$("drill").onclick=()=>{const X=inter();if(!X)return;st.drilled=X;noiseBurst(.6,1800,.12);buildPlate();renderUI();lab.toast("Нүкте тесілді: енді «◎ центр» тесігінен іліп көріңіз.")};
+$("needle").onclick=()=>{toNeedle(st.q||inter())};
+$("hang").onclick=()=>{toHang();hangAt(st.hi);renderUI()};
+
+/* --- 3D басу: инеге қоятын нүкте --- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener("pointerup",e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6||st.mode!=="hang"){down=null;return}down=null;
+  const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(plateMesh)[0];if(!h)return;
+  const lp=plateG.worldToLocal(h.point.clone());st.q=[lp.x,lp.y];redraw();renderUI();lab.toast("Инеге қоятын нүкте белгіленді (сарғыш). «Инеге қою» басыңыз.")});
+
+/* --- Ине режимі --- */
+const tiltG=new THREE.Group();tiltG.position.copy(NEEDLE).add(V(0,TH/2,0));scene.add(tiltG);const holder=new THREE.Group();holder.rotation.x=-Math.PI/2;tiltG.add(holder);
+let tAxis=V(1,0,0),tMax=0,tD=0;
+function toNeedle(q){if(!q)return;st.mode="needle";st.q=q;holder.add(plateG);plateG.rotation.set(0,0,0);plateG.position.set(-q[0],-q[1],0);st.tilt=0;st.tw=0;
+  const S=SHAPES[st.si];const d=[S.C[0]-q[0],S.C[1]-q[1]];tD=Math.hypot(...d);const dw=V(d[0],0,-d[1]).normalize();tAxis=V(0,1,0).cross(dw).normalize();
+  // ең шеткі нүкте d бағытында → үстелге тию бұрышы
+  const ext=Math.max(...S.P.map(([x,y])=>((x-q[0])*d[0]+(y-q[1])*d[1])/(tD||1)));tMax=Math.asin(Math.min(1,(NEEDLE.y-TABLE)/Math.max(.01,ext)));
+  st.balT=0;redraw();renderUI();lab.cam(2);$("calc").innerHTML=tD<.006?"Пішін инеде теңгеріліп тұр!":"Пішін ауырлық центрі жаққа аударылып жатыр…"}
+function toHang(){st.mode="hang";hangG.add(plateG);tiltG.quaternion.identity();lab.cam(0)}
+function needleStep(h){const S=SHAPES[st.si];const Jt=S.Jcm+MP*tD*tD;if(tD<.006){st.tilt=Math.sin(performance.now()/400)*.01*(1-st.balT/3);st.balT=Math.min(3,st.balT+h);return}
+  if(st.tilt<tMax){st.tw+=MP*G0*tD*Math.cos(st.tilt)/Jt*h;st.tilt+=st.tw*h;if(st.tilt>=tMax){st.tilt=tMax;if(st.tw>1)thud();st.tw=0}}}
+
+/* --- Тепе-теңдік шарлары --- */
+const TRK=[{x:0,k:1.2,name:"ойыс",c:0x2b67c9},{x:.25,k:-1.2,name:"дөңес",c:0xd04a3a},{x:.5,k:0,name:"жазық",c:0x2f9e5b}];
+const BASE=.83,TZ=-.25,BR=.012,HL=.1;
+const balls=TRK.map((T,i)=>{const prof=x=>(T.k>0?.006:T.k<0?.03:.015)+T.k*x*x;const sh=new THREE.Shape();sh.moveTo(-HL,0);for(let k=0;k<=40;k++){const x=-HL+2*HL*k/40;sh.lineTo(x,prof(x))}sh.lineTo(HL,0);sh.lineTo(-HL,0);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:false});g.translate(0,0,-.02);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:T.c,roughness:.4,metalness:.1}));m.position.set(T.x,BASE,TZ);m.castShadow=m.receiveShadow=true;scene.add(m);
+  const lt=canvasTex(256,64,(c)=>{c.fillStyle="#f3f1ea";c.fillRect(0,0,256,64);c.fillStyle="#1b1f27";c.font="600 36px 'IBM Plex Sans',sans-serif";c.textAlign="center";c.fillText(["орнықты","орнықсыз","талғаусыз"][i],128,46)});
+  const lb=new THREE.Mesh(new THREE.PlaneGeometry(.12,.03),new THREE.MeshStandardMaterial({map:lt.tex,roughness:.6}));lb.position.set(T.x,BASE+.012,TZ+.051);lb.rotation.x=-.5;scene.add(lb);
+  const b=new THREE.Mesh(new THREE.SphereGeometry(BR,24,16),new THREE.MeshStandardMaterial({color:0xd8dde4,metalness:.9,roughness:.15}));b.castShadow=true;scene.add(b);
+  return {T,prof,b,x:T.k<0?.0:0,v:0,off:false,y:0,vy:0,rot:0}});
+function kick(){balls.forEach(B=>{if(!B.off)B.v+=.12});M.done("balls0");st.kicked=performance.now()}
+function kreset(){balls.forEach(B=>{B.x=0;B.v=0;B.off=false;B.vy=0})}
+$("kick").onclick=kick;$("kreset").onclick=kreset;
+function ballStep(h){balls.forEach(B=>{if(!B.off){const s=2*B.T.k*B.x;const sin=s/Math.sqrt(1+s*s);const a=-G0*5/7*sin-(B.T.k===0?.25:.15)*B.v;B.v+=a*h;B.x+=B.v*h;B.rot+=B.v*h/BR;
+      if(Math.abs(B.x)>HL){B.off=true;B.y=BASE+B.prof(Math.sign(B.x)*HL)+BR;B.vy=0}}
+    else{B.vy-=G0*h;B.y+=B.vy*h;B.x+=B.v*h;if(B.y<TABLE+.02+BR){B.y=TABLE+.02+BR;B.vy=0;B.v*=.98}}
+    const y=B.off?B.y:BASE+B.prof(B.x)+BR;B.b.position.set(B.T.x+B.x,y,TZ);B.b.rotation.z=-B.rot})}
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"two",t:"Екі сызық",d:"Пішінді екі түрлі тесіктен іліп, тынышталғанда екі сызық сызыңыз."},
+  {id:"third",t:"Тексеру сызығы",d:"Үшінші тесіктен сызылған сызық қиылысу нүктесінен 5 мм-ден жақын өтсін."},
+  {id:"needle",t:"Инедегі тепе-теңдік",d:"Пішінді табылған нүктесімен инеге қойып, теңгеріңіз."},
+  {id:"miss",t:"Аударылу",d:"Пішінді центрден алыс нүктесімен инеге қойып көріңіз: ол қай жаққа аударылады?"},
+  {id:"neutral",t:"Талғаусыз тепе-теңдік",d:"Табылған нүктені тесіп, сол тесіктен іліңіз де итеріңіз: пішін кез келген қалыпта тоқтайды."},
+  {id:"balls0",t:"Үш шар",d:"Шарларды итеріп, ойыс, дөңес және жазық беттегі тепе-теңдікті салыстырыңыз."},
+  {id:"all",t:"Барлық пішін",d:"Үш пішіннің әрқайсысын инеде теңгеріңіз."}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-3.4-mis"});
+function checkLines(){const L=st.lines.filter(l=>l.still);const hs=new Set(L.map(l=>l.hi));if(hs.size>=2)M.done("two");
+  const X=inter();if(X&&st.lines.length>=3){const l=st.lines[st.lines.length-1];const dx=X[0]-l.p[0],dy=X[1]-l.p[1];const dist=Math.abs(dx*l.d[1]-dy*l.d[0]);if(dist<.005&&new Set(st.lines.map(q=>q.hi)).size>=3)M.done("third");
+    $("calc").innerHTML=`Үшінші сызық қиылысу нүктесінен ${fmt(dist*1000,1)} мм қашықтықта өтеді.`}
+  else if(X)$("calc").innerHTML="Сызықтар қиылысты — бұл ауырлық центрі. Үшінші тесіктен тексеріңіз немесе инеге қойыңыз."}
+M.render();
+
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;if(e.code==="KeyL")drawLine();else if(e.code==="Space"){e.preventDefault();$("push").click()}
+  else if(/^Digit[1-3]$/.test(e.code)){if(st.mode!=="hang")toHang();st.hi=+e.code.slice(5)-1;hangAt(st.hi);renderUI()}});
+
+/* --- Кадр сайын --- */
+let nT=0;
+lab.onUpdate(dt0=>{const H=Math.min(.05,dt0),n=20;for(let i=0;i<n;i++){const h=H/n;
+    if(st.mode==="hang"){const S=SHAPES[st.si],p=holeP();const cx=S.C[0]-p[0],cy=S.C[1]-p[1];const rx=cx*Math.cos(st.th)-cy*Math.sin(st.th);st.rx=rx;const tq=-MP*G0*rx;st.w+=(tq/J()-.9*st.w-.0008*Math.sign(st.w))*h;st.th+=st.w*h}
+    else needleStep(h);ballStep(h);
+    const pa=-plumbSw*60-plumbW*1.5;plumbW+=pa*h;plumbSw+=plumbW*h}
+  hangG.position.copy(PIN);hangG.rotation.z=st.th;plumb.rotation.z=plumbSw;
+  if(st.mode==="needle"){tiltG.quaternion.setFromAxisAngle(tAxis,st.tilt)}
+  // Тепе-теңдік күйі
+  const b=$("bal");if(st.mode==="hang"){const still=calm();b.textContent=still?"Тыныш — сызуға болады":"Тербеліп тұр…";b.className="bal "+(still?"ok":"no")}
+  else{const ok=tD<.006;b.textContent=ok?"✓ Инеде теңгерілді":"✗ Аударылды";b.className="bal "+(ok?"ok":"no");
+    if(ok&&st.balT>1.5&&!st.nDone){st.nDone=1;chime();M.done("needle");found[st.si]=1;if(Object.keys(found).length>=3)M.done("all")}
+    if(!ok&&st.tilt>=tMax-.001&&tD>.03)M.done("miss")}
+  if(st.mode!=="needle")st.nDone=0;
+  if(st.mode==="hang"&&st.hi===3&&st.pushes.c&&Math.abs(st.w)<.02){const S=SHAPES[st.si];if(Math.hypot(S.C[0]-st.drilled[0],S.C[1]-st.drilled[1])<.006){M.done("neutral");st.pushes.c=0}}});
+lab.after=()=>{$("oW").textContent=st.mode==="hang"?fmt(st.w,2):"—";const S=SHAPES[st.si];
+  $("hud").textContent=`${S.n}  m = ${MP*1000} г\n${st.mode==="hang"?(st.hi<3?`${st.hi+1}-тесіктен ілінген`:"центрден ілінген"):"инеде"}\nсызықтар: ${st.lines.length}`};
+
+/* --- Қолмен басқару (kit.grab) --- */
+{lab.clickable(plumb,()=>$("line").click(),"Шақул бойымен сызық сызу",()=>st.mode==="hang");}
+/* --- /Қолмен басқару --- */
+buildPlate();renderUI();hangAt(0,true);lab.cam(0);lab.start();
+lab.setHint("Пішін тынышталғанда «Шақул бойымен сызу» басыңыз",6000);
+</script>
+</body>
+</html>

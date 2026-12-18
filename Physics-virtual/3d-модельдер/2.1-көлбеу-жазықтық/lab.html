@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Көлбеу жазықтық және күштер · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+.flabel{position:absolute;transform:translate(-50%,-50%);font:600 11px/1 var(--mono);padding:3px 5px;border-radius:5px;background:rgba(18,23,34,.85);pointer-events:none;white-space:nowrap}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Көлбеу жазықтық және күштер · 3D зертхана</h1><p class="sub">Динамика · 2.1 · ауырлық, реакция, үйкеліс күштері · тыныштық және сырғанау үйкелісі · динамометр датчигі</p></div>
+  <div class="hb"><a class="btn" href="1.4%20Санақ%20жүйесі%203D%20зертхана.html">← 1.4</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a><a class="btn" href="2.2%20Бүкіләлемдік%20тартылыс%203D%20зертхана.html">2.2 →</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div id="labels"></div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="1" aria-pressed="true">1×</button><button data-sp="0.25">¼×</button><button data-sp="0.05">1/20×</button>
+    </div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tabs"><button id="mTilt" aria-pressed="true">Бұрышты көтеру</button><button id="mPull" aria-pressed="false">Датчикпен тарту</button></div>
+      <div class="lbl">Көлбеу бұрышы α <b id="av"></b></div>
+      <input type="range" id="ang" min="0" max="40" step="0.5" value="10" aria-label="Көлбеу бұрышы, градус">
+      <div class="row2" id="tiltRow"><button class="go" id="lift">▲ Баяу көтеру <small style="opacity:.6;font-weight:500">(Space)</small></button><button id="down" style="flex:.6">▼ Түсіру</button></div>
+      <div class="row2" id="pullRow" hidden><button class="go" id="pull">▶ Тартуды бастау <small style="opacity:.6;font-weight:500">(Space)</small></button><button id="back" style="flex:.6">↺ Орнына</button></div>
+      <div class="lbl">Бруcоктың табаны</div><div class="chips" id="mat"></div>
+      <div class="lbl">Масса</div><div class="chips" id="mass"></div>
+      <label class="tog"><input type="checkbox" id="vec" checked> Күш векторлары</label>
+      <label class="tog"><input type="checkbox" id="comp"> mg құраушылары</label>
+      <div class="read">
+        <div><span>mg, Н</span><b id="oG">—</b></div><div><span>N, Н</span><b id="oN">—</b></div><div><span>tg α</span><b id="oTg">—</b></div>
+        <div><span>F датчик, Н</span><b id="oF">—</b></div><div><span>F үйк, Н</span><b id="oFr">—</b></div><div><span>v, см/с</span><b id="oV">—</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Нәтиже</h2>
+      <div class="lcd" aria-live="polite"><span>α сырғу</span><b id="oCr">—</b><span>F max</span><b id="oMax">—</b><span>F орташа</span><b id="oAvg">—</b></div>
+      <p class="calc" id="calc">Тақтаны баяу көтеріңіз: брусок сырғи бастаған бұрыш тыныштық үйкелісінің коэффициентін береді, μ₀ = tg α.</p>
+      <div class="row2"><button id="rec" disabled>Кестеге жазу</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">F(t)</h2><div class="tabs" style="flex:none"><button id="gF" aria-pressed="true">F(t)</button><button id="gN" aria-pressed="false">F үйк(N)</button></div></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Өлшеу кестесі</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead><tr><th>№</th><th>табан · m</th><th>тәжірибе</th><th>α</th><th>N, Н</th><th>F, Н</th><th>F үйк, Н</th><th>μ</th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Тәжірибе жасап, «Кестеге жазу» батырмасын басыңыз.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">N = mg·cosα<small>тіректің реакциясы</small></div>
+    <div class="eq">F үйк ≤ μ₀·N,  F сырғ = μ·N<small>тыныштық / сырғанау үйкелісі</small></div>
+    <div class="eq">μ₀ = tg α сырғу<small>сырғу бұрышы</small></div>
+    <div class="eq">F = mg(sinα + μ·cosα)<small>бірқалыпты жоғары тарту</small></div>
+    <details><summary>Неге F max &gt; F орташа?</summary><p>Брусок орнынан қозғалғанша тыныштық үйкелісін жеңу керек. Ол сырғанау үйкелісінен үлкен: μ₀ &gt; μ. Сондықтан датчик графигінде алдымен «шың», сосын тегіс бөлік болады.</p></details>
+    <details><summary>Үйкеліс күші ауданға тәуелді ме?</summary><p>Жоқ (жуық түрде). Үйкеліс күші тек қысым күшіне N және беттердің түріне (μ) тәуелді.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>α = 0 қойып, «Баяу көтеру» басыңыз. Брусок сырғи бастаған бұрышты жазыңыз: μ₀ = tg α.</li>
+      <li>«Датчикпен тарту» режимінде α = 0 кезінде бруcокты бірқалыпты тартыңыз: μ = F / mg.</li>
+      <li>Массаны өзгертіп, F үйк(N) графигін тұрғызыңыз. Еңісі — μ.</li>
+      <li>α = 20° кезінде тартып, F = mg(sinα + μcosα) формуласын тексеріңіз.</li>
+      <li>Белгісіз «X» табанның μ-ін анықтаңыз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 2.1 Көлбеу жазықтық ===================== */
+const GLB_APP="__GLB_APP__",GLB_BOARD="__GLB_BOARD__",GLB_BLOCK="__GLB_BLOCK__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),D2R=Math.PI/180,G0=9.81;
+const HX=-.5,HY=.838,ROD_X=.2,ROD_Z=-.16,TOPY=.018,XS=.07,XSTART=.16,XTOP=.70,DRUM=.955,K=900,PULLV=.05;
+const MATS={wood:{n:"Ағаш",ms:.48,mk:.36,c:0xc79a5e},felt:{n:"Киіз",ms:.32,mk:.25,c:0x6b7a8f},rubber:{n:"Резеңке",ms:.9,mk:.72,c:0x222222},plast:{n:"Пластик",ms:.24,mk:.18,c:0xe8e4d8},x:{n:"X",ms:0,mk:0,c:0x8a5ad0,secret:true}};
+const MASSES=[.2,.4,.6];
+const st={mode:"tilt",ang:10,mat:"wood",m:.2,vec:true,comp:false,lifting:0,speed:1,x:XSTART,v:0,stuck:true,pulling:false,reel:0,F:0,T:0,crit:null,log:[],t:0,res:null,slideT0:null};
+const SAVE="fizlab-2.1-3d";let saved={};try{saved=JSON.parse(localStorage.getItem(SAVE)||"{}")}catch(e){}
+if(!saved.xmk){saved.xmk=.15+Math.random()*.5;try{localStorage.setItem(SAVE,JSON.stringify(saved))}catch(e){}}MATS.x.mk=saved.xmk;MATS.x.ms=saved.xmk*1.25;
+const rows=[];
+
+const lab=await makeLab({stage:$("stage"),id:"2.1",focus:V(-.1,.95,0),
+  cam:[V(.55,1.35,1.35),V(-.12,.95,0)],
+  cams:[{name:"Жалпы көрініс",p:V(.55,1.35,1.35),t:V(-.12,.95,0)},{name:"Бүйірден (бұрыш)",p:V(-.1,1.05,1.45),t:V(-.1,.98,0)},
+    {name:"Брусок пен датчик",follow:()=>{const p=blockW();return {t:p,p:V(p.x+.18,p.y+.2,.42)}}},{name:"Топса мен бұрыш өлшегіш",p:V(-.35,.95,.45),t:V(-.5,.86,.05)},{name:"Бүкіл кабинет",p:V(3.4,2.6,4.2),t:V(-.6,1.0,-.6)}],
+  board:(x,w,h)=>{x.font="600 56px 'IBM Plex Mono',monospace";x.fillText("N = mg·cosα",60,110);x.fillText("F үйк = μ·N",60,195);x.fillText("μ₀ = tg α",60,280);x.font="44px 'IBM Plex Mono',monospace";x.fillText("ma = F − mg·sinα − μN",60,370);
+    x.lineWidth=5;x.beginPath();x.moveTo(760,480);x.lineTo(1320,480);x.lineTo(760,200);x.closePath();x.stroke();x.save();x.translate(1000,330);x.rotate(.463);x.strokeRect(-55,-55,110,55);x.restore();
+    const ar=(x1,y1,x2,y2)=>{x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();const t=Math.atan2(y2-y1,x2-x1);x.beginPath();x.moveTo(x2,y2);x.lineTo(x2-22*Math.cos(t-.4),y2-22*Math.sin(t-.4));x.lineTo(x2-22*Math.cos(t+.4),y2-22*Math.sin(t+.4));x.fill()};
+    ar(1000,300,1000,450);ar(1000,300,940,180);ar(1000,300,1100,350);x.font="36px 'IBM Plex Mono',monospace";x.fillText("mg",1010,450);x.fillText("N",900,190);x.fillText("Fүйк",1105,340)},
+  help:`<p class="sub">«Бұрышты көтеру» режимінде тақтаны баяу көтеріп, брусоктың сырғи бастаған бұрышын табыңыз. «Датчикпен тарту» режимінде мотор бруcокты тұрақты жылдамдықпен тартады, ал күш датчигі F(t) графигін сызады.</p>`,
+  keys:[["Space","көтеру / тарту"],["↑ / ↓","бұрыш ±1°"],["R","бруcокты орнына қою"],["V","векторлар"]],
+  tour:[{sel:"#stage",text:"Ағаш тақта топсамен бекітілген, штатив оны кез келген бұрышта ұстайды. Брусокқа күш датчигі ілінген."},
+    {sel:"#lift",text:"Тақтаны баяу көтеріңіз: брусок қай бұрышта сырғиды?"},
+    {sel:"#mPull",text:"Бұл режимде мотор бруcокты тартады, датчик күшті өлшейді."},
+    {sel:"#graph",text:"F(t) графигінде тыныштық үйкелісінің «шыңын» көресіз."},
+    {sel:"#misCard",text:"Тапсырмалар: μ₀ және μ-ді табыңыз, соңында белгісіз табан!"}]});
+const {scene,camera,renderer}=lab;
+
+/* --- Аспаптар --- */
+const [gA,gB,gK]=await Promise.all([parseGLB(GLB_APP),parseGLB(GLB_BOARD),parseGLB(GLB_BLOCK)]);
+scene.add(shadowAll(gA.scene));
+const board=new THREE.Group();board.position.set(HX,HY,0);scene.add(board);board.add(shadowAll(gB.scene));
+const block=shadowAll(gK.scene);board.add(block);
+const pad=new THREE.Mesh(new THREE.BoxGeometry(.1,.003,.06),new THREE.MeshStandardMaterial({color:MATS.wood.c,roughness:.95}));pad.position.y=.0015;block.add(pad);
+const wMat=new THREE.MeshStandardMaterial({color:0xc9a04a,metalness:.85,roughness:.3});const weights=[0,1].map(i=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.02,24),wMat);m.position.set(i?.022:-.022,.053,0);m.castShadow=true;block.add(m);return m});
+// Күш датчигі (брусоктың алдында, жіппен)
+const sensor=new THREE.Group();board.add(sensor);
+const sBody=new THREE.Mesh(new THREE.BoxGeometry(.06,.028,.032),new THREE.MeshStandardMaterial({color:0x1f6fd1,metalness:.2,roughness:.35}));sBody.castShadow=true;sensor.add(sBody);
+const sT=canvasTex(256,96,null);const sLcd=new THREE.Mesh(new THREE.PlaneGeometry(.05,.018),new THREE.MeshBasicMaterial({map:sT.tex,toneMapped:false}));sLcd.rotation.x=-Math.PI/2;sLcd.position.y=.0145;sensor.add(sLcd);
+function drawSensor(F){const x=sT.ctx;x.fillStyle="#18281c";x.fillRect(0,0,256,96);x.fillStyle="#a6f08a";x.font="600 54px 'IBM Plex Mono',monospace";x.textAlign="right";x.fillText(fmt(F,2),200,70);x.font="600 30px 'IBM Plex Mono',monospace";x.fillText("Н",246,70);x.textAlign="left";sT.tex.needsUpdate=true}
+const strMat=new THREE.LineBasicMaterial({color:0xf5f0e0});const s1=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V()]),strMat),s2=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V()]),strMat);board.add(s1,s2);
+// Штатив қысқышы
+const clampG=new THREE.Group();scene.add(clampG);const cross=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.24,16),new THREE.MeshStandardMaterial({color:0xd0d4da,metalness:.95,roughness:.15}));cross.rotation.x=Math.PI/2;cross.position.set(0,-.006,.1);clampG.add(cross);
+const boss=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.035),new THREE.MeshStandardMaterial({color:0x4c5058,metalness:.85,roughness:.3}));boss.position.y=-.006;clampG.add(boss);clampG.children.forEach(m=>m.castShadow=true);
+// Бұрыш өлшегіш (топсада)
+const pT=canvasTex(512,512,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle="rgba(240,242,246,.92)";x.beginPath();x.moveTo(0,h);x.arc(0,h,w-4,-Math.PI/2,0);x.closePath();x.fill();x.strokeStyle="#222";x.fillStyle="#222";x.font="600 26px 'IBM Plex Mono',monospace";
+  for(let d=0;d<=50;d++){const a=-d*D2R,r1=d%10?w-40:w-70,r2=w-8;x.lineWidth=d%5?1.5:3;x.beginPath();x.moveTo(Math.cos(a)*r1,h+Math.sin(a)*r1);x.lineTo(Math.cos(a)*r2,h+Math.sin(a)*r2);x.stroke();if(d%10===0)x.fillText(d+"°",Math.cos(a)*(w-120)-10,h+Math.sin(a)*(w-120)+8)}});
+const protr=new THREE.Mesh(new THREE.PlaneGeometry(.2,.2),new THREE.MeshBasicMaterial({map:pT.tex,transparent:true,toneMapped:false,side:THREE.DoubleSide}));protr.position.set(HX+.1,HY+.1,.1);scene.add(protr);
+const needle=new THREE.Mesh(new THREE.BoxGeometry(.19,.002,.001),new THREE.MeshBasicMaterial({color:0xff3020}));needle.geometry.translate(.095,0,0);needle.position.set(HX,HY,.101);scene.add(needle);
+// Векторлар
+const AR={};[["g",0xff5a4a],["n",0x6ea8ff],["fr",0xffb454],["t",0x4fe08a],["gx",0xff9a8a],["gy",0xff9a8a]].forEach(([k,c])=>{AR[k]=new THREE.ArrowHelper(V(1,0,0),V(),.1,c,.018,.011);scene.add(AR[k])});
+const LB={};const lbBox=$("labels");[["g","mg","#ff7a6b"],["n","N","#6ea8ff"],["fr","Fүйк","#ffb454"],["t","F","#4fe08a"]].forEach(([k,t,c])=>{const d=document.createElement("div");d.className="flabel";d.style.color=c;d.textContent=t;lbBox.appendChild(d);LB[k]=d});
+// Интерфейс экраны
+const iT=canvasTex(512,96,null);const iLcd=new THREE.Mesh(new THREE.PlaneGeometry(.15,.028),new THREE.MeshBasicMaterial({map:iT.tex,toneMapped:false}));iLcd.position.set(.55,.835,.3375);scene.add(iLcd);
+function drawIface(){const x=iT.ctx;x.fillStyle="#1a2633";x.fillRect(0,0,512,96);x.fillStyle="#7fd3ff";x.font="600 40px 'IBM Plex Mono',monospace";x.fillText("α = "+(st.mat==="x"&&false?"?":fmt(st.ang,1)+"°"),16,62);x.fillText("F = "+fmt(st.F,2)+" Н",260,62);iT.tex.needsUpdate=true}
+
+/* --- Геометрия --- */
+const ang=()=>st.ang*D2R;
+function layout(){const a=ang();board.rotation.z=a;board.updateMatrixWorld();const L=(ROD_X-HX)/Math.cos(a);clampG.position.set(ROD_X,HY+L*Math.sin(a),ROD_Z);needle.rotation.z=a;
+  const M=MATS[st.mat];pad.material.color.setHex(M.c);weights[0].visible=st.m>=.4;weights[1].visible=st.m>=.6;placeBlock()}
+function placeBlock(){block.position.set(st.x,TOPY,0);const sx=st.x+.135,stretch=st.pulling?Math.max(0,st.T/K):0;sensor.position.set(sx,TOPY+.022,0);
+  const hook=V(st.x+.075,TOPY+.022,0);s1.geometry.setFromPoints([hook,V(sx-.03,TOPY+.022,0)]);
+  const show=st.mode==="pull";sensor.visible=s1.visible=s2.visible=show;s2.geometry.setFromPoints([V(sx+.03,TOPY+.022,0),V(DRUM-.01,.045,0)])}
+function blockW(){return board.localToWorld(V(st.x,TOPY+.03,0))}
+
+/* --- Модель --- */
+function physStep(h){const M=MATS[st.mat],a=ang(),m=st.m,g=m*G0,gx=g*Math.sin(a),N=g*Math.cos(a);
+  // Жіптің керілуі (тарту режимі): серіппелі датчик, қатаңдығы K
+  let T=0;if(st.mode==="pull"){if(st.pulling)st.reel+=PULLV*h;const ext=st.reel-(st.x-st.x0);T=ext>0?K*ext:0}
+  st.T=T;const drive=T-gx;   // үйкеліссіз қорытқы күш (жоғары оң)
+  if(st.stuck){if(Math.abs(drive)>M.ms*N){st.stuck=false;onSlipStart()}else{st.fr=-drive;st.v=0;return}}
+  const fr=-Math.sign(st.v||drive)*M.mk*N;const damp=st.mode==="pull"&&st.T>0?13*((st.pulling?PULLV:0)-st.v):0;let acc=(drive+fr+damp)/m;const vn=st.v+acc*h;
+  if(st.v!==0&&Math.sign(vn)!==Math.sign(st.v)&&Math.abs(drive)<=M.ms*N){st.v=0;st.stuck=true;st.fr=-drive;return}
+  st.v=vn;st.fr=fr;st.x+=st.v*h;
+  if(st.x<=XS){st.x=XS;if(st.v<0){if(st.slideT0!=null){onSlideEnd()}if(Math.abs(st.v)>.15)thud();st.v=0;st.stuck=true}}
+  if(st.x>=XTOP){st.x=XTOP;st.v=0;st.stuck=true;if(st.pulling)stopPull(true)}}
+function onSlipStart(){if(st.mode==="pull"&&st.pulling&&st.Tslip==null)st.Tslip=st.T;if(st.mode==="tilt"){st.lifting=0;st.crit=st.ang;st.slideT0=st.t;st.slideX0=st.x;noiseBurst(.25,500,.12);
+  $("oCr").textContent=MATS[st.mat].secret?fmt(st.ang,1)+"°":fmt(st.ang,1)+"°";$("calc").innerHTML=`Брусок α = <b>${fmt(st.ang,1)}°</b> кезінде сырғи бастады → μ₀ = tg α = <b>${fmt(Math.tan(ang()),3)}</b>`;$("rec").disabled=false;st.res={kind:"crit",ang:st.ang};lab.setHint("Брусок сырғыды! «Кестеге жазу» басыңыз",4000);
+  if(!MATS[st.mat].secret&&st.mat==="wood")M.done("crit")}}
+function onSlideEnd(){const t=st.t-st.slideT0,s=st.slideX0-XS;if(t>.05){const a=2*s/t/t;$("calc").innerHTML+=`<br>Сырғу: s = ${fmt(s,3)} м, t = ${fmt(t,3)} с → a = 2s/t² = ${fmt(a,2)} м/с²`}st.slideT0=null}
+
+/* --- Басқару --- */
+function setAng(v){st.ang=Math.max(0,Math.min(40,Math.round(v*10)/10));$("ang").value=st.ang;$("av").textContent=fmt(st.ang,1)+"° · tg α = "+fmt(Math.tan(st.ang*D2R),3);layout()}
+$("ang").addEventListener("input",e=>{st.lifting=0;setAng(+e.target.value)});
+Object.entries(MATS).forEach(([k,M])=>{const b=document.createElement("button");b.textContent=M.n;b.dataset.k=k;b.setAttribute("aria-pressed",k===st.mat);$("mat").appendChild(b)});
+$("mat").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.mat=b.dataset.k;$("mat").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));resetBlock();layout()};
+MASSES.forEach(m=>{const b=document.createElement("button");b.textContent=fmt(m,1)+" кг";b.dataset.m=m;b.setAttribute("aria-pressed",m===st.m);$("mass").appendChild(b)});
+$("mass").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.m=+b.dataset.m;$("mass").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));resetBlock();layout()};
+$("vec").onchange=e=>st.vec=e.target.checked;$("comp").onchange=e=>st.comp=e.target.checked;
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
+function setMode(m){st.mode=m;$("mTilt").setAttribute("aria-pressed",m==="tilt");$("mPull").setAttribute("aria-pressed",m==="pull");$("tiltRow").hidden=m!=="tilt";$("pullRow").hidden=m!=="pull";resetBlock();
+  $("calc").innerHTML=m==="tilt"?"Тақтаны баяу көтеріңіз: брусок сырғи бастаған бұрыш тыныштық үйкелісінің коэффициентін береді, μ₀ = tg α.":"Мотор жіпті 5 см/с жылдамдықпен тартады. Датчик F(t) графигін сызады: алдымен шың (тыныштық үйкелісі), сосын тұрақты мән.";layout()}
+$("mTilt").onclick=()=>setMode("tilt");$("mPull").onclick=()=>setMode("pull");
+function resetBlock(){st.crit=null;st.x=st.mode==="pull"?XSTART:.62;st.x0=st.x;st.v=0;st.stuck=true;st.pulling=false;st.reel=0;st.T=0;st.F=0;st.lifting=0;st.log=[];st.res=null;st.slideT0=null;$("rec").disabled=true;["oCr","oMax","oAvg"].forEach(i=>$(i).textContent="—");
+  $("pull").innerHTML='▶ Тартуды бастау <small style="opacity:.6;font-weight:500">(Space)</small>';drawGraph()}
+$("back").onclick=()=>{resetBlock();layout()};
+$("lift").onclick=()=>{if(st.crit!=null&&(st.x<=XS+1e-3||!st.stuck)){st.crit=null;resetBlock();setAng(Math.max(0,st.ang-10))}st.lifting=st.lifting>0?0:1;lab.setHint(st.lifting?"Тақта баяу көтеріліп жатыр…":"",2500)};
+$("down").onclick=()=>{st.lifting=0;resetBlock();setAng(0)};
+function startPull(){if(st.mode!=="pull")return;if(st.pulling){stopPull(false);return}if(st.x>=XTOP-.01)resetBlock();st.x0=st.x;st.reel=0;st.log=[];st.t0=st.t;st.pulling=true;st.Tslip=null;$("pull").textContent="■ Тоқтату";beep(260,.08,.05,"sawtooth")}
+function stopPull(auto){st.pulling=false;$("pull").innerHTML='↺ Қайта тарту <small style="opacity:.6;font-weight:500">(Space)</small>';
+  const L=st.log;if(L.length<20)return;const Fmax=Math.max(...L.map(q=>q[1]));const tail=L.filter(q=>q[0]>L[L.length-1][0]*.45);const Favg=tail.reduce((a,q)=>a+q[1],0)/tail.length;
+  const a=ang(),N=st.m*G0*Math.cos(a),gx=st.m*G0*Math.sin(a),Fr=Favg-gx,mu=Fr/N;st.res={kind:"pull",ang:st.ang,Fmax,Favg,N,Fr,mu};
+  $("oMax").textContent=fmt(Fmax,2)+" Н";$("oAvg").textContent=fmt(Favg,2)+" Н";$("rec").disabled=false;
+  $("calc").innerHTML=`F орташа = ${fmt(Favg,2)} Н, mg·sinα = ${fmt(gx,2)} Н<br>F үйк = F − mg·sinα = <b>${fmt(Fr,2)} Н</b>, N = mg·cosα = ${fmt(N,2)} Н<br>μ = F үйк / N = <b>${fmt(mu,3)}</b>`+(st.Tslip!=null&&st.Tslip>Favg*1.03?`<br>Брусок қозғалған сәтте F = ${fmt(st.Tslip,2)} Н → μ₀ = (F − mg·sinα)/N ≈ ${fmt((st.Tslip-gx)/N,3)}`:"");
+  if(Fmax>Favg*1.08)M.done("peak");if(st.ang>=15&&!MATS[st.mat].secret)M.done("up")}
+$("pull").onclick=startPull;
+
+/* --- Кесте --- */
+function record(){const r=st.res;if(!r)return;const M=MATS[st.mat];const a=r.ang*D2R,N=st.m*G0*Math.cos(a);
+  const row=r.kind==="crit"?{kind:"Сырғу бұрышы",ang:r.ang,N,F:null,Fr:st.m*G0*Math.sin(a),mu:Math.tan(a),static:true}:{kind:"Тарту",ang:r.ang,N:r.N,F:r.Favg,Fr:r.Fr,mu:r.mu,static:false};
+  rows.push({n:rows.length+1,mat:st.mat,m:st.m,...row});$("rec").disabled=true;renderTable();checkMissions();drawGraph()}
+$("rec").onclick=record;
+function renderTable(){$("tEmpty").hidden=rows.length>0;$("tb").innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${MATS[r.mat].n} · ${fmt(r.m,1)} кг</td><td>${r.kind}</td><td>${fmt(r.ang,1)}°</td><td>${fmt(r.N,2)}</td><td>${r.F!=null?fmt(r.F,2):"—"}</td><td>${fmt(r.Fr,2)}</td><td>${r.static?"μ₀ = ":"μ = "}${fmt(r.mu,3)}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{rows.length=0;renderTable();drawGraph()};
+$("csv").onclick=()=>{const head="№;табан;m (кг);тәжірибе;α (°);N (Н);F (Н);Fүйк (Н);μ\n";const body=rows.map(r=>[r.n,MATS[r.mat].n,r.m,r.kind,r.ang,r.N.toFixed(3),r.F!=null?r.F.toFixed(3):"",r.Fr.toFixed(3),r.mu.toFixed(3)].join(";").replace(/\./g,",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+head+body],{type:"text/csv"}));a.download="көлбеу-жазықтық.csv";a.click()};
+
+/* --- Графиктер --- */
+const gc=$("graph");let gMode="F";
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const {c,X,Y}=G;
+  if(gMode==="F"){$("gTitle").textContent="Датчиктің көрсеткіші F(t)";const L=st.log;const tm=Math.max(4,L.length?L[L.length-1][0]*1.05:4),fm=nice(Math.max(.5,...L.map(q=>q[1]))*1.15);G.axes(tm,fm,"t, с","F, Н");
+    if(L.length>1)G.line(L.map(q=>[X(q[0],tm),Y(q[1],fm)]),"#4fe08a",2);if(st.res&&st.res.kind==="pull"){G.line([[X(0,tm),Y(st.res.Favg,fm)],[X(tm,tm),Y(st.res.Favg,fm)]],"#93a0b8",1,[5,4])}
+    $("fit").textContent=st.mode==="pull"?"Жасыл: датчик · үзік: орташа мән (тегіс бөлік)":"График «Датчикпен тарту» режимінде сызылады."}
+  else{$("gTitle").textContent="Сырғанау үйкелісі F үйк(N)";const pts=rows.filter(r=>!r.static&&r.mat===st.mat);const xm=nice(Math.max(2,...pts.map(r=>r.N))*1.1),ym=nice(Math.max(.5,...pts.map(r=>r.Fr))*1.15);G.axes(xm,ym,"N, Н","F үйк, Н");
+    pts.forEach(r=>G.dot(X(r.N,xm),Y(r.Fr,ym),"#ffb454"));if(pts.length>=2){const k=pts.reduce((a,r)=>a+r.N*r.Fr,0)/pts.reduce((a,r)=>a+r.N*r.N,0);G.line([[X(0,xm),Y(0,ym)],[X(xm,xm),Y(k*xm,ym)]],"#6ea8ff",2);$("fit").textContent=`${MATS[st.mat].n}: F үйк = ${fmt(k,3)}·N → μ ≈ ${fmt(k,3)} (${pts.length} нүкте)`}
+    else $("fit").textContent=`${MATS[st.mat].n} табанымен әртүрлі массада кемінде 2 тарту өлшеуін жазыңыз.`}}
+$("gF").onclick=()=>{gMode="F";$("gF").setAttribute("aria-pressed","true");$("gN").setAttribute("aria-pressed","false");drawGraph()};
+$("gN").onclick=()=>{gMode="N";$("gN").setAttribute("aria-pressed","true");$("gF").setAttribute("aria-pressed","false");drawGraph()};
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"crit",t:"Сырғу бұрышы",d:"Ағаш бруcокпен тақтаны баяу көтеріп, сырғу бұрышын табыңыз: μ₀ = tg α."},
+  {id:"flat",t:"Көлденең тарту",d:"α = 0 кезінде бруcокты датчикпен тартып, μ = F / mg табыңыз (кестеге жазыңыз)."},
+  {id:"peak",t:"Тыныштық шыңы",d:"F(t) графигінде F max орташа күштен үлкен екенін көріңіз."},
+  {id:"line",t:"F үйк ∼ N",d:"Бір табанмен 3 түрлі массада тартып, F үйк(N) графигін тұрғызыңыз."},
+  {id:"up",t:"Көлбеу бойымен жоғары",d:"α ≥ 15° кезінде бруcокты тартыңыз: F = mg(sinα + μcosα)."},
+  {id:"mx",t:"Белгісіз табан",d:"«X» табанының сырғанау үйкелісінің коэффициентін 0,02 дәлдікпен табыңыз.",
+   extra:done=>done?`<small>Табылды: μ = ${fmt(MATS.x.mk,3)}</small>`:`<div class="ans"><input id="xIn" inputmode="decimal" placeholder="μ" aria-label="X табанының μ мәні"><button id="xGo">Тексеру</button></div><div class="msg" id="xMsg"></div>`}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-2.1-mis",onRender:()=>{const g=$("xGo");if(g)g.onclick=()=>{const v=parseFloat(($("xIn").value||"").replace(",","."));const ok=Math.abs(v-MATS.x.mk)<=.02;$("xMsg").textContent=isNaN(v)?"Санды енгізіңіз.":ok?"Дұрыс!":v>MATS.x.mk?"Көп.":"Аз.";$("xMsg").style.color=ok?"var(--ok)":"var(--hot)";if(ok)M.done("mx")}}});
+function checkMissions(){const r=rows[rows.length-1];if(!r)return;if(!r.static&&r.ang<.01&&r.mat!=="x")M.done("flat");
+  const pts=rows.filter(x=>!x.static&&x.mat===r.mat);if(new Set(pts.map(x=>x.m)).size>=3)M.done("line")}
+M.render();
+
+/* --- Қолмен басқару: брусокты тақта бойымен жылжыту, тақтаны көтеру, датчикті басу --- */
+const gBlock=lab.grab(block,{tip:"Брусокты тақта бойымен жылжыту",enabled:()=>!st.pulling&&!st.lifting&&st.stuck,
+  start(){gBlock.line=[board.localToWorld(V(XS,TOPY,0)),board.localToWorld(V(XTOP,TOPY,0))]},get:()=>(st.x-XS)/(XTOP-XS),
+  set(t){st.x=XS+t*(XTOP-XS);st.x0=st.x;st.v=0;st.crit=null;placeBlock()},val:()=>"x = "+fmt(st.x,2)+" м"});
+lab.grab(board,{tip:"Тақтаны көтеру / түсіру",slider:"ang",angle:{c:V(HX,HY,0),n:V(0,0,1),ref:V(1,0,0),a0:0,a1:40*D2R},val:()=>"α = "+fmt(st.ang,1)+"°"});
+lab.clickable(sensor,()=>startPull(),()=>st.pulling?"Датчик: тартуды тоқтату":"Датчик: тартуды бастау",()=>st.mode==="pull");
+
+/* --- Пернелер --- */
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;
+  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();if(st.mode==="tilt")$("lift").click();else startPull()}
+  else if(e.code==="ArrowUp"){e.preventDefault();st.lifting=0;setAng(st.ang+1)}else if(e.code==="ArrowDown"){e.preventDefault();st.lifting=0;setAng(st.ang-1)}
+  else if(e.code==="KeyR"){resetBlock();layout()}else if(e.code==="KeyV"){st.vec=!st.vec;$("vec").checked=st.vec}});
+
+/* --- Кадр сайын --- */
+let lAcc=0,gAcc=0,snd=0;
+lab.onUpdate(dt0=>{const h=Math.min(.05,dt0)*st.speed;st.t+=h;
+  if(st.lifting&&st.stuck){st.ang=Math.min(40,st.ang+h*1.5);if(st.ang>=40)st.lifting=0;$("ang").value=st.ang;$("av").textContent=fmt(st.ang,1)+"° · tg α = "+fmt(Math.tan(st.ang*D2R),3);board.rotation.z=ang();layout()}
+  const n=Math.max(1,Math.ceil(h/.0005));for(let i=0;i<n;i++)physStep(h/n);
+  st.F=st.mode==="pull"?st.T+(Math.random()-.5)*.01:0;if(st.pulling){st.log.push([st.t-st.t0,Math.max(0,st.F)]);if(st.log.length>3000)st.log.shift()}
+  placeBlock();lAcc+=dt0;if(lAcc>.12){lAcc=0;drawSensor(Math.max(0,st.F));drawIface()}gAcc+=dt0;if(gAcc>.15&&st.pulling){gAcc=0;drawGraph()}
+  if(!st.stuck&&Math.abs(st.v)>.02){snd+=dt0;if(snd>.06){snd=0;noiseBurst(.05,300+Math.abs(st.v)*800,.03)}}});
+const v3=new THREE.Vector3();
+function arrow(k,o,dir,F,show){const A=AR[k];A.visible=show&&F>.005;if(!A.visible){if(LB[k])LB[k].hidden=true;return}const L=Math.min(.35,.02+F*.05);A.position.copy(o);A.setDirection(dir);A.setLength(L,.018,.011);
+  if(LB[k]){const r=renderer.domElement.getBoundingClientRect();v3.copy(o).addScaledVector(dir,L+.02).project(camera);LB[k].hidden=v3.z>1;LB[k].style.left=((v3.x+1)/2*r.width)+"px";LB[k].style.top=((1-v3.y)/2*r.height)+"px";LB[k].textContent=({g:"mg",n:"N",fr:"Fүйк",t:"F"})[k]+" "+fmt(F,2)}}
+lab.after=()=>{const a=ang(),m=st.m,g=m*G0,N=g*Math.cos(a),c=blockW();const along=V(Math.cos(a),Math.sin(a),0),perp=V(-Math.sin(a),Math.cos(a),0);
+  arrow("g",c,V(0,-1,0),g,st.vec);arrow("n",c,perp,N,st.vec);const fr=st.fr||0;arrow("fr",c.clone().addScaledVector(perp,-.025),fr>=0?along:along.clone().negate(),Math.abs(fr),st.vec);arrow("t",c.clone().addScaledVector(along,.05),along,st.mode==="pull"?st.T:0,st.vec);
+  arrow("gx",c,along.clone().negate(),g*Math.sin(a),st.vec&&st.comp);arrow("gy",c,perp.clone().negate(),N,st.vec&&st.comp);
+  const M=MATS[st.mat];$("oG").textContent=fmt(g,2);$("oN").textContent=fmt(N,2);$("oTg").textContent=fmt(Math.tan(a),3);$("oF").textContent=st.mode==="pull"?fmt(Math.max(0,st.F),2):"—";$("oFr").textContent=fmt(Math.abs(fr),2);$("oV").textContent=fmt(Math.abs(st.v)*100,1);
+  $("hud").textContent=`${M.n} табан · m = ${fmt(m,1)} кг\nα = ${fmt(st.ang,1)}°\n${st.stuck?"брусок тыныштықта":"брусок сырғып барады"}\nF үйк = ${fmt(Math.abs(fr),2)} Н${st.stuck?" (тыныштық)":" (сырғанау)"}`};
+
+setAng(0);setMode("tilt");renderTable();drawSensor(0);drawIface();lab.cam(0);lab.start();
+lab.setHint("Тақтаны баяу көтеріңіз (Space): брусок қай бұрышта сырғиды?",6000);
+</script>
+</body>
+</html>

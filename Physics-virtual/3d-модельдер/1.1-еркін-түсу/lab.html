@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Еркін түсу · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Еркін түсу · 3D зертхана</h1><p class="sub">Кинематика · 1.1 · фотоқақпалар мен электрондық секундомер арқылы еркін түсу үдеуін (g) анықтау, Ньютон түтігі</p></div>
+  <div class="hb"><a class="btn" href="Физика%20зертханасы.html">← Зертханалар</a><a class="btn" href="1.2%20Шеңбер%20бойымен%20қозғалыс%203D%20зертхана.html">1.2 →</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="1" aria-pressed="true">1×</button><button data-sp="0.25">¼×</button><button data-sp="0.05">1/20×</button>
+    </div>
+    <div class="glabel" id="gl1">1</div><div class="glabel" id="gl2">2</div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tabs" role="tablist"><button id="tabFall" aria-pressed="true">Еркін түсу</button><button id="tabTube" aria-pressed="false">Ньютон түтігі</button></div>
+      <div id="paneFall">
+        <div class="lbl">Дене</div>
+        <div class="chips" id="bodies"></div>
+        <div class="lbl">Планета</div>
+        <select id="planet"></select>
+        <label class="tog"><input type="checkbox" id="air" checked> Ауа кедергісі</label>
+        <label class="tog"><input type="checkbox" id="err" checked> Электромагниттің кідірісі (~1 мс)</label>
+        <label class="tog"><input type="checkbox" id="strobe" checked> Стробоскоп (әр 0,05 с сайын із)</label>
+        <div class="lbl">1-қақпа: магниттен қашықтығы <b id="d1v"></b></div>
+        <input type="range" id="d1" min="10" max="170" step="0.5" value="40" aria-label="1-қақпаның қашықтығы, см">
+        <div class="lbl">2-қақпа: магниттен қашықтығы <b id="d2v"></b></div>
+        <input type="range" id="d2" min="10" max="170" step="0.5" value="120" aria-label="2-қақпаның қашықтығы, см">
+        <div class="row2"><button class="go" id="drop">▶ Тастау <small style="opacity:.6;font-weight:500">(Space)</small></button></div>
+        <div class="lcd" aria-live="polite"><span>t₁</span><b id="t1">—</b><span>t₂</span><b id="t2">—</b><span>Δt</span><b id="dt">—</b></div>
+        <div class="calc" id="calc"></div>
+      </div>
+      <div id="paneTube" hidden>
+        <p class="sub" style="margin-top:8px">Ішінде тиын мен қауырсын бар шыны түтік. Ауаны сорып, түтікті аударыңыз: денелер бірге түсе ме?</p>
+        <div class="lbl">Түтіктегі қысым <b id="pv">101,3 кПа</b></div>
+        <div class="gauge"><i id="pbar"></i></div>
+        <div class="row2"><button id="pump">Ауаны сору</button><button id="vent">Ауаны жіберу</button></div>
+        <div class="row2"><button class="go" id="flip">⟲ Түтікті аудару <small style="opacity:.6;font-weight:500">(Space)</small></button></div>
+        <div class="lcd"><span>тиын</span><b id="tc">—</b><span>қауырсын</span><b id="tf">—</b></div>
+        <p class="calc" id="tubeNote"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">Жылдамдық графигі v(t)</h2><div class="tabs" style="flex:none"><button id="gV" aria-pressed="true">v(t)</button><button id="gH" aria-pressed="false">h(t²)</button></div></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Өлшеу кестесі</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead><tr><th>№</th><th>Дене · планета</th><th>h₁, м</th><th>t₁, с</th><th>h₂, м</th><th>t₂, с</th><th>g = 2h₂/t₂²</th><th>g (2 қақпа)</th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Әзірге өлшеу жоқ. «Тастау» батырмасын басыңыз: нәтиже кестеге өздігінен жазылады.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">h = g·t² / 2<small>бастапқы жылдамдық нөл</small></div>
+    <div class="eq">v = g·t<small>t уақыттағы жылдамдық</small></div>
+    <div class="eq">g = 2·[(√h₂ − √h₁) / (t₂ − t₁)]²<small>екі қақпа әдісі</small></div>
+    <details><summary>Неге екі қақпа?</summary><p>Электромагниттің тогы ажыратылғанда секундомер бірден іске қосылады, бірақ магнит денені бірнеше миллисекундтан кейін ғана босатады. Сондықтан әр уақыт сәл ұзағырақ өлшенеді де, g = 2h/t² формуласы аздау мән береді. Екі қақпаның уақыт айырымында бұл кідіріс қысқарып кетеді.</p></details>
+    <details><summary>Ауа кедергісі</summary><p>Ауада денеге a = g − k·v² үдеу әсер етеді, мұндағы k = ρ·C·S / (2m). Ауыр әрі кішкентай болат шар үшін k өте аз, ал жеңіл теннис шары мен қауырсын үшін үлкен. Вакуумда барлық денелер бірдей үдеумен түседі. Мұны Галилей болжаған, ал Ньютон түтігі көрсетеді.</p></details>
+    <details><summary>Болат емес денелер қалай ілінеді?</summary><p>Ағаш шарға, теннис шарына, қағазға және қауырсынға жұқа болат пластина жабыстырылған: оның массасы ескерілмейтіндей аз.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>Болат шарды таңдаңыз, планета ретінде Жерді қалдырыңыз.</li>
+      <li>Фотоқақпаларды әртүрлі биіктікке қойып, 5–6 рет тастаңыз.</li>
+      <li>«h(t²)» графигін ашыңыз: нүктелер түзудің бойында жатуы керек, оның еңісі g/2-ге тең.</li>
+      <li>«Электромагниттің кідірісі» қосулы және өшірулі кезде g = 2h/t² мен екі қақпа әдісін салыстырыңыз.</li>
+      <li>Теннис шары мен қауырсынды ауада және вакуумда тастаңыз. Не өзгерді?</li>
+      <li>«Белгісіз планетаны» таңдап, ондағы g-ны анықтаңыз. Терезеге қараңыз: сыртта басқа әлем!</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 1.1 Еркін түсу ===================== */
+const GLB_APP="__GLB_APP__",GLB_GATE="__GLB_GATE__",GLB_TUBE="__GLB_TUBE__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const PX=0.16, Y_CORE=1.875, Y_SAND=0.095;   // шардың осі, магнит өзегінің төменгі беті, құм беті (м)
+const BODIES={
+  steel:{name:"Болат шар",r:.010,m:.0327,cd:.47,icon:"●"},
+  wood:{name:"Ағаш шар",r:.015,m:.0085,cd:.47,icon:"●"},
+  pong:{name:"Теннис шары",r:.020,m:.0027,cd:.47,icon:"○"},
+  paper:{name:"Қағаз кесегі",r:.020,m:.0015,cd:.80,icon:"✦"},
+  feather:{name:"Қауырсын",r:.010,m:.0003,k:20,icon:"❦"}
+};
+const PLANETS={earth:{name:"Жер",g:9.81,rho:1.2},moon:{name:"Ай",g:1.62,rho:0},mars:{name:"Марс",g:3.71,rho:0.02},jupiter:{name:"Юпитер",g:24.79,rho:0.16},x:{name:"Белгісіз планета",g:0,rho:0,secret:true}};
+const st={body:"steel",planet:"earth",air:true,err:true,strobe:true,d1:.40,d2:1.20,speed:1,mode:"fall",phase:"ready",sim:null,t:0,flash:[0,0],graph:"v",hit:[false,false]};
+const SAVE="fizlab-1.1-3d";let saved={};try{saved=JSON.parse(localStorage.getItem(SAVE)||"{}")}catch(e){}
+PLANETS.x.g=saved.xg||(2.5+Math.random()*12.5);saved.xg=PLANETS.x.g;
+const persist=()=>{try{localStorage.setItem(SAVE,JSON.stringify(saved))}catch(e){}};persist();
+const rows=[];
+
+const MESH={};
+const lab=await makeLab({stage:$("stage"),id:"1.1",focus:V(.1,1,0),
+  cam:[V(1.55,1.5,3.0),V(-.12,.95,0)],
+  cams:[{name:"Жалпы көрініс",p:V(1.55,1.5,3.0),t:V(-.12,.95,0)},{name:"Электромагнит",p:V(.62,1.98,.62),t:V(.16,1.8,0)},
+    {name:"Денені бақылау",follow:()=>{const m=MESH[st.body].position;return {t:m,p:V(m.x+.55,m.y+.12,.78)}}},
+    {name:"Секундомер",p:V(.62,.34,.58),t:V(.5,.07,0)},{name:"Ньютон түтігі",p:V(-.25,1.25,2.3),t:V(-1.0,.92,0),on:()=>setMode("tube",true)},{name:"Бүкіл кабинет",p:V(3.4,2.6,4.2),t:V(-.6,1.0,-.6)}],
+  board:(x,w,h)=>{x.font="600 64px 'IBM Plex Mono',monospace";x.fillText("h = g·t²/2",60,120);x.fillText("v = g·t",60,215);x.font="46px 'IBM Plex Mono',monospace";x.fillText("g ≈ 9,81 м/с²",60,305);
+    x.font="38px 'IBM Plex Sans',sans-serif";x.fillText("Галилей: вакуумда барлық",60,400);x.fillText("денелер бірдей үдеумен түседі",60,450);
+    x.lineWidth=5;x.beginPath();x.moveTo(820,500);x.lineTo(820,90);x.moveTo(820,500);x.lineTo(1250,500);x.stroke();x.beginPath();for(let i=0;i<=30;i++){const s=i/30;x.lineTo(820+s*400,500-s*s*380)}x.stroke();x.font="34px 'IBM Plex Mono',monospace";x.fillText("h",790,110);x.fillText("t",1240,545)},
+  help:`<p class="sub">Болат шарды электромагнитке іліп, «Тастау» батырмасын басыңыз. Фотоқақпалар шардың өту уақытын секундомерге жібереді. Қақпаларды тышқанмен тартып немесе сырғытпамен жылжытыңыз.</p>`,
+  keys:[["Space","тастау / қайта ілу / түтікті аудару"],["Q / A","1-қақпаны жоғары / төмен"],["W / S","2-қақпаны жоғары / төмен"],["T","еркін түсу ↔ Ньютон түтігі"]],
+  tour:[{sel:"#stage",text:"Бұл — физика кабинеті. Тышқанмен сахнаны айналдырыңыз, дөңгелекпен жақындатыңыз. Терезеге де қараңыз!"},
+    {sel:"#bodies",text:"Тасталатын денені таңдаңыз: болат шардан қауырсынға дейін."},
+    {sel:"#d1",text:"Фотоқақпалардың биіктігін осы жерден немесе 3D сахнада көк қақпаны тартып өзгертесіз."},
+    {sel:"#drop",text:"«Тастау» батырмасы (немесе Space). Секундомер уақытты өзі өлшейді."},
+    {sel:"#tableCard",text:"Әр өлшеу кестеге жазылады. Графиктен g-ны табыңыз."},
+    {sel:"#misCard",text:"Тапсырмаларды орындап, зерттеушіге айналыңыз!"}]});
+const {scene,camera,controls,renderer}=lab;
+
+/* --- Аспаптар (Sculta) --- */
+const [gA,gG,gT]=await Promise.all([parseGLB(GLB_APP),parseGLB(GLB_GATE),parseGLB(GLB_TUBE)]);
+const byName=(root,n)=>root.getObjectByName(n);
+const app=shadowAll(gA.scene);scene.add(app);
+// Сызғыш: 0 белгісі магнит өзегінің төменгі бетінде
+const rulerT=canvasTex(128,4096,(x,w,h)=>{x.fillStyle="#f1efe6";x.fillRect(0,0,w,h);x.fillStyle="#1a1a1a";
+  for(let cm=0;cm<=180;cm++){const y=cm/180*h;const L=cm%10===0?70:cm%5===0?46:28;x.fillRect(0,y-1.5,L,3);
+    if(cm%10===0&&cm>0){x.font="600 34px 'IBM Plex Mono',monospace";x.fillText(String(cm),78,y+12)}}x.fillStyle="#c0392b";x.fillRect(0,0,w,6)});
+const ruler=new THREE.Mesh(new THREE.PlaneGeometry(.042,1.8),new THREE.MeshStandardMaterial({map:rulerT.tex,roughness:.6}));ruler.position.set(-.075,Y_CORE-.9,-.0262);scene.add(ruler);
+// Секундомер экраны
+const lcdT=canvasTex(512,160,null);
+const lcd=new THREE.Mesh(new THREE.PlaneGeometry(.18,.05),new THREE.MeshBasicMaterial({map:lcdT.tex,toneMapped:false}));lcd.position.set(.5,.065,.0385);scene.add(lcd);
+function drawLCD(a,b,c){const x=lcdT.ctx;x.fillStyle="#18281c";x.fillRect(0,0,512,160);x.fillStyle="#a6f08a";x.font="600 46px 'IBM Plex Mono',monospace";
+  x.fillText("t1 "+a,18,62);x.fillText("t2 "+b,18,124);x.font="600 30px 'IBM Plex Mono',monospace";x.fillStyle="#6fa65e";x.fillText("Δt "+c,330,145);x.fillText("с",470,62);lcdT.tex.needsUpdate=true}
+drawLCD("0,0000","0,0000","0,0000");
+// Фотоқақпалар
+const gates=[gG.scene,gG.scene.clone(true)];
+gates.forEach((g,i)=>{shadowAll(g);g.traverse(m=>{m.userData.gate=i;if(m.isMesh&&m.name==="eyes"){m.material=m.material.clone();g.userData.led=m.material}});scene.add(g)});
+// Лазер сәулесі (қақпаның ішінде жұқа қызыл сызық)
+gates.forEach(g=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(.0008,.0008,.07,6),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.7}));b.rotation.x=Math.PI/2;b.position.set(PX,0,0);g.add(b);g.userData.beam=b});
+// Электромагнит индикаторы
+const magLed=new THREE.Mesh(new THREE.SphereGeometry(.006,12,8),new THREE.MeshStandardMaterial({color:0x220000,emissive:0xff2010,emissiveIntensity:3}));magLed.position.set(PX,1.968,.03);scene.add(magLed);
+
+// Ньютон түтігі
+const TUBE_X=-1.0,TUBE_Y=1.05;
+const pivot=new THREE.Group();pivot.position.set(TUBE_X,TUBE_Y,0);scene.add(pivot);
+const tubeRoot=shadowAll(gT.scene);
+["glass","caps","valve"].forEach(n=>{const o=byName(tubeRoot,n);o.position.y-=.5;pivot.add(o)});
+pivot.getObjectByName("glass").traverse(m=>{if(m.isMesh){m.material=new THREE.MeshPhysicalMaterial({color:0xdcefff,roughness:.04,metalness:0,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false,clearcoat:1,clearcoatRoughness:.05});m.castShadow=false}});
+const pumpG=new THREE.Group();["pump","gauge"].forEach(n=>pumpG.add(byName(tubeRoot,n)));pumpG.position.set(TUBE_X+.05,0,.12);scene.add(pumpG);
+const needle=new THREE.Mesh(new THREE.BoxGeometry(.003,.034,.002),new THREE.MeshBasicMaterial({color:0xff3b30}));
+const needleHub=new THREE.Group();needleHub.position.set(.4,.09,.0515);needleHub.add(needle);needle.position.y=.014;pumpG.add(needleHub);
+const dialT=canvasTex(128,128,(x)=>{x.fillStyle="#f5f3ea";x.beginPath();x.arc(64,64,62,0,7);x.fill();x.strokeStyle="#222";x.lineWidth=3;for(let i=0;i<=10;i++){const a=-Math.PI*.75+i/10*Math.PI*1.5;x.beginPath();x.moveTo(64+Math.sin(a)*52,64-Math.cos(a)*52);x.lineTo(64+Math.sin(a)*42,64-Math.cos(a)*42);x.stroke()}x.fillStyle="#222";x.font="600 16px sans-serif";x.textAlign="center";x.fillText("кПа",64,96)});
+const dial=new THREE.Mesh(new THREE.CircleGeometry(.04,40),new THREE.MeshBasicMaterial({map:dialT.tex}));dial.position.set(.4,.09,.051);pumpG.add(dial);
+const steel=new THREE.MeshStandardMaterial({color:0x9aa3b0,metalness:.9,roughness:.25}),iron=new THREE.MeshStandardMaterial({color:0x2a2e36,metalness:.6,roughness:.45});
+const tStand=new THREE.Group();
+const tb=new THREE.Mesh(new THREE.BoxGeometry(.34,.03,.28),iron);tb.position.set(TUBE_X,.015,-.1);
+const tr=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.12,32),steel);tr.position.set(TUBE_X,.59,-.14);
+const ax=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.1,24),steel);ax.rotation.x=Math.PI/2;ax.position.set(TUBE_X,TUBE_Y,-.09);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.046,.007,12,40),steel);ring.rotation.x=Math.PI/2;pivot.add(ring);
+tStand.add(tb,tr,ax);shadowAll(tStand);scene.add(tStand);
+const coin=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.0025,40),new THREE.MeshStandardMaterial({color:0xd8b24a,metalness:1,roughness:.25}));
+function makeFeather(len){const g=new THREE.Group();const sh=new THREE.Shape();sh.moveTo(0,0);sh.bezierCurveTo(len*.22,len*.18,len*.2,len*.75,0,len);sh.bezierCurveTo(-len*.18,len*.7,-len*.2,len*.2,0,0);
+  const vt=canvasTex(64,256,(x,w,h)=>{const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#fffdf6");gr.addColorStop(1,"#d9cdb7");x.fillStyle=gr;x.fillRect(0,0,w,h);x.strokeStyle="rgba(150,130,100,.35)";x.lineWidth=1;for(let y=0;y<h;y+=5){x.beginPath();x.moveTo(w/2,y);x.lineTo(0,y-14);x.moveTo(w/2,y);x.lineTo(w,y-14);x.stroke()}});
+  const geo=new THREE.ShapeGeometry(sh,16);const uv=geo.attributes.uv,p=geo.attributes.position;for(let i=0;i<uv.count;i++){uv.setXY(i,(p.getX(i)/(len*.44))+.5,p.getY(i)/len);p.setZ(i,Math.pow(p.getX(i)/len,2)*.6)}
+  const vane=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:vt.tex,side:THREE.DoubleSide,roughness:.9,transparent:true,opacity:.96}));
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.0008,.0012,len*1.15,8),new THREE.MeshStandardMaterial({color:0xe9dfc8,roughness:.6}));shaft.position.y=len*.5;
+  g.add(vane,shaft);vane.position.y=len*.08;g.traverse(m=>{if(m.isMesh)m.castShadow=true});return g}
+const tFeather=new THREE.Group();const tfm=makeFeather(.05);tfm.rotation.z=Math.PI/2;tfm.position.x=-.025;tFeather.add(tfm);
+coin.castShadow=true;pivot.add(coin,tFeather);
+
+/* --- Түсетін денелер --- */
+function woodTex(){return canvasTex(256,256,(x,w,h)=>{x.fillStyle="#b07a44";x.fillRect(0,0,w,h);for(let i=0;i<40;i++){x.strokeStyle=`rgba(90,50,20,${.15+Math.random()*.2})`;x.lineWidth=1+Math.random()*3;x.beginPath();const y=Math.random()*h;x.moveTo(0,y);x.bezierCurveTo(w*.3,y+10,w*.6,y-10,w,y+5);x.stroke()}}).tex}
+function paperGeo(r){const g=new THREE.IcosahedronGeometry(r,2),p=g.attributes.position;const v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=1+.22*Math.sin(v.x*310+v.y*170)*Math.cos(v.z*260);v.multiplyScalar(n);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();return g}
+Object.assign(MESH,{
+  steel:new THREE.Mesh(new THREE.SphereGeometry(BODIES.steel.r,48,32),new THREE.MeshStandardMaterial({color:0xd7dde6,metalness:1,roughness:.12})),
+  wood:new THREE.Mesh(new THREE.SphereGeometry(BODIES.wood.r,40,28),new THREE.MeshStandardMaterial({map:woodTex(),roughness:.7})),
+  pong:new THREE.Mesh(new THREE.SphereGeometry(BODIES.pong.r,48,32),new THREE.MeshStandardMaterial({color:0xfff7ee,roughness:.45})),
+  paper:new THREE.Mesh(paperGeo(BODIES.paper.r),new THREE.MeshStandardMaterial({color:0xf3f1ea,roughness:.95,flatShading:true})),
+  feather:(()=>{const g=new THREE.Group(),f=makeFeather(.075);f.rotation.z=Math.PI/2;f.position.x=-.037;g.add(f);return g})()});
+Object.values(MESH).forEach(m=>{m.traverse(o=>{if(o.isMesh)o.castShadow=true});m.visible=false;scene.add(m)});
+const ghosts=new THREE.Group();scene.add(ghosts);
+const ghostMat=new THREE.MeshBasicMaterial({color:0xffb454,transparent:true,opacity:.38,depthWrite:false});
+const sandFx=new THREE.Group();scene.add(sandFx);
+
+/* --- Физика: RK4, a = g − k·v|v| --- */
+const planet=()=>PLANETS[st.planet];
+function kOf(bk,rho){const b=BODIES[bk];if(b.k!==undefined)return b.k*rho/1.2;return .5*rho*b.cd*Math.PI*b.r*b.r/b.m}
+function simulate(){
+  const b=BODIES[st.body],P=planet(),rho=st.air?P.rho:0,k=kOf(st.body,rho),g=P.g;
+  const sEnd=(Y_CORE-2*b.r)-Y_SAND,dt=1/4000,T=[0],S=[0],Vv=[0];let s=0,v=0,t=0;const f=v=>g-k*v*Math.abs(v);
+  while(s<sEnd&&t<40){const a1=f(v),a2=f(v+a1*dt/2),a3=f(v+a2*dt/2),a4=f(v+a3*dt);s+=dt*(v+(dt/6)*(a1+a2+a3));v+=dt/6*(a1+2*a2+2*a3+a4);t+=dt;T.push(t);S.push(s);Vv.push(v)}
+  const n=S.length-1;if(S[n]>sEnd){const r=(sEnd-S[n-1])/(S[n]-S[n-1]);T[n]=T[n-1]+r*dt;Vv[n]=Vv[n-1]+r*(Vv[n]-Vv[n-1]);S[n]=sEnd}
+  const delay=st.err?.0011+Math.random()*.0006:0;
+  const gatesT=[st.d1,st.d2].map(d=>{const h=d-2*b.r;if(h<=0||h>sEnd)return null;let i=1;while(i<S.length&&S[i]<h)i++;const r=(h-S[i-1])/(S[i]-S[i-1]);
+    const tt=T[i-1]+r*(T[i]-T[i-1]);return {h,t:tt,tm:Math.round((tt+delay)*1e4)/1e4,v:Vv[i-1]+r*(Vv[i]-Vv[i-1])}});
+  return {T,S,V:Vv,sEnd,k,g,b,P,tEnd:T[n],gatesT,body:st.body,planet:st.planet,air:st.air};
+}
+function sampleAt(sim,t){const T=sim.T;if(t<=0)return {s:0,v:0};if(t>=sim.tEnd)return {s:sim.sEnd,v:sim.V[sim.V.length-1]};
+  let i=Math.min(T.length-1,Math.max(1,Math.round(t*4000)));while(i>1&&T[i-1]>t)i--;while(i<T.length-1&&T[i]<t)i++;const r=(t-T[i-1])/(T[i]-T[i-1]||1);
+  return {s:sim.S[i-1]+r*(sim.S[i]-sim.S[i-1]),v:sim.V[i-1]+r*(sim.V[i]-sim.V[i-1])}}
+
+/* --- Басқару --- */
+const bodiesEl=$("bodies");
+Object.entries(BODIES).forEach(([k,b])=>{const btn=document.createElement("button");btn.textContent=b.icon+" "+b.name;btn.dataset.b=k;btn.setAttribute("aria-pressed",k===st.body?"true":"false");bodiesEl.appendChild(btn)});
+bodiesEl.onclick=e=>{const b=e.target.closest("button");if(!b||st.phase==="fall")return;st.body=b.dataset.b;bodiesEl.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));resetDrop()};
+const plEl=$("planet");Object.entries(PLANETS).forEach(([k,p])=>{const o=document.createElement("option");o.value=k;o.textContent=p.secret?p.name+" (g = ?)":p.name+" · g = "+fmt(p.g,2)+" м/с²";plEl.appendChild(o)});
+plEl.onchange=()=>{st.planet=plEl.value;lab.setWorld(st.planet);resetDrop();if(st.planet!=="earth")lab.toast("Терезеге қараңыз: сіз енді — <b>"+planet().name+"</b> бетіндесіз")};
+$("air").onchange=e=>{st.air=e.target.checked;resetDrop()};$("err").onchange=e=>{st.err=e.target.checked};$("strobe").onchange=e=>{st.strobe=e.target.checked;if(!st.strobe)clearGhosts()};
+function setGate(i,cm){cm=Math.max(10,Math.min(170,Math.round(cm*2)/2));const d=cm/100;if(i===0)st.d1=d;else st.d2=d;
+  $("d"+(i+1)).value=cm;$("d"+(i+1)+"v").textContent=fmt(cm,1)+" см";gates[i].position.set(0,Y_CORE-d,0)}
+["d1","d2"].forEach((id,i)=>$(id).addEventListener("input",e=>setGate(i,+e.target.value)));
+setGate(0,40);setGate(1,120);
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
+
+/* --- Тастау циклі --- */
+function placeBodyAtMagnet(){Object.entries(MESH).forEach(([k,m])=>m.visible=k===st.body);const b=BODIES[st.body],m=MESH[st.body];m.position.set(PX,Y_CORE-b.r,0);m.rotation.set(0,0,0)}
+function clearGhosts(){while(ghosts.children.length)ghosts.remove(ghosts.children[0])}
+function resetDrop(){st.phase="ready";st.sim=null;st.t=0;st.hit=[false,false];clearGhosts();while(sandFx.children.length)sandFx.remove(sandFx.children[0]);placeBodyAtMagnet();
+  $("drop").innerHTML='▶ Тастау <small style="opacity:.6;font-weight:500">(Space)</small>';["t1","t2","dt"].forEach(i=>$(i).textContent="—");drawLCD("0,0000","0,0000","0,0000");$("calc").innerHTML="";
+  magLed.material.emissiveIntensity=3;drawGraph();lab.setHint("Дене электромагнитте ілулі тұр. «Тастау» батырмасын басыңыз",4000)}
+function startDrop(){if(st.phase==="fall")return;if(st.phase==="landed"){resetDrop();return}
+  st.sim=simulate();st.t=0;st.phase="fall";st.lastGhost=-1;st.lastGY=undefined;st.hit=[false,false];$("drop").textContent="… түсіп жатыр";$("drop").disabled=true;beep(420,.08,.08);magLed.material.emissiveIntensity=0;lab.setHint("")}
+$("drop").onclick=startDrop;
+function tick(dt){
+  if(st.phase!=="fall")return;const sim=st.sim;st.t+=dt*st.speed;const {s}=sampleAt(sim,st.t);const b=sim.b,m=MESH[sim.body];
+  let x=PX,rx=0,rz=0;
+  if(sim.body==="feather"&&sim.k>0){x=PX+Math.sin(st.t*5.2)*.025*Math.min(1,st.t*2);rz=Math.sin(st.t*5.2+1)*.5;rx=Math.cos(st.t*3.7)*.25}
+  else if(sim.body==="paper"&&sim.k>0){rx=st.t*2.4;rz=st.t*1.3}
+  m.position.set(x,Y_CORE-b.r-s,0);m.rotation.set(rx,0,rz);
+  if(st.strobe){const k=Math.floor(st.t/.05);if(k>st.lastGhost&&st.t<sim.tEnd&&(st.lastGY===undefined||st.lastGY-m.position.y>.025)){st.lastGhost=k;st.lastGY=m.position.y;
+    const g=sim.body==="feather"?MESH.feather.clone():new THREE.Mesh(m.geometry,ghostMat);if(sim.body==="feather")g.traverse(o=>{if(o.isMesh){o.material=ghostMat;o.castShadow=false}});g.position.copy(m.position);g.rotation.copy(m.rotation);ghosts.add(g)}}
+  sim.gatesT.forEach((gt,i)=>{if(gt&&!st.hit[i]&&st.t>=gt.t){st.hit[i]=true;st.flash[i]=.35;beep(2200,.04,.05);showTimes()}});
+  if(st.t>=sim.tEnd){st.phase="landed";thud();sandPuff(x);showTimes(true);record();$("drop").disabled=false;$("drop").innerHTML='↺ Магнитке қайта ілу <small style="opacity:.6;font-weight:500">(Space)</small>';m.position.y-=Math.min(.006,b.r*.4)}
+  drawGraph();
+}
+function sandPuff(x){for(let i=0;i<26;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.0025,6,4),new THREE.MeshStandardMaterial({color:0xdcc28a,roughness:1}));
+  p.position.set(x,Y_SAND+.004,0);const a=Math.random()*Math.PI*2,sp=.2+Math.random()*.5;p.userData={vx:Math.cos(a)*sp*.4,vy:.4+Math.random()*.6,vz:Math.sin(a)*sp*.4,life:1};sandFx.add(p)}}
+function stepSand(dt){sandFx.children.forEach(p=>{const u=p.userData;if(u.life<=0)return;u.vy-=9.8*dt;p.position.x+=u.vx*dt;p.position.y+=u.vy*dt;p.position.z+=u.vz*dt;if(p.position.y<Y_SAND+.002){p.position.y=Y_SAND+.002;u.vx*=.5;u.vz*=.5;u.vy=0;u.life=0}})}
+const g2=(a,b)=>{const[x,y]=a.h<b.h?[a,b]:[b,a];return 2*Math.pow((Math.sqrt(y.h)-Math.sqrt(x.h))/(y.tm-x.tm),2)};
+function showTimes(final){const g=st.sim.gatesT,s=x=>x?fmt(x.tm,4):"—";
+  const a=st.hit[0]&&g[0]?g[0]:null,b=st.hit[1]&&g[1]?g[1]:null;$("t1").textContent=a?s(a)+" с":"—";$("t2").textContent=b?s(b)+" с":"—";
+  const d=a&&b?b.tm-a.tm:null;$("dt").textContent=d!==null?fmt(Math.abs(d),4)+" с":"—";
+  drawLCD(a?fmt(a.tm,4):"0,0000",b?fmt(b.tm,4):"0,0000",d!==null?fmt(Math.abs(d),4):"0,0000");
+  if(final){const P=st.sim.P;let h="";
+    if(a)h+=`g₁ = 2h₁/t₁² = 2·${fmt(a.h,3)} / ${fmt(a.tm,4)}² = <b>${fmt(2*a.h/a.tm/a.tm,2)} м/с²</b><br>`;
+    if(b)h+=`g₂ = 2h₂/t₂² = <b>${fmt(2*b.h/b.tm/b.tm,2)} м/с²</b><br>`;
+    if(a&&b&&Math.abs(b.tm-a.tm)>1e-4)h+=`2 қақпа: g = <b>${fmt(g2(a,b),2)} м/с²</b><br>`;
+    h+=P.secret?"Шын мәні: ? (өзіңіз анықтаңыз)":`Кесте мәні: g = ${fmt(P.g,2)} м/с²`;
+    if(!a&&!b)h="Дене қақпалардан өткен жоқ: қақпаларды басқа биіктікке қойыңыз.";$("calc").innerHTML=h}}
+
+/* --- Кесте --- */
+function record(){const s=st.sim,[a,b]=s.gatesT;if(!a&&!b)return;
+  const r={n:rows.length+1,body:s.body,planet:s.planet,air:s.air&&s.P.rho>0,h1:a&&a.h,t1:a&&a.tm,h2:b&&b.h,t2:b&&b.tm};
+  const last=b||a;r.g=2*last.h/last.tm/last.tm;r.g2=a&&b&&Math.abs(b.tm-a.tm)>1e-4?g2(a,b):null;rows.push(r);renderTable();checkMissions()}
+function renderTable(){const tb=$("tb");$("tEmpty").hidden=rows.length>0;
+  tb.innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${BODIES[r.body].name} · ${PLANETS[r.planet].secret?"?":PLANETS[r.planet].name}${r.air?"":" · вакуум"}</td><td>${r.h1!=null?fmt(r.h1,3):"—"}</td><td>${r.t1!=null?fmt(r.t1,4):"—"}</td><td>${r.h2!=null?fmt(r.h2,3):"—"}</td><td>${r.t2!=null?fmt(r.t2,4):"—"}</td><td>${fmt(r.g,2)}</td><td>${r.g2!=null?fmt(r.g2,2):"—"}</td></tr>`).join("");
+  const w=tb.closest(".tbl");w.scrollTop=w.scrollHeight;if(st.graph==="h")drawGraph()}
+$("clr").onclick=()=>{rows.length=0;renderTable();drawGraph()};
+$("csv").onclick=()=>{const head="№;Дене;Планета;Ауа;h1 (м);t1 (с);h2 (м);t2 (с);g=2h/t²;g (2 қақпа)\n";
+  const body=rows.map(r=>[r.n,BODIES[r.body].name,PLANETS[r.planet].name,r.air?"иә":"жоқ",r.h1??"",r.t1??"",r.h2??"",r.t2??"",r.g.toFixed(3),r.g2!=null?r.g2.toFixed(3):""].join(";").replace(/\./g,",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+head+body],{type:"text/csv"}));a.download="еркін-түсу-өлшеулер.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+/* --- Графиктер --- */
+const gc=$("graph");
+let quiet=null,quietKey="";function simulateQuiet(){const k=[st.body,st.planet,st.air,st.d1,st.d2].join();if(k!==quietKey){const e=st.err;st.err=false;quiet=simulate();st.err=e;quietKey=k}return quiet}
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const {c,X,Y,T,H,B}=G;
+  if(st.graph==="v"){$("gTitle").textContent="Жылдамдық графигі v(t)";const sim=st.sim||simulateQuiet();const xm=nice(sim.tEnd*1.05),vm=nice(Math.max(sim.g*sim.tEnd,.01)*1.05);G.axes(xm,vm,"t, с","v, м/с");
+    G.line([[X(0,xm),Y(0,vm)],[X(Math.min(xm,vm/sim.g),xm),Y(Math.min(vm,sim.g*xm),vm)]],"#93a0b8",1.5,[6,5]);
+    const path=(tmax,col,w)=>{const p=[],s2=Math.max(1,Math.floor(sim.T.length/400));for(let i=0;i<sim.T.length&&sim.T[i]<=tmax;i+=s2)p.push([X(sim.T[i],xm),Y(sim.V[i],vm)]);G.line(p,col,w)};
+    path(sim.tEnd,"rgba(110,168,255,.25)",2);if(st.sim)path(Math.min(st.t,sim.tEnd),"#6ea8ff",2.6);
+    sim.gatesT.forEach((g,i)=>{if(!g)return;const col=i?"#b892ff":"#7be0a0";G.line([[X(g.t,xm),T],[X(g.t,xm),H-B]],col,1,[3,4]);c.fillStyle=col;c.fillText("қ"+(i+1),X(g.t,xm)+3,T+12)});
+    $("fit").textContent=`үзік сызық: вакуумдағы v = g·t · көк: ${BODIES[sim.body].name}${sim.k>0?" (ауа кедергісімен)":""} · k = ${fmt(sim.k,4)} 1/м`;
+  }else{$("gTitle").textContent="Биіктік пен уақыт квадраты h(t²)";const sel=rows.filter(r=>r.body===st.body&&r.planet===st.planet);const pts=[];sel.forEach(r=>{if(r.t1!=null)pts.push([r.t1*r.t1,r.h1]);if(r.t2!=null)pts.push([r.t2*r.t2,r.h2])});
+    const xm=nice(Math.max(.05,...pts.map(p=>p[0]))*1.1),hm=nice(Math.max(.2,...pts.map(p=>p[1]))*1.1);G.axes(xm,hm,"t², с²","h, м");
+    if(pts.length>=2){let sxy=0,sxx=0,sx=0,sy=0;pts.forEach(p=>{sxy+=p[0]*p[1];sxx+=p[0]*p[0];sx+=p[0];sy+=p[1]});const n=pts.length,a=(n*sxy-sx*sy)/(n*sxx-sx*sx),b0=(sy-a*sx)/n;
+      G.line([[X(0,xm),Y(b0,hm)],[X(xm,xm),Y(b0+a*xm,hm)]],"#ffb454",2);
+      $("fit").textContent=`${BODIES[st.body].name} · ${PLANETS[st.planet].secret?"белгісіз планета":PLANETS[st.planet].name}: h = ${fmt(a,3)}·t² ${b0<0?"−":"+"} ${fmt(Math.abs(b0),3)} → g = 2·еңіс = ${fmt(2*a,2)} м/с² (${pts.length} нүкте)`}
+    else $("fit").textContent=`${BODIES[st.body].name} үшін кемінде 2 өлшеу қажет (қақпаларды әр биіктікке қойыңыз).`;
+    pts.forEach(p=>G.dot(X(p[0],xm),Y(p[1],hm),"#6ea8ff"))}}
+$("gV").onclick=()=>{st.graph="v";$("gV").setAttribute("aria-pressed","true");$("gH").setAttribute("aria-pressed","false");drawGraph()};
+$("gH").onclick=()=>{st.graph="h";$("gH").setAttribute("aria-pressed","true");$("gV").setAttribute("aria-pressed","false");drawGraph()};
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Ньютон түтігі --- */
+const TB={p:101.3,pumping:false,venting:false,flipping:false,objs:[{m:coin,k0:.074,v:0,done:true,t:0},{m:tFeather,k0:20,v:0,done:true,t:0}],t:0,dir:1};
+coin.position.set(-.012,-.488,0);tFeather.position.set(.012,-.484,0);
+function tubeUI(){$("pv").textContent=fmt(TB.p,TB.p<10?2:1)+" кПа";$("pbar").style.width=Math.min(100,TB.p/101.3*100)+"%";needleHub.rotation.z=Math.PI*.75-TB.p/101.3*Math.PI*1.5}
+$("pump").onclick=()=>{TB.pumping=!TB.pumping;TB.venting=false;$("pump").textContent=TB.pumping?"Сорғыны тоқтату":"Ауаны сору";$("pump").setAttribute("aria-pressed",TB.pumping)};
+$("vent").onclick=()=>{TB.venting=true;TB.pumping=false;$("pump").textContent="Ауаны сору";$("pump").setAttribute("aria-pressed","false");noiseBurst(.6,2500,.08,"highpass")};
+function flip(){if(TB.flipping||TB.objs.some(o=>!o.done))return;TB.flipping=true;TB.from=pivot.rotation.z;TB.target=TB.from+Math.PI;TB.ft=0;$("tc").textContent="—";$("tf").textContent="—";$("tubeNote").textContent=""}
+$("flip").onclick=flip;
+function tubeTick(dt){
+  if(TB.pumping){TB.p=Math.max(.05,TB.p*Math.exp(-dt/.9));if(Math.random()<dt*20)beep(140+Math.random()*30,.03,.012)}
+  if(TB.venting){TB.p=Math.min(101.3,TB.p+dt*90);if(TB.p>=101.3)TB.venting=false}
+  tubeUI();
+  if(TB.flipping){TB.ft+=dt*st.speed;const u=Math.min(1,TB.ft/1.1),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;pivot.rotation.z=TB.from+(TB.target-TB.from)*e;
+    if(u>=1){TB.flipping=false;TB.dir=Math.round(Math.cos(pivot.rotation.z));TB.t=0;TB.pAt=TB.p;TB.objs.forEach(o=>{o.done=false;o.v=0})}}
+  const down=TB.dir;
+  if(TB.objs.some(o=>!o.done)){const h=dt*st.speed;TB.t+=h;const g=9.81,rel=TB.pAt/101.3;
+    TB.objs.forEach((o,i)=>{if(o.done)return;const k=o.k0*rel;for(let j=0;j<8;j++){const a=g-k*o.v*Math.abs(o.v);o.v+=a*h/8;o.m.position.y-=down*o.v*h/8}
+      const lim=(i?.004:.0015),end=down>0?-.49+lim:.49-lim;
+      if(i===1&&k>.2){o.m.rotation.y=Math.sin(TB.t*6)*.6;o.m.position.x=.012+Math.sin(TB.t*4.5)*.012}else if(i===0){o.m.rotation.x=Math.sin(TB.t*3)*.15}
+      if((down>0&&o.m.position.y<=end)||(down<0&&o.m.position.y>=end)){o.m.position.y=end;o.done=true;o.t=TB.t;$(i?"tf":"tc").textContent=fmt(TB.t,2)+" с";beep(i?900:1500,.05,.05);
+        if(TB.objs.every(q=>q.done)){const d=Math.abs(TB.objs[0].t-TB.objs[1].t);$("tubeNote").textContent=d<.02?"Тиын мен қауырсын бірге түсті: вакуумда барлық денелердің үдеуі бірдей.":`Қауырсын ${fmt(d,2)} с кешікті: ауа кедергісі жеңіл денені тежейді.`;
+          if(TB.pAt<1&&d<.06)M.done("tube")}}})}}
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"first",t:"Алғашқы өлшеу",d:"Дене екі қақпадан да өтетіндей етіп тастаңыз."},
+  {id:"line",t:"h(t²) түзуі",d:"Бір дене үшін 5 әртүрлі биіктікте өлшеп, графиктен g-ны табыңыз (Жер, қателік < 3%)."},
+  {id:"delay",t:"Магнит кідірісі",d:"Кідіріс қосулы кезде екі қақпа әдісінің g = 2h/t²-ден дәлірек екенін көрсетіңіз."},
+  {id:"air",t:"Ауа кедергісі",d:"Теннис шарын Жерде ауада және вакуумда тастап, нәтижелерді салыстырыңыз."},
+  {id:"tube",t:"Ньютон түтігі",d:"Қысымды 1 кПа-дан төмен түсіріп, тиын мен қауырсынның бірге түскенін көріңіз."},
+  {id:"moon",t:"Айдағы тәжірибе",d:"Айда болат шар мен қауырсынды тастаңыз: уақыттары бірдей ме?"},
+  {id:"x",t:"Белгісіз планета",d:"Белгісіз планетадағы g-ны өлшеп, жауапты 3% дәлдікпен енгізіңіз.",
+   extra:done=>done?`<small>g = ${fmt(PLANETS.x.g,2)} м/с². <a href="#" id="xnew" style="color:var(--acc)">Жаңа планета</a></small>`:`<div class="ans"><input id="xg" inputmode="decimal" placeholder="g, м/с²" aria-label="Белгісіз планетадағы g"><button id="xgo">Тексеру</button></div><div class="msg" id="xmsg"></div>`}
+];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-1.1-mis",onRender:()=>{
+  const go=$("xgo");if(go)go.onclick=()=>{const v=parseFloat(($("xg").value||"").replace(",","."));const ok=Math.abs(v-PLANETS.x.g)/PLANETS.x.g<.03;
+    $("xmsg").textContent=isNaN(v)?"Санды енгізіңіз.":ok?"Дұрыс! Тамаша өлшеу.":v>PLANETS.x.g?"Көп. Тағы өлшеңіз (h(t²) графигін пайдаланыңыз).":"Аз. Магнит кідірісін ескердіңіз бе?";$("xmsg").style.color=ok?"var(--ok)":"var(--hot)";if(ok)M.done("x")};
+  const nx=$("xnew");if(nx)nx.onclick=e=>{e.preventDefault();PLANETS.x.g=2.5+Math.random()*12.5;saved.xg=PLANETS.x.g;persist();M.reset("x");if(st.planet==="x")resetDrop()}}});
+function checkMissions(){const r=rows[rows.length-1];if(!r)return;
+  if(r.t1!=null&&r.t2!=null)M.done("first");
+  const sel=rows.filter(x=>x.body===r.body&&x.planet==="earth"&&x.air===r.air);const hs=new Set();sel.forEach(x=>{if(x.h1!=null)hs.add(x.h1.toFixed(3));if(x.h2!=null)hs.add(x.h2.toFixed(3))});
+  if(hs.size>=5&&r.planet==="earth"){const p=[];sel.forEach(x=>{if(x.t1!=null)p.push([x.t1*x.t1,x.h1]);if(x.t2!=null)p.push([x.t2*x.t2,x.h2])});let sxy=0,sxx=0,sx=0,sy=0;p.forEach(q=>{sxy+=q[0]*q[1];sxx+=q[0]*q[0];sx+=q[0];sy+=q[1]});const n=p.length,a=(n*sxy-sx*sy)/(n*sxx-sx*sx);if(Math.abs(2*a-9.81)/9.81<.03)M.done("line")}
+  if(st.sim&&st.err&&r.g2!=null&&!st.sim.P.secret&&Math.abs(r.g2-st.sim.g)<Math.abs(r.g-st.sim.g)&&st.sim.k<.01)M.done("delay");
+  const pa=rows.filter(x=>x.body==="pong"&&x.planet==="earth");if(pa.some(x=>x.air)&&pa.some(x=>!x.air))M.done("air");
+  const mo=rows.filter(x=>x.planet==="moon");if(mo.some(x=>x.body==="steel")&&mo.some(x=>x.body==="feather"))M.done("moon")}
+M.render();
+
+/* --- Режимдер --- */
+function setMode(m,fromCam){st.mode=m;$("tabFall").setAttribute("aria-pressed",m==="fall");$("tabTube").setAttribute("aria-pressed",m==="tube");$("paneFall").hidden=m!=="fall";$("paneTube").hidden=m!=="tube";
+  lab.setHint(m==="fall"?"Көк фотоқақпаларды тышқанмен жоғары-төмен тартыңыз":"Алдымен ауаны сорыңыз, содан кейін түтікті аударыңыз",5000);if(!fromCam)lab.cam(m==="fall"?0:4)}
+$("tabFall").onclick=()=>setMode("fall");$("tabTube").onclick=()=>setMode("tube");
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase();
+  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();st.mode==="fall"?startDrop():flip()}
+  else if(e.code==="KeyQ")setGate(0,st.d1*100-1);else if(e.code==="KeyA")setGate(0,st.d1*100+1);else if(e.code==="KeyW")setGate(1,st.d2*100-1);else if(e.code==="KeyS")setGate(1,st.d2*100+1);
+  else if(e.code==="KeyT")setMode(st.mode==="fall"?"tube":"fall")});
+
+/* --- Қақпаларды тышқанмен жылжыту --- */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),dragPlane=new THREE.Plane(),hitP=new THREE.Vector3();let drag=-1;
+function setPtr(e){const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera)}
+renderer.domElement.addEventListener("pointerdown",e=>{if(st.phase==="fall")return;setPtr(e);const h=ray.intersectObjects(gates,true)[0];if(!h)return;
+  drag=h.object.userData.gate;controls.enabled=false;const n=new THREE.Vector3().subVectors(camera.position,controls.target);n.y=0;n.normalize();dragPlane.setFromNormalAndCoplanarPoint(n,new THREE.Vector3(PX,0,0));renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener("pointermove",e=>{setPtr(e);if(drag<0){const h=ray.intersectObjects(gates,true)[0];renderer.domElement.style.cursor=h?"ns-resize":"";return}
+  if(ray.ray.intersectPlane(dragPlane,hitP))setGate(drag,(Y_CORE-hitP.y)*100)});
+const endDrag=()=>{if(drag>=0){drag=-1;controls.enabled=true;quietKey="";drawGraph()}};
+renderer.domElement.addEventListener("pointerup",endDrag);renderer.domElement.addEventListener("pointercancel",endDrag);
+
+/* --- Кадр сайын --- */
+const v3=new THREE.Vector3();
+lab.onUpdate(dt=>{tick(dt);tubeTick(dt);stepSand(dt);
+  st.flash.forEach((f,i)=>{st.flash[i]=Math.max(0,f-dt);const L=gates[i].userData.led;if(L){L.emissiveIntensity=st.flash[i]>0?6:1.5;L.emissive.setHex(st.flash[i]>0?0x40ff60:0xff1a0d)}gates[i].userData.beam.material.color.setHex(st.flash[i]>0?0x40ff60:0xff3020)})});
+lab.after=()=>{const r=renderer.domElement.getBoundingClientRect();
+  gates.forEach((g,i)=>{const el=$("gl"+(i+1));v3.set(.27,g.position.y,0).project(camera);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&camera.position.distanceTo(g.position)<4;el.hidden=!vis;if(!vis)return;
+    el.style.left=((v3.x+1)/2*r.width)+"px";el.style.top=((1-v3.y)/2*r.height)+"px";el.textContent=`${i+1}-қақпа · ${fmt((i?st.d2:st.d1)*100,1)} см`;el.classList.toggle("hit",st.flash[i]>0||(st.hit[i]&&st.phase!=="ready"))});
+  if(st.mode==="tube"){$("hud").textContent=`Ньютон түтігі\np = ${fmt(TB.p,TB.p<10?2:1)} кПа\nt = ${fmt(TB.t,2)} с`;return}
+  const P=planet(),b=BODIES[st.body],sim=st.sim,o=sim?sampleAt(sim,st.t):{s:0,v:0};
+  $("hud").textContent=`${b.name} · ${P.name}\ng = ${P.secret?"?":fmt(P.g,2)+" м/с²"}${st.air&&P.rho>0?"":" · вакуум"}\nt = ${fmt(Math.min(st.t,sim?sim.tEnd:0),3)} с\ns = ${fmt(o.s,3)} м\nv = ${fmt(o.v,2)} м/с`};
+
+/* --- Қолмен басқару (kit.grab) --- */
+{gates.forEach((g,i)=>lab.grab(g,{tip:(i+1)+"-фотоқақпаны штатив бойымен жылжыту",slider:"d"+(i+1),line:[V(PX,Y_CORE-.10,0),V(PX,Y_CORE-1.70,0)],enabled:()=>st.mode==="fall"&&st.phase!=="fall"}));
+Object.values(MESH).forEach(m=>lab.clickable(m,()=>startDrop(),"Денені тастау (магнитті ажырату)",()=>st.mode==="fall"&&st.phase!=="fall"));
+lab.clickable(magLed,()=>startDrop(),"Электромагнитті ажырату",()=>st.mode==="fall"&&st.phase!=="fall");
+lab.clickable(pumpG,()=>$("pump").click(),()=>TB.pumping?"Насосты тоқтату":"Насоспен түтіктен ауаны сору",()=>st.mode==="tube");
+lab.clickable(pivot,()=>flip(),"Түтікті аудару",()=>st.mode==="tube");}
+/* --- /Қолмен басқару --- */
+placeBodyAtMagnet();tubeUI();renderTable();drawGraph();lab.cam(0);lab.start();
+lab.setHint("Дене электромагнитте ілулі тұр. «Тастау» батырмасын басыңыз (Space)",6000);
+</script>
+</body>
+</html>

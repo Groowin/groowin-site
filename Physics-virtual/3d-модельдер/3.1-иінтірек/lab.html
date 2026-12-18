@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Иінтірек және күш моменті · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+.holes{display:grid;grid-template-columns:repeat(19,1fr);gap:2px;margin-top:6px}
+.holes button{padding:3px 0 2px;font:600 10px/1.1 var(--mono);min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.holes button i{display:block;font-style:normal;font-size:9px;color:var(--hot);min-height:10px}
+.holes button.pv{background:#2a1416;border-color:#6b2a2a;color:var(--rx)}
+.holes button.dy i{color:var(--acc)}
+.bal{margin-top:8px;padding:6px 9px;border-radius:7px;font:600 13px var(--sans);border:1px solid var(--line);text-align:center}
+.bal.ok{background:#10281b;border-color:#2c7a4c;color:var(--ok)}
+.bal.no{background:#2a1a10;border-color:#7a4a2c;color:var(--hot)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Иінтірек және күш моменті · 3D зертхана</h1><p class="sub">Статика · 3.1 · күш моменті, иінтіректің тепе-теңдік шарты, I және II–III текті иінтіректер · жүктер, динамометр, теңестіргіш гайка</p></div>
+  <div class="hb"><a class="btn" href="2.3%20Салмақ%20және%20салмақсыздық%203D%20зертхана.html">← 2.3</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a><a class="btn" href="3.2%20Блоктар%20және%20қарапайым%20механизмдер%203D%20зертхана.html">3.2 →</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h2>Иінтірек</h2>
+      <div class="tabs" id="mode"><button data-m="0" aria-pressed="true">I текті (ортасынан)</button><button data-m="1" aria-pressed="false">II–III текті (шетінен)</button></div>
+      <div class="lbl" style="margin-top:8px">Құрал (тесікті 3D-де немесе төменгі жолақта басыңыз)</div>
+      <div class="chips" id="tool"></div>
+      <div class="holes" id="holes" aria-label="Иінтіректің тесіктері"></div>
+      <div id="nutBox"><div class="lbl">Теңестіргіш гайка (оң жақ) <b id="nutV"></b></div><input type="range" id="nut" min="0.06" max="0.18" step="0.001" value="0.12" aria-label="Гайканың орны"></div>
+      <div id="dynBox" hidden>
+        <div class="lbl">Динамометр: тарту бағыты</div>
+        <div class="tabs" id="dir"><button data-d="-1" aria-pressed="true">▼ Төмен</button><button data-d="1" aria-pressed="false">▲ Жоғары</button></div>
+        <div class="lbl">Тік сызықтан бұрышы θ <b id="thV"></b></div>
+        <input type="range" id="th" min="-60" max="60" step="5" value="0" aria-label="Динамометрдің бұрышы">
+      </div>
+      <div class="bal no" id="bal">—</div>
+      <div class="read">
+        <div><span>M⟲, Н·м</span><b id="oP">—</b></div><div><span>M⟳, Н·м</span><b id="oN">—</b></div><div><span>φ, °</span><b id="oF">—</b></div>
+        <div><span>F дин., Н</span><b id="oD">—</b></div><div><span>иін l, см</span><b id="oL">—</b></div><div><span>Σ mg, Н</span><b id="oW">—</b></div>
+      </div>
+      <div class="row2"><button class="go" id="rec">● Өлшеуді жазу</button><button id="clearL">Жүктерді алу</button></div>
+      <p class="calc" id="calc">Алдымен бос иінтіректі теңестіргіш гайкамен көлденең қалыпқа келтіріңіз.</p>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2>Динамометр көрсеткіші мен иін: F(l)</h2></div>
+    <canvas id="graph" aria-label="F(l) графигі"></canvas>
+    <div class="fit" id="fit">Динамометрді әр түрлі тесікке іліп өлшеп, «Жазу» басыңыз. Қисық: F = M / l.</div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Өлшеулер</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead><tr><th>№</th><th>түрі</th><th>жүктер (m@x)</th><th>F, Н</th><th>l, см</th><th>M⟲</th><th>M⟳</th><th>ΔM</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Иінтіректі теңестіріп, «Өлшеуді жазу» басыңыз.</div></div>
+  </div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">M = F·l<small>күш моменті</small></div>
+    <div class="eq">l = d·cos θ<small>иін — осьтен күш сызығына дейінгі қашықтық</small></div>
+    <div class="eq">ΣM⟲ = ΣM⟳<small>тепе-теңдік шарты</small></div>
+    <div class="eq">F₁ / F₂ = l₂ / l₁<small>иінтірек ережесі</small></div>
+    <details><summary>Иінтірек түрлері</summary><p>I текті: тіреу нүктесі күштердің арасында (таразы, қайшы). II текті: жүк тіреу мен күштің арасында — күштен ұтыс (қол арба). III текті: күш тіреу мен жүктің арасында — жолдан ұтыс, күштен ұтылыс (қармақ, адамның білегі).</p></details>
+    <details><summary>Механиканың «алтын ережесі»</summary><p>Иінтірек күштен неше есе ұтыс берсе, жолдан сонша есе ұтылыс береді. Жұмыстан ұтыс жоқ: F₁·s₁ = F₂·s₂.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>Бос иінтіректі гайкамен теңестіріңіз (нұсқар нөлде).</li>
+      <li>Сол және оң жаққа әр түрлі қашықтықта жүк іліп, тепе-теңдікке келтіріңіз. «Жазу» басыңыз.</li>
+      <li>Динамометрді іліп, бұрышын өзгертіңіз: көрсеткіш неге артады?</li>
+      <li>«Шетінен» режимінде II және III текті иінтіректерді зерттеңіз.</li>
+      <li>X жүктің массасын күш моменттері арқылы табыңыз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 3.1 Иінтірек және күш моменті ===================== */
+const GLB_APP="__GLB_APP__",GLB_LEVER="__GLB_LEVER__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),G0=9.81,DEG=Math.PI/180;
+const PY=1.25,STEP=.05,ML=.08,MN=.02,XL=-.12,EC=.02,LIM=.2,FMAX=10;
+const KEY="fizlab-3.1-3d";const save=JSON.parse(localStorage.getItem(KEY)||"{}");
+if(!save.x){save.x=80+Math.floor(Math.random()*141);save.t0=(Math.random()<.5?-1:1)*(.003+Math.random()*.003);localStorage.setItem(KEY,JSON.stringify(save))}
+const XM=save.x/1000,TAU0=save.t0;
+const st={end:0,phi:-.15,w:0,nut:.12,loads:{},tool:"m50",dyn:null,dir:-1,th:0,F:0,Fs:0,push:false,balT:0,bal:false,Mp:0,Mn:0};
+const rows=[];
+
+const lab=await makeLab({stage:$("stage"),id:"3.1",focus:V(.1,1.15,0),
+  cam:[V(.75,1.5,1.6),V(.1,1.15,0)],
+  cams:[{name:"Жалпы көрініс",p:V(.75,1.5,1.6),t:V(.1,1.15,0)},{name:"Алдынан",p:V(.12,1.2,1.15),t:V(.12,1.17,0)},
+    {name:"Нұсқар",p:V(.0,1.36,.32),t:V(0,1.3,0)},{name:"Динамометр",follow:()=>{const p=dynWorld();return {t:p,p:p.clone().add(V(.25,.08,.45))}}},{name:"Бүкіл кабинет",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
+  board:(x,w,h)=>{x.font="600 64px 'IBM Plex Mono',monospace";x.fillText("M = F · l",60,120);x.fillText("ΣM⟲ = ΣM⟳",60,220);x.font="48px 'IBM Plex Mono',monospace";x.fillText("F₁ l₁ = F₂ l₂",60,320);
+    x.lineWidth=6;x.beginPath();x.moveTo(820,300);x.lineTo(1260,300);x.stroke();x.beginPath();x.moveTo(1040,300);x.lineTo(1010,360);x.lineTo(1070,360);x.closePath();x.stroke();
+    x.beginPath();x.moveTo(860,300);x.lineTo(860,400);x.moveTo(1200,300);x.lineTo(1200,370);x.stroke();x.fillRect(835,400,50,50);x.fillRect(1180,370,40,40);x.font="40px 'IBM Plex Mono',monospace";x.fillText("l₁",930,280);x.fillText("l₂",1110,280)},
+  help:`<p class="sub">Штативтегі иінтірек. Құралды таңдап (50 г, 100 г, X жүк, динамометр, алу), иінтіректің тесігін 3D көріністе немесе панельдегі жолақта басыңыз. Тесіктер арасы 5 см. Тінтуірдің оң батырмасы — жүкті алу.</p>`,
+  keys:[["1 / 2 / 3","50 г / 100 г / X жүк"],["4","динамометр"],["5","алу құралы"],["Enter","өлшеуді жазу"]],
+  tour:[{sel:"#stage",text:"Штативтегі иінтірек: тесіктері 5 см сайын, ортасында нұсқар, оң жақта теңестіргіш гайка."},
+    {sel:"#nutBox",text:"Алдымен бос иінтіректі гайкамен теңестіріңіз."},
+    {sel:"#tool",text:"Құралды таңдап, тесікті басыңыз: жүк ілінеді. Динамометр күшті өлшейді."},
+    {sel:"#rec",text:"Тепе-теңдік кезінде өлшеуді кестеге жазыңыз."},
+    {sel:"#misCard",text:"Тапсырмаларды орындаңыз."}]});
+const {scene,camera,renderer}=lab;
+
+/* --- Модельдер --- */
+const [gA,gL]=await Promise.all([parseGLB(GLB_APP),parseGLB(GLB_LEVER)]);
+scene.add(shadowAll(gA.scene));
+const pivot=new THREE.Group();pivot.position.set(0,PY,0);scene.add(pivot);
+const lever=new THREE.Group();pivot.add(lever);lever.add(shadowAll(gL.scene));
+const nutOrig=gL.scene.getObjectByName("nut");if(nutOrig)nutOrig.visible=false;
+const brass=new THREE.MeshStandardMaterial({color:0xc79e4c,metalness:.85,roughness:.3});
+const nutGeo=new THREE.CylinderGeometry(.016,.016,.01,6);nutGeo.rotateX(Math.PI/2);
+const nutL=new THREE.Mesh(nutGeo,brass),nutR=new THREE.Mesh(nutGeo,brass);nutL.position.set(XL,.035,0);lever.add(nutL,nutR);
+// Тесіктер мен сандар текстурасы
+const lt=canvasTex(4096,132,(x,w,h)=>{x.fillStyle="#cfd3da";x.fillRect(0,0,w,h);for(let k=-9;k<=9;k++){const cx=w/2+k*w*STEP;x.fillStyle="#1b1f27";x.beginPath();x.arc(cx,h*.62,h*.17,0,7);x.fill();
+  x.fillStyle=k===0?"#b3261e":"#2a2f3a";x.font=`600 ${h*.34}px 'IBM Plex Mono',monospace`;x.textAlign="center";x.fillText(Math.abs(k),cx,h*.3)}
+  x.strokeStyle="#7a808c";x.lineWidth=3;for(let k=-18;k<=18;k++){const cx=w/2+k*w*STEP/2;x.beginPath();x.moveTo(cx,h);x.lineTo(cx,h*(k%2?.86:.8));x.stroke()}});
+[.0062,-.0062].forEach(z=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,.032),new THREE.MeshStandardMaterial({map:lt.tex,roughness:.45,metalness:.3}));m.position.z=z;if(z<0)m.rotation.y=Math.PI;lever.add(m)});
+// Нұсқар шкаласы
+const sc=canvasTex(512,256,(x,w,h)=>{x.fillStyle="#f3f1ea";x.fillRect(0,0,w,h);x.strokeStyle="#222";x.fillStyle="#222";x.lineWidth=3;const cx=w/2,cy=h*1.55;
+  for(let a=-20;a<=20;a+=2){const r=(a%10?.9:.86)*h*1.5,R=h*1.45,t=a*DEG;x.beginPath();x.moveTo(cx+Math.sin(t)*r,cy-Math.cos(t)*r);x.lineTo(cx+Math.sin(t)*R,cy-Math.cos(t)*R);x.stroke()}
+  x.font="600 28px 'IBM Plex Mono'";x.textAlign="center";[-20,-10,0,10,20].forEach(a=>{const t=a*DEG,r=h*1.25;x.fillText(Math.abs(a),cx+Math.sin(t)*r,cy-Math.cos(t)*r+8)});x.fillStyle="#b3261e";x.fillRect(cx-2,h*.05,4,h*.12)});
+const plate=new THREE.Mesh(new THREE.PlaneGeometry(.14,.07),new THREE.MeshStandardMaterial({map:sc.tex,roughness:.6}));plate.position.set(0,PY+.07,-.016);scene.add(plate);
+// Басу аймағы және белгі
+const hit=new THREE.Mesh(new THREE.BoxGeometry(1,.1,.06),new THREE.MeshBasicMaterial({visible:false}));lever.add(hit);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.012,.0025,8,24),new THREE.MeshBasicMaterial({color:0xffb454,toneMapped:false}));ring.visible=false;lever.add(ring);ring.position.z=.008;
+
+/* --- Жүктер --- */
+const KIND={m50:{m:.05,h:.012,r:.017,c:0xc79e4c,n:"50 г"},m100:{m:.1,h:.024,r:.017,c:0xb8893a,n:"100 г"},X:{m:XM,h:.034,r:.02,c:0x7e57c2,n:"X"}};
+const matOf={};Object.entries(KIND).forEach(([k,v])=>matOf[k]=new THREE.MeshStandardMaterial({color:v.c,metalness:k==="X"?.2:.85,roughness:k==="X"?.5:.3}));
+const wireM=new THREE.MeshStandardMaterial({color:0xd0d4da,metalness:.9,roughness:.25});
+const xTex=canvasTex(128,128,(x)=>{x.fillStyle="#7e57c2";x.fillRect(0,0,128,128);x.fillStyle="#fff";x.font="700 90px 'IBM Plex Sans'";x.textAlign="center";x.fillText("X",64,98)});
+matOf.X.map=xTex.tex;
+const stacks={};
+function holeX(k){return k*STEP+(st.end?.45:0)}  // осьтен қашықтық
+function buildStack(k){if(stacks[k]){scene.remove(stacks[k]);delete stacks[k]}const L=st.loads[k];if(!L||!L.length)return;const g=new THREE.Group();g.userData.k=k;
+  const wire=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0015,.05,6),wireM);wire.position.y=-.025;g.add(wire);
+  const hook=new THREE.Mesh(new THREE.TorusGeometry(.006,.0015,6,16,Math.PI*1.5),wireM);hook.position.y=-.001;g.add(hook);
+  let y=-.05;L.forEach(kind=>{const K=KIND[kind];const m=new THREE.Mesh(new THREE.CylinderGeometry(K.r,K.r,K.h-.001,28),matOf[kind]);m.position.y=y-K.h/2;m.castShadow=true;m.userData.k=k;g.add(m);y-=K.h});
+  g.traverse(o=>o.userData.k=k);scene.add(g);stacks[k]=g}
+const totalM=k=>(st.loads[k]||[]).reduce((s,kind)=>s+KIND[kind].m,0);
+
+/* --- Динамометр --- */
+const dyn=new THREE.Group();scene.add(dyn);dyn.visible=false;
+const dBody=new THREE.Group();dyn.add(dBody);
+const tubeM=new THREE.MeshPhysicalMaterial({color:0xeef4ff,transparent:true,opacity:.3,roughness:.05,depthWrite:false});
+const tube=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,.17,24,1,true),tubeM);tube.position.y=.085;dBody.add(tube);
+const caps=[0,.17].map(y=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.008,24),new THREE.MeshStandardMaterial({color:0x2b67c9,roughness:.4}));c.position.y=y;dBody.add(c);return c});
+const dsc=canvasTex(128,640,(x,w,h)=>{x.fillStyle="#fbfaf4";x.fillRect(0,0,w,h);x.fillStyle="#222";x.strokeStyle="#222";x.font="600 34px 'IBM Plex Mono'";for(let n=0;n<=20;n++){const y=40+n*(h-80)/20;x.lineWidth=n%2?2:4;x.beginPath();x.moveTo(n%2?80:66,y);x.lineTo(w,y);x.stroke();if(n%2===0)x.fillText(n/2,6,y+12)}});
+const scaleP=new THREE.Mesh(new THREE.PlaneGeometry(.018,.15),new THREE.MeshStandardMaterial({map:dsc.tex,roughness:.6}));scaleP.position.set(0,.085,.004);dBody.add(scaleP);
+const ind=new THREE.Mesh(new THREE.BoxGeometry(.024,.003,.012),new THREE.MeshStandardMaterial({color:0xd12a1f,emissive:0x400000}));dBody.add(ind);
+const handle=new THREE.Mesh(new THREE.TorusGeometry(.016,.003,8,24),wireM);handle.position.y=.2;dBody.add(handle);
+const dRod=new THREE.Mesh(new THREE.CylinderGeometry(.0018,.0018,1,6),wireM);dyn.add(dRod);
+const dHook=new THREE.Mesh(new THREE.TorusGeometry(.007,.0016,6,16,Math.PI*1.5),wireM);dyn.add(dHook);
+function dynWorld(){const k=st.dyn??0;return lever.localToWorld(V(k*STEP,0,0))}
+
+/* --- Интерфейс --- */
+const TOOLS=[["m50","50 г"],["m100","100 г"],["X","X жүк"],["dyn","Динамометр"],["del","✕ Алу"]];
+TOOLS.forEach(([k,n])=>{const b=document.createElement("button");b.dataset.t=k;b.textContent=n;$("tool").appendChild(b)});
+function setTool(t){st.tool=t;$("tool").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t))}
+$("tool").onclick=e=>{const b=e.target.closest("button");if(b)setTool(b.dataset.t)};setTool("m50");
+for(let k=-9;k<=9;k++){const b=document.createElement("button");b.dataset.k=k;b.innerHTML=`${Math.abs(k)}<i></i>`;b.setAttribute("aria-label",`${k<0?"сол":"оң"} ${Math.abs(k)}-тесік`);$("holes").appendChild(b)}
+$("holes").addEventListener("click",e=>{const b=e.target.closest("button");if(b)act(+b.dataset.k)});
+$("holes").addEventListener("contextmenu",e=>{const b=e.target.closest("button");if(b){e.preventDefault();act(+b.dataset.k,"del")}});
+function pivotK(){return st.end?-9:0}
+function renderHoles(){$("holes").querySelectorAll("button").forEach(b=>{const k=+b.dataset.k,L=st.loads[k]||[];const pv=k===pivotK();b.classList.toggle("pv",pv);b.disabled=st.end&&k<-9;
+  b.classList.toggle("dy",st.dyn===k);b.querySelector("i").textContent=pv?"ось":st.dyn===k?"F":L.length?Math.round(totalM(k)*1000)+"":"";b.title=pv?"тіреу нүктесі":`x = ${Math.round(holeX(k)*100)} см`})}
+function act(k,tool=st.tool){if(k===pivotK()){lab.toast("Бұл тесік — айналу осі.","warn");return}if(st.end&&k<-9)return;
+  if(tool==="dyn"){st.dyn=st.dyn===k?null:k;beep(700,.05,.04);updDyn()}
+  else if(tool==="del"){if(st.dyn===k){st.dyn=null;updDyn()}else if(st.loads[k]&&st.loads[k].length){st.loads[k].pop();beep(400,.05,.04)}}
+  else{const L=st.loads[k]||(st.loads[k]=[]);if(tool==="X"&&Object.values(st.loads).some(a=>a.includes("X"))){lab.toast("X жүк біреу ғана. Алдымен оны алыңыз.","warn");return}
+    if(L.reduce((s,q)=>s+KIND[q].h,0)>.13){lab.toast("Бұл тесікке тым көп жүк.","warn");return}L.push(tool);beep(950,.04,.05);setTimeout(()=>beep(1400,.03,.03),60)}
+  buildStack(k);renderHoles();st.balT=0}
+function updDyn(){$("dynBox").hidden=st.dyn==null;dyn.visible=st.dyn!=null;renderHoles();st.balT=0}
+$("dir").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.dir=+b.dataset.d;$("dir").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));st.balT=0};
+$("th").oninput=e=>{st.th=+e.target.value;$("thV").textContent=st.th+"°";st.balT=0};$("thV").textContent="0°";
+$("nut").oninput=e=>{st.nut=+e.target.value;$("nutV").textContent=fmt(st.nut*100,1)+" см";st.balT=0};$("nutV").textContent="12,0 см";
+function setMode(m){st.end=m;$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.m===m));
+  Object.keys(st.loads).forEach(k=>{if(+k===pivotK()||(m&&+k<-9))delete st.loads[k]});Object.keys(stacks).forEach(k=>buildStack(+k));Object.keys(st.loads).forEach(k=>buildStack(+k));
+  if(st.dyn===pivotK())st.dyn=null;lever.position.x=m?.45:0;plate.visible=!m;$("nutBox").hidden=!!m;
+  if(m){st.dir=1;$("dir").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.d==="1"));$("calc").innerHTML="Иінтірек шетінен бекітілді: өз салмағы да момент береді. Жүк іліп, динамометрмен <b>жоғары</b> тартыңыз. Динамометр жүктен алыс — II текті, жақын — III текті.";lab.flyTo(V(1.0,1.45,1.45),V(.45,1.15,0))}
+  else{$("calc").innerHTML="I текті иінтірек: ось ортада.";lab.flyTo(V(.75,1.5,1.6),V(.1,1.15,0))}
+  st.phi=m?-.1:st.phi;st.w=0;updDyn()}
+$("mode").onclick=e=>{const b=e.target.closest("button");if(b&&+b.dataset.m!==st.end)setMode(+b.dataset.m)};
+$("clearL").onclick=()=>{Object.keys(st.loads).forEach(k=>{delete st.loads[k];buildStack(+k)});st.dyn=null;updDyn()};
+
+/* --- 3D басу (raycast) --- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null,hoverK=null;
+function pick(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  const objs=[hit,...Object.values(stacks)];const h=ray.intersectObjects(objs,true)[0];if(!h)return null;if(h.object.userData.k!=null)return h.object.userData.k;
+  const lp=lever.worldToLocal(h.point.clone());const k=Math.round(lp.x/STEP);return Math.abs(k)<=9?k:null}
+renderer.domElement.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,b:e.button}});
+renderer.domElement.addEventListener("pointerup",e=>{if(!down)return;const d=Math.hypot(e.clientX-down.x,e.clientY-down.y);const b=down.b;down=null;if(d>6)return;const k=pick(e);if(k==null)return;act(k,b===2?"del":st.tool)});
+renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+renderer.domElement.addEventListener("pointermove",e=>{if(e.buttons)return;const k=pick(e);hoverK=k;renderer.domElement.style.cursor=k!=null?"pointer":"";
+  ring.visible=k!=null&&k!==pivotK();if(ring.visible)ring.position.x=k*STEP});
+
+/* --- Физика --- */
+function forces(){ // моменттер φ=0 кезінде (cos φ көбейткішсіз)
+  const o=st.end?.45:0;let Mp=0,Mn=0;const add=t=>{if(t>0)Mp+=t;else Mn-=t};
+  add(-G0*ML*o);add(-G0*MN*(XL+o));add(-G0*MN*(st.nut+o));add(TAU0);
+  Object.entries(st.loads).forEach(([k,L])=>{const m=L.reduce((s,q)=>s+KIND[q].m,0);if(m)add(-G0*m*holeX(+k))});return {Mp,Mn,net:Mp-Mn}}
+function inertia(){const o=st.end?.45:0;let I=ML*(1/12+o*o)+MN*((XL+o)**2+(st.nut+o)**2);Object.entries(st.loads).forEach(([k,L])=>{I+=L.reduce((s,q)=>s+KIND[q].m,0)*holeX(+k)**2});return I}
+function dynArm(){if(st.dyn==null)return 0;return holeX(st.dyn)}
+function step(h){const f=forces();const t=st.th*DEG;const uy=st.dir*Math.cos(t),ux=Math.sin(t);const x=dynArm();
+  let Fneed=0;if(st.dyn!=null&&Math.abs(x*uy)>1e-6)Fneed=-f.net/(x*uy);
+  st.push=st.dyn!=null&&Fneed<-1e-4;const hold=st.dyn!=null&&!st.push&&Fneed<=FMAX*1.5;
+  const I=inertia(),mt=ML+2*MN;
+  if(hold){st.F=Fneed;const acc=-60*st.phi-14*st.w;st.w+=acc*h;st.phi+=st.w*h}
+  else{st.F=0;const tau=f.net*Math.cos(st.phi)-G0*mt*EC*Math.sin(st.phi)-.013*st.w;st.w+=tau/I*h;st.phi+=st.w*h;
+    if(st.phi>LIM){st.phi=LIM;if(st.w>.3)thud();st.w=0}if(st.phi<-LIM){st.phi=-LIM;if(st.w<-.3)thud();st.w=0}}
+  st.f=f}
+
+/* --- Кесте --- */
+function loadsStr(){return Object.entries(st.loads).filter(([k,L])=>L.length).sort((a,b)=>a[0]-b[0]).map(([k,L])=>{const n=L.includes("X")?(L.length>1?`X+${Math.round((totalM(+k)-XM)*1000)}г`:"X"):Math.round(totalM(+k)*1000)+"г";return `${n}@${Math.round(holeX(+k)*100)}`}).join(", ")||"—"}
+function record(){const f=st.f;let Mp=f.Mp,Mn=f.Mn,F=null,l=null;
+  if(st.dyn!=null&&!st.push){F=Math.min(st.F,99);l=Math.abs(dynArm())*Math.cos(st.th*DEG);const mF=F*dynArm()*st.dir*Math.cos(st.th*DEG);if(mF>0)Mp+=mF;else Mn-=mF}
+  const ok=st.dyn!=null?!st.push&&F<=FMAX:st.bal;const loadW=Object.keys(st.loads).reduce((s,k)=>s+totalM(+k),0)*G0;
+  const r={n:rows.length+1,type:st.end?"шетінен":"ортасынан",loads:loadsStr(),F,l,th:st.th,Mp,Mn,ok,end:st.end,dynK:st.dyn,loadW,maxX:Math.max(0,...Object.keys(st.loads).filter(k=>totalM(+k)>0).map(k=>holeX(+k))),hasX:Object.values(st.loads).some(a=>a.includes("X")),sig:loadsStr()+"|"+st.end};
+  rows.push(r);renderTable();drawGraph();checkRec(r);beep(1200,.05,.05)}
+$("rec").onclick=record;
+function renderTable(){$("tEmpty").hidden=rows.length>0;$("tb").innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.type}</td><td>${r.loads}</td><td>${r.F==null?"—":fmt(r.F,2)}</td><td>${r.l==null?"—":fmt(r.l*100,1)}${r.F!=null&&r.th?` (${r.th}°)`:""}</td><td>${fmt(r.Mp,3)}</td><td>${fmt(r.Mn,3)}</td><td>${fmt(r.Mp-r.Mn,3)}</td><td>${r.ok?"✓":"✗"}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{rows.length=0;renderTable();drawGraph()};
+$("csv").onclick=()=>{const head="№;түрі;жүктер;F (Н);l (см);M+ (Н·м);M- (Н·м)\n";const body=rows.map(r=>[r.n,r.type,r.loads,r.F==null?"":r.F.toFixed(3),r.l==null?"":(r.l*100).toFixed(1),r.Mp.toFixed(4),r.Mn.toFixed(4)].join(";").replace(/\./g,",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+head+body],{type:"text/csv"}));a.download="иінтірек.csv";a.click()};
+
+/* --- График F(l) --- */
+const gc=$("graph");
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const pts=rows.filter(r=>r.F!=null&&r.l>0);const sig=st.f?loadsStr()+"|"+st.end:"";
+  const fM=nice(Math.max(4,...pts.map(r=>r.F))*1.1),lM=50;G.axes(lM,fM,"иін l, см","F, Н");
+  if(st.f&&st.dyn!=null){const M=Math.abs(st.f.net);if(M>1e-4){const c=[];for(let l=1;l<=lM;l+=.5){const F=M/(l/100);if(F<=fM)c.push([G.X(l,lM),G.Y(F,fM)])}G.line(c,"#93a0b8",1.5,[5,4])}}
+  const cols=["#ffb454","#6ea8ff","#7be0a0","#ff7a6b","#b892ff"];const sigs=[...new Set(pts.map(r=>r.sig))];
+  pts.forEach(r=>G.dot(G.X(r.l*100,lM),G.Y(r.F,fM),cols[sigs.indexOf(r.sig)%5]));
+  if(pts.length){const last=pts.filter(r=>r.sig===pts[pts.length-1].sig);const avg=last.reduce((s,r)=>s+r.F*r.l,0)/last.length;$("fit").textContent=`Соңғы жүктер үшін F·l орташа = ${fmt(avg,3)} Н·м (${last.length} өлшеу). Үзік қисық — қазіргі жүктерге F = M/l.`}}
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+let angleRec={};
+const MIS=[
+  {id:"nut",t:"Теңестіру",d:"Бос иінтіректі гайкамен көлденең қалыпқа келтіріңіз (|φ| < 1°)."},
+  {id:"bal2",t:"Иінтірек ережесі",d:"Екі жаққа әр түрлі қашықтықта әр түрлі жүк іліп, тепе-теңдікті жазыңыз."},
+  {id:"bal3",t:"Үш жүк",d:"Кемінде үш тесікке жүк іліп, иінтіректі теңестіріп жазыңыз."},
+  {id:"angle",t:"Күштің иіні",d:"Сол жүктермен динамометрді тік (θ = 0°) және қиғаш (|θ| ≥ 45°) тартып, екеуін де жазыңыз."},
+  {id:"t2",t:"II текті иінтірек",d:"Шетінен бекітілген иінтірек: динамометр жүктен алыс, F < жүктің салмағы. Жазыңыз."},
+  {id:"t3",t:"III текті иінтірек",d:"Динамометр жүк пен осьтің арасында, F > жүктің салмағы. Жазыңыз."},
+  {id:"x",t:"X жүктің массасы",d:"X жүкті іліп, күш моменттері арқылы оның массасын табыңыз (±5 г).",
+   extra:done=>done?"":`<div class="ans"><input id="qIn" inputmode="decimal" placeholder="m, г" aria-label="X жүктің массасы, грамм"><button id="qGo">Тексеру</button></div><div class="msg" id="qMsg"></div>`}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-3.1-mis",onRender:()=>{const g=$("qGo");if(g)g.onclick=()=>{const v=parseFloat(($("qIn").value||"").replace(",","."));
+  const ok=Math.abs(v-save.x)<=5;$("qMsg").textContent=isNaN(v)?"Санды енгізіңіз.":ok?`Дұрыс! X = ${save.x} г.`:v<save.x?"Аз. Моменттерді қайта есептеңіз: m = M / (g·x).":"Көп. Моменттерді қайта есептеңіз: m = M / (g·x).";$("qMsg").style.color=ok?"var(--ok)":"var(--hot)";if(ok)M.done("x")}}});
+function checkRec(r){if(!r.ok){lab.toast(r.F==null?"Иінтірек тепе-теңдікте емес — бұл өлшеу ✗ белгісімен жазылды.":"Динамометр шегінен асты немесе итеруі керек.","warn");return}
+  const used=Object.keys(st.loads).filter(k=>totalM(+k)>0).map(Number);
+  if(!r.end&&r.F==null){const L=used.filter(k=>k<0),R=used.filter(k=>k>0);
+    if(L.length&&R.length){const dl=L.map(k=>-k),dr=R;if(L.length+R.length===2&&dl[0]!==dr[0])M.done("bal2");if(used.length>=3)M.done("bal3")}}
+  if(r.F!=null){const key=r.sig+"|"+r.dynK+"|"+r.end;angleRec[key]=angleRec[key]||{};if(r.th===0)angleRec[key].v=r.F;if(Math.abs(r.th)>=45)angleRec[key].a=r.F;if(angleRec[key].v!=null&&angleRec[key].a!=null)M.done("angle");
+    if(r.end&&r.loadW>0&&r.th===0){const xd=holeX(r.dynK);if(xd>r.maxX&&r.F<r.loadW)M.done("t2");if(xd<r.maxX&&r.F>r.loadW)M.done("t3")}}}
+M.render();
+
+/* --- Пернелер --- */
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const t={Digit1:"m50",Digit2:"m100",Digit3:"X",Digit4:"dyn",Digit5:"del"}[e.code];
+  if(t)setTool(t);else if(e.code==="Enter"){e.preventDefault();record()}});
+
+/* --- Кадр сайын --- */
+let gAcc=0;const yA=V(0,1,0),q=new THREE.Quaternion();
+lab.onUpdate(dt0=>{const H=Math.min(.05,dt0),n=20;for(let i=0;i<n;i++)step(H/n);
+  pivot.rotation.z=st.phi;nutR.position.set(st.nut,.035,0);
+  Object.entries(stacks).forEach(([k,g])=>{g.position.copy(lever.localToWorld(V(+k*STEP,-.004,0)))});
+  // Тепе-теңдік
+  const still=!st.end&&st.dyn==null&&Math.abs(st.phi)<1*DEG&&Math.abs(st.w)<.02;st.balT=still?st.balT+H:0;const was=st.bal;st.bal=st.balT>.8;
+  if(st.bal&&!was){chime();if(!Object.values(st.loads).some(a=>a.length))M.done("nut")}
+  // Динамометр
+  if(st.dyn!=null){const hp=lever.localToWorld(V(st.dyn*STEP,0,0));const t=st.th*DEG;const u=V(Math.sin(t),st.dir*Math.cos(t),0).normalize();
+    st.Fs+=(Math.min(st.F,FMAX*1.1)-st.Fs)*Math.min(1,dt0*8);const ext=Math.max(0,st.Fs)*.012;
+    dyn.position.copy(hp);q.setFromUnitVectors(yA,u);dyn.quaternion.copy(q);dBody.position.y=.07+ext;ind.position.z=.006;
+    dRod.scale.y=.07+ext;dRod.position.y=(.07+ext)/2;dHook.position.y=.004;ind.position.y=.16-.15*Math.min(1,Math.max(0,st.Fs)/FMAX)}
+  gAcc+=dt0;if(gAcc>.25){gAcc=0;if(st.dyn!=null)drawGraph()}});
+lab.after=()=>{const f=st.f||{Mp:0,Mn:0,net:0};let Mp=f.Mp,Mn=f.Mn;const dynOn=st.dyn!=null;const l=dynOn?Math.abs(dynArm())*Math.cos(st.th*DEG):0;
+  if(dynOn&&!st.push){const mF=st.F*dynArm()*st.dir*Math.cos(st.th*DEG);if(mF>0)Mp+=mF;else Mn-=mF}
+  $("oP").textContent=fmt(Mp,3);$("oN").textContent=fmt(Mn,3);$("oF").textContent=fmt(st.phi/DEG,1);$("oD").textContent=dynOn?(st.push?"итеру!":st.F>FMAX?">10":fmt(st.F,2)):"—";
+  $("oL").textContent=dynOn?fmt(l*100,1):"—";$("oW").textContent=fmt(Object.keys(st.loads).reduce((s,k)=>s+totalM(+k),0)*G0,2);
+  const b=$("bal");let txt,ok;if(dynOn){ok=!st.push&&st.F<=FMAX;txt=st.push?"Динамометр итере алмайды — бағытын өзгертіңіз":st.F>FMAX?"Динамометр шегінен асты (10 Н)":"Динамометр иінтіректі көлденең ұстап тұр"}
+  else{ok=st.bal;txt=st.bal?"✓ Тепе-теңдік":st.end?"Иінтірек құлап тұр — динамометр іліңіз":Math.abs(st.phi)>=LIM-.001?(st.phi>0?"Сол жақ ауыр ↺":"Оң жақ ауыр ↻"):"Тербеліп тұр…"}
+  b.textContent=txt;b.className="bal "+(ok?"ok":"no");
+  $("hud").textContent=`Иінтірек: ${st.end?"шетінен (II–III)":"ортасынан (I)"}\nφ = ${fmt(st.phi/DEG,1)}°\nM⟲ = ${fmt(Mp,3)}  M⟳ = ${fmt(Mn,3)} Н·м${dynOn?`\nF = ${st.push?"—":fmt(st.F,2)+" Н"}  l = ${fmt(l*100,1)} см`:""}`};
+
+/* --- Қолмен басқару (kit.grab) --- */
+{const gN=lab.grab(nutR,{tip:"Теңестіру гайкасын бұрап жылжыту",slider:"nut",start(){gN.line=[lever.localToWorld(V(.06,.035,0)),lever.localToWorld(V(.18,.035,0))]}});
+const gD=lab.grab(dyn,{tip:"Динамометрді еңкейту",slider:"th",enabled:()=>st.dyn!=null,
+  start(){const c=lever.localToWorld(V(st.dyn*STEP,0,0));gD.angle=st.dir>0?{c,n:V(0,0,1),ref:V(0,1,0),a0:60*DEG,a1:-60*DEG}:{c,n:V(0,0,1),ref:V(0,-1,0),a0:-60*DEG,a1:60*DEG}}});}
+/* --- /Қолмен басқару --- */
+renderHoles();updDyn();renderTable();lab.cam(0);lab.start();
+lab.setHint("Гайканы жылжытып, бос иінтіректі теңестіріңіз",6000);
+</script>
+</body>
+</html>

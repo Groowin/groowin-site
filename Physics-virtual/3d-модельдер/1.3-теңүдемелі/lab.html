@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Теңүдемелі қозғалыс · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/*KIT_CSS*/
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
+.read span{display:block;font-size:11px;color:var(--mute)}
+.read b{font:600 14px var(--mono)}
+#tape{width:100%;height:150px;display:block;background:#0b0f17;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Теңүдемелі қозғалыс · 3D зертхана</h1><p class="sub">Кинематика · 1.3 · көлбеу жолдағы арба, екі фотоқақпа, тамшылатқыш таймер · a = (v₂² − v₁²)/2s, a = g·sinα, Δs = aT²</p></div>
+  <div class="hb"><a class="btn" href="1.2%20Шеңбер%20бойымен%20қозғалыс%203D%20зертхана.html">← 1.2</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a><a class="btn" href="1.4%20Санақ%20жүйесі%203D%20зертхана.html">1.4 →</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="speed" aria-label="Уақыт жылдамдығы">Уақыт:
+      <button data-sp="1" aria-pressed="true">1×</button><button data-sp="0.25">¼×</button><button data-sp="0.05">1/20×</button>
+    </div>
+    <div class="loading" id="loading"><div>Физика кабинеті жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tabs"><button id="mRel" aria-pressed="true">Жоғарыдан жіберу</button><button id="mPush" aria-pressed="false">Төменнен итеру</button></div>
+      <div class="lbl">Жолдың көлбеу бұрышы α <b id="av"></b></div>
+      <input type="range" id="ang" min="1" max="12" step="0.1" value="4" aria-label="Көлбеу бұрышы, градус">
+      <div id="v0Row" hidden><div class="lbl">Итеру жылдамдығы v₀ <b id="v0v"></b></div><input type="range" id="v0" min="0.4" max="1.6" step="0.05" value="1.25" aria-label="Бастапқы жылдамдық, м/с"></div>
+      <div class="lbl">1-қақпа (жол шкаласы) <b id="g1v"></b></div>
+      <input type="range" id="g1" min="20" max="130" step="1" value="110" aria-label="1-қақпаның орны, см">
+      <div class="lbl">2-қақпа (жол шкаласы) <b id="g2v"></b></div>
+      <input type="range" id="g2" min="20" max="130" step="1" value="40" aria-label="2-қақпаның орны, см">
+      <div class="lbl">Арбаның массасы</div><div class="chips" id="mass"></div>
+      <label class="tog"><input type="checkbox" id="pad"> Үйкеліс төсемі (μ = 0,08)</label>
+      <label class="tog"><input type="checkbox" id="tick" checked> Тамшылатқыш таймер (50 Гц)</label>
+      <label class="tog"><input type="checkbox" id="vec" checked> Векторлар: v (жасыл), a (қызыл)</label>
+      <div class="row2"><button class="go" id="go">▶ Жіберу <small style="opacity:.6;font-weight:500">(Space)</small></button></div>
+    </div>
+    <div class="card">
+      <h2>Электронды секундомер</h2>
+      <div class="lcd" aria-live="polite"><span>Δt₁ (1-қақпа)</span><b id="o1">—</b><span>Δt₂ (2-қақпа)</span><b id="o2">—</b><span>t₁₂ (арасы)</span><b id="o12">—</b></div>
+      <p class="calc" id="calc">Жалауша ені b = 2,5 см. Қақпаның көрсеткіші — жалауша сәулені жапқан уақыт.</p>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">s(t)</h2><div class="tabs" style="flex:none"><button id="gS" aria-pressed="true">s(t)</button><button id="gV" aria-pressed="false">v(t)</button><button id="gA" aria-pressed="false">a(sinα)</button></div></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="tableCard">
+    <div class="gh"><h2 style="margin:0">Өлшеу кестесі</h2><div style="display:flex;gap:6px"><button id="csv">CSV жүктеу</button><button id="clr">Тазалау</button></div></div>
+    <div class="tbl"><table><thead><tr><th>№</th><th>α · m</th><th>s, м</th><th>Δt₁, с</th><th>Δt₂, с</th><th>v₁, м/с</th><th>v₂, м/с</th><th>a, м/с²</th><th>g·sinα</th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="empty" id="tEmpty">Арбаны жіберіңіз: екі қақпадан өткенде нәтиже осында жазылады.</div></div>
+  </div>
+</div>
+
+<div class="card" id="tapeCard" style="margin-top:14px">
+  <div class="gh"><h2 style="margin:0">Тамшылатқыш таспа</h2><button id="tapeGo" disabled>Таспаны талдау</button></div>
+  <p class="sub">Таймер секундына 50 нүкте басады. Әр 5 аралық = 0,1 с. Көрші кесінділердің айырмасы Δs тұрақты болса, қозғалыс теңүдемелі: a = Δs / T².</p>
+  <canvas id="tape" aria-label="Таспа"></canvas>
+  <div class="fit" id="tapeFit"></div>
+</div>
+
+<div class="three">
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul></div>
+  <div class="card">
+    <h2>Теория</h2>
+    <div class="eq">v = v₀ + a·t<small>жылдамдық</small></div>
+    <div class="eq">s = v₀·t + a·t²/2<small>орын ауыстыру</small></div>
+    <div class="eq">v₂² − v₁² = 2·a·s<small>уақытсыз формула</small></div>
+    <div class="eq">a = g·(sinα − μ·cosα)<small>көлбеу жазықтық</small></div>
+    <details><summary>Қақпа жылдамдықты қалай өлшейді?</summary><p>Арбадағы жалауша (ені b) сәулені Δt уақыт жабады. Осы кішкене аралықтағы орташа жылдамдық лездік жылдамдыққа өте жақын: v ≈ b / Δt.</p></details>
+    <details><summary>Неге масса үдеуге әсер етпейді?</summary><p>Ауырлық күшінің жол бойындағы құраушысы mg·sinα, ал инерция да m-ге пропорционал. Ньютонның 2-заңынан ma = mg·sinα, m қысқарады.</p></details>
+    <details><summary>Итерілген арба неге қайтып келеді?</summary><p>Үдеу әрқашан жолдың төменгі жағына бағытталған. Жоғары қозғалғанда арба тежеледі, бір сәт тоқтайды (v = 0, бірақ a ≠ 0!), сосын төмен үдемелі қозғалады.</p></details>
+  </div>
+  <div class="card">
+    <h2>Жұмыс барысы</h2>
+    <details open><summary>Қадамдар</summary><ol>
+      <li>Бұрышты 4°-қа, қақпаларды 110 және 40 см-ге қойып, арбаны жіберіңіз.</li>
+      <li>v₁ = b/Δt₁, v₂ = b/Δt₂ есептеп, a = (v₂² − v₁²)/2s табыңыз. Кестеге автоматты жазылады.</li>
+      <li>Бұрышты 4–5 рет өзгертіп, a(sinα) графигін тұрғызыңыз. Еңісі g-ға тең бе?</li>
+      <li>Таспаны талдап, Δs = aT² арқылы үдеуді басқа тәсілмен табыңыз.</li>
+      <li>«Төменнен итеру» режимінде v(t) графигінің нөл арқылы өтетінін көріңіз.</li>
+    </ol></details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 1.3 Теңүдемелі қозғалыс ===================== */
+const GLB_APP="__GLB_APP__",GLB_TRACK="__GLB_TRACK__",GLB_CART="__GLB_CART__",GLB_GATE="__GLB_GATE__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),D2R=Math.PI/180,G0=9.81;
+const PIV=V(-.78,.816,0), TOP=.03, ROD_X=.62, ROD_Z=-.13, X0=1.40, XSTOP=.045+.088, FLAG=.025, MU0=.002, MUPAD=.08, TICK=.02;
+const MASSES=[.25,.5,.75];
+const st={mode:"rel",ang:4,v0:1.4,g1:1.10,g2:.40,m:.25,pad:false,tick:true,vec:true,phase:"ready",t:0,speed:1,sim:null,graph:"S",hidden:false,hidAng:0,res:null};
+const rows=[];
+
+const lab=await makeLab({stage:$("stage"),id:"1.3",focus:V(0,.95,0),
+  cam:[V(1.15,1.45,1.6),V(-.05,.92,0)],
+  cams:[{name:"Жалпы көрініс",p:V(1.15,1.45,1.6),t:V(-.05,.92,0)},{name:"Бүйірден (бұрыш)",p:V(0,1.0,1.75),t:V(0,.93,0)},
+    {name:"1-қақпа",follow:()=>{const p=trackW(st.g1,.08);return {t:p,p:V(p.x+.25,p.y+.12,.42)}}},{name:"Арбаны бақылау",follow:()=>{const p=cartW();return {t:p,p:V(p.x+.45,p.y+.25,.6)}}},
+    {name:"Таспа мен таймер",p:V(.95,1.3,.42),t:V(.55,1.0,0)},{name:"Секундомер",p:V(-.1,1.02,.78),t:V(-.15,.86,.37)},{name:"Бүкіл кабинет",p:V(3.4,2.6,4.2),t:V(-.6,1.0,-.6)}],
+  board:(x,w,h)=>{x.font="600 58px 'IBM Plex Mono',monospace";x.fillText("v = v₀ + a·t",60,110);x.fillText("s = v₀t + at²/2",60,200);x.fillText("v₂² − v₁² = 2as",60,290);x.font="46px 'IBM Plex Mono',monospace";x.fillText("a = g·sinα",60,380);x.fillText("Δs = a·T²",60,450);
+    x.lineWidth=5;x.beginPath();x.moveTo(800,480);x.lineTo(1300,480);x.lineTo(1300,250);x.closePath();x.stroke();x.beginPath();x.arc(800,480,110,-0.43,0);x.stroke();x.font="40px 'IBM Plex Mono',monospace";x.fillText("α",930,465);
+    x.save();x.translate(1050,365);x.rotate(-.43);x.strokeRect(-50,-50,100,50);x.restore();x.beginPath();x.moveTo(1050,340);x.lineTo(1050,460);x.stroke();x.fillText("mg",1060,450)},
+  help:`<p class="sub">Жолдың бұрышын, қақпалардың орнын және арбаның массасын таңдап, «Жіберу» батырмасын басыңыз. Секундомер Δt₁, Δt₂ және қақпалар арасындағы уақытты өлшейді. Таспаны талдап, үдеуді екінші тәсілмен тексеріңіз.</p>`,
+  keys:[["Space","жіберу / арбаны қайта қою"],["↑ / ↓","бұрыш ±0,5°"],["Q / A","1-қақпа ±5 см"],["W / S","2-қақпа ±5 см"],["P","режим: жіберу ↔ итеру"]],
+  tour:[{sel:"#stage",text:"Көлбеу жол, қызыл арба және екі көк фотоқақпа. «2» батырмасы — бүйірден, бұрышты көруге ыңғайлы."},
+    {sel:"#ang",text:"Жолдың бұрышын өзгертсеңіз, штатив қысқышы жоғары-төмен жылжиды."},
+    {sel:"#g1",text:"Қақпаларды жол шкаласы бойынша қойыңыз."},
+    {sel:"#go",text:"Арбаны жіберіңіз (Space). Секундомер өзі өлшейді."},
+    {sel:"#tapeCard",text:"Тамшылатқыш таймердің таспасы: нүктелер арасы бірқалыпты өседі."},
+    {sel:"#misCard",text:"Тапсырмаларды орындаңыз. Соңғысы — жасырын бұрышты табу!"}]});
+const {scene,camera,renderer}=lab;
+
+/* --- Аспаптар --- */
+const [gApp,gTr,gCa,gGa]=await Promise.all([parseGLB(GLB_APP),parseGLB(GLB_TRACK),parseGLB(GLB_CART),parseGLB(GLB_GATE)]);
+scene.add(shadowAll(gApp.scene));
+const track=new THREE.Group();track.position.copy(PIV);scene.add(track);track.add(shadowAll(gTr.scene));
+// Жол шкаласы
+const rT=canvasTex(2048,40,(x,w,h)=>{x.fillStyle="#eef0f2";x.fillRect(0,0,w,h);x.fillStyle="#111";x.font="600 20px 'IBM Plex Mono',monospace";for(let cm=0;cm<=160;cm++){const X=cm/160*w;x.fillRect(X-1,0,2,cm%10?10:cm%5?14:20);if(cm%10===0&&cm>0&&cm<160)x.fillText(cm,X+3,36)}});
+const ruler=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.02),new THREE.MeshStandardMaterial({map:rT.tex,roughness:.6}));ruler.position.set(.8,.011,.0505);track.add(ruler);
+// Арба және жүктер
+const cart=shadowAll(gCa.scene);track.add(cart);
+const wMat=new THREE.MeshStandardMaterial({color:0xc9a04a,metalness:.85,roughness:.3});
+const weights=[0,1].map(i=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.022,.05),wMat);m.position.set(i?.05:-.05,.053,0);m.castShadow=true;cart.add(m);return m});
+const padMesh=new THREE.Mesh(new THREE.BoxGeometry(.14,.002,.06),new THREE.MeshStandardMaterial({color:0x2f6a3a,roughness:1}));padMesh.position.set(0,.017,0);cart.add(padMesh);
+// Қақпалар
+const gates=[gGa.scene,gGa.scene.clone(true)].map(g=>{shadowAll(g);g.traverse(m=>{if(m.isMesh&&m.name==="eyes"){m.material=m.material.clone();g.userData.led=m.material}});
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(.0007,.0007,.116,6),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.75}));b.rotation.x=Math.PI/2;b.position.y=.075;g.add(b);g.userData.beam=b;track.add(g);return g});
+// Штатив қысқышы мен көлденең білік
+const clampG=new THREE.Group();scene.add(clampG);const steel=new THREE.MeshStandardMaterial({color:0x4c5058,metalness:.85,roughness:.3});
+const cross=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.2,16),new THREE.MeshStandardMaterial({color:0xd0d4da,metalness:.95,roughness:.15}));cross.rotation.x=Math.PI/2;cross.position.set(0,-.006,.1);clampG.add(cross);
+const boss=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.035),steel);boss.position.set(0,-.006,ROD_Z-ROD_Z);clampG.add(boss);clampG.children.forEach(m=>m.castShadow=true);
+const screw=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.04,10),steel);screw.rotation.z=Math.PI/2;screw.position.set(.03,-.006,0);clampG.add(screw);
+// Таспа және нүктелер
+const tapeMat=new THREE.MeshStandardMaterial({color:0xf3ecd6,roughness:.9,side:THREE.DoubleSide});
+const tapeMesh=new THREE.Mesh(new THREE.PlaneGeometry(1,.016),tapeMat);tapeMesh.rotation.x=-Math.PI/2;track.add(tapeMesh);
+const DOTS=new THREE.InstancedMesh(new THREE.CircleGeometry(.0018,8),new THREE.MeshBasicMaterial({color:0x111111}),500);DOTS.count=0;track.add(DOTS);
+const dm=new THREE.Matrix4(),dq=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0)),ds=V(1,1,1);
+// Векторлар
+const arrV=new THREE.ArrowHelper(V(-1,0,0),V(),.1,0x4fe08a,.025,.014),arrA=new THREE.ArrowHelper(V(-1,0,0),V(),.1,0xff5a4a,.025,.014);track.add(arrV,arrA);
+// Секундомер экраны
+const lcdT=canvasTex(512,128,null);const lcd=new THREE.Mesh(new THREE.PlaneGeometry(.19,.0475),new THREE.MeshBasicMaterial({map:lcdT.tex,toneMapped:false}));lcd.position.set(-.15,.8505,.3715);scene.add(lcd);
+function drawLCD(a="0,0000",b="0,0000",c="0,0000"){const x=lcdT.ctx;x.fillStyle="#18281c";x.fillRect(0,0,512,128);x.fillStyle="#a6f08a";x.font="600 30px 'IBM Plex Mono',monospace";
+  [["Δt1",a],["Δt2",b],["t12",c]].forEach(([k,v],i)=>{x.fillStyle="#6fa65e";x.fillText(k,14,36+i*38);x.fillStyle="#a6f08a";x.textAlign="right";x.fillText(v+" с",498,36+i*38);x.textAlign="left"});lcdT.tex.needsUpdate=true}
+
+/* --- Геометрия --- */
+const ang=()=>(st.hidden?st.hidAng:st.ang)*D2R;
+function trackW(x,y=TOP){return track.localToWorld(V(x,y,0))}
+function cartW(){return track.localToWorld(cart.position.clone().add(V(0,.04,0)))}
+function layout(){const a=ang();track.rotation.z=a;track.updateMatrixWorld();
+  const L=(ROD_X-PIV.x)/Math.cos(a),yb=PIV.y+L*Math.sin(a);clampG.position.set(ROD_X,yb,ROD_Z);
+  gates[0].position.set(st.g1,TOP,0);gates[1].position.set(st.g2,TOP,0);
+  weights[0].visible=st.m>=.5;weights[1].visible=st.m>=.75;padMesh.visible=st.pad}
+function cartAt(x,v){cart.position.set(x,TOP,0);cart.children.forEach(c=>{if(c.name==="wheels")c.rotation.y=0})}
+
+/* --- Модель: x — жол бойымен жоғары, a = −g(sinα + μ·cosα·sign v) --- */
+function simulate(){const a=ang(),mu=MU0+(st.pad?MUPAD:0),sa=Math.sin(a),ca=Math.cos(a),dt=.0005;
+  let x=st.mode==="rel"?X0:XSTOP+.002,v=st.mode==="rel"?0:st.v0,t=0;const T=[0],X=[x],Vv=[v];let moving=true,stuck=false;
+  if(st.mode==="rel"&&Math.tan(a)<=mu*1.5){stuck=true}
+  while(t<10&&!stuck){let acc;if(Math.abs(v)<1e-6){if(Math.tan(a)<=mu*1.5){if(t>0)break;stuck=true;break}acc=-G0*(sa-mu*ca)}else acc=-G0*(sa+mu*ca*Math.sign(v));
+    const vn=v+acc*dt;if(v>0&&vn<=0){v=0}else v=vn;x+=v*dt;t+=dt;
+    if(x<=XSTOP){x=XSTOP;if(Math.abs(v)<.06){v=0;T.push(t);X.push(x);Vv.push(v);break}v=-v*.3;thudAt.push(t)}
+    if(x>1.40&&v>0){x=1.40;v=-v*.3;thudAt.push(t)}
+    T.push(t);X.push(x);Vv.push(v)}
+  const sim={T,X,V:Vv,dt,tEnd:T[T.length-1],stuck,mu,a,mode:st.mode};
+  // Қақпалар: алғашқы өту
+  sim.gate=[st.g1,st.g2].map(xg=>{let i0=-1;for(let i=1;i<X.length;i++){const inb=Math.abs(X[i]-xg)<FLAG/2;if(inb&&i0<0)i0=i;if(i0>=0&&!inb)return {x:xg,t0:T[i0],t1:T[i],dt:T[i]-T[i0]}}return null});
+  // Таспа нүктелері
+  sim.dots=[];if(st.tick&&st.mode==="rel")for(let k=0;k*TICK<=sim.tEnd;k++){const i=Math.min(X.length-1,Math.round(k*TICK/dt));sim.dots.push({t:k*TICK,x:X[i]})}
+  return sim}
+const thudAt=[];
+function sampleIdx(t){const s=st.sim;return Math.min(s.T.length-1,Math.max(0,Math.round(t/s.dt)))}
+
+/* --- Басқару --- */
+function setAng(v){if(st.hidden)return;st.ang=Math.max(1,Math.min(12,Math.round(v*10)/10));$("ang").value=st.ang;$("av").textContent=fmt(st.ang,1)+"° · h = "+fmt(1.6*Math.sin(st.ang*D2R)*100,1)+" см";if(st.phase==="ready")layout();else resetRun()}
+$("ang").addEventListener("input",e=>setAng(+e.target.value));
+function setGate(i,cm){cm=Math.max(20,Math.min(130,Math.round(cm)));st["g"+(i+1)]=cm/100;$("g"+(i+1)).value=cm;$("g"+(i+1)+"v").textContent=cm+" см";if(st.phase!=="ready")resetRun();layout()}
+$("g1").addEventListener("input",e=>setGate(0,+e.target.value));$("g2").addEventListener("input",e=>setGate(1,+e.target.value));
+function setV0(v){st.v0=+v;$("v0").value=v;$("v0v").textContent=fmt(st.v0,2)+" м/с"}
+$("v0").addEventListener("input",e=>{setV0(e.target.value);if(st.phase!=="ready")resetRun()});
+MASSES.forEach(m=>{const b=document.createElement("button");b.textContent=fmt(m,2)+" кг";b.dataset.m=m;b.setAttribute("aria-pressed",m===st.m);$("mass").appendChild(b)});
+$("mass").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.m=+b.dataset.m;$("mass").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(st.phase!=="ready")resetRun();layout()};
+$("pad").onchange=e=>{st.pad=e.target.checked;if(st.phase!=="ready")resetRun();layout()};
+$("tick").onchange=e=>{st.tick=e.target.checked;resetRun()};$("vec").onchange=e=>st.vec=e.target.checked;
+function setMode(m){st.mode=m;$("mRel").setAttribute("aria-pressed",m==="rel");$("mPush").setAttribute("aria-pressed",m==="push");$("v0Row").hidden=m!=="push";$("tick").disabled=m==="push";resetRun();
+  lab.setHint(m==="rel"?"Арба жоғарғы ұшта, тамшылатқыш таспаға жалғанған":"Арба төменгі серіппеде тұр. Итергенде жоғары көтеріліп, қайтып келеді",5000)}
+$("mRel").onclick=()=>setMode("rel");$("mPush").onclick=()=>setMode("push");
+document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
+
+/* --- Жіберу циклі --- */
+function resetRun(){st.phase="ready";st.sim=null;st.t=0;st.res=null;thudAt.length=0;layout();cartAt(st.mode==="rel"?X0:XSTOP+.002);DOTS.count=0;DOTS.instanceMatrix.needsUpdate=true;updTape();
+  $("go").innerHTML=st.mode==="rel"?'▶ Жіберу <small style="opacity:.6;font-weight:500">(Space)</small>':'▶ Итеру <small style="opacity:.6;font-weight:500">(Space)</small>';$("go").disabled=false;
+  ["o1","o2","o12"].forEach(i=>$(i).textContent="—");drawLCD();$("calc").innerHTML="Жалауша ені b = 2,5 см. Қақпаның көрсеткіші — жалауша сәулені жапқан уақыт.";gates.forEach(g=>g.userData.led.emissiveIntensity=2);drawGraph()}
+function go(){if(st.phase==="run")return;if(st.phase==="done"){resetRun();return}
+  thudAt.length=0;st.sim=simulate();st.t=0;st.phase="run";st.hits=[false,false];st.nThud=0;st.lastDot=-1;
+  if(st.sim.stuck){st.phase="done";lab.toast("Арба қозғалмады: үйкеліс күші ауырлық құраушысынан үлкен (tg α ≤ μ). Бұрышты үлкейтіңіз.","warn",5200);$("go").textContent="↺ Арбаны қайта қою";return}
+  $("go").textContent="… қозғалып жатыр";$("go").disabled=true;beep(st.mode==="rel"?420:260,.08,.08);if(st.mode==="push")noiseBurst(.08,900,.25)}
+$("go").onclick=go;
+function updTape(){const xc=cart.position.x+.093,xg=1.502;if(st.mode!=="rel"||!st.tick){tapeMesh.visible=false;return}tapeMesh.visible=true;const L=Math.max(.001,xg-xc);tapeMesh.scale.x=L;tapeMesh.position.set(xc+L/2,.0455,0)}
+function tick(dt0){if(st.phase!=="run")return;const s=st.sim;st.t=Math.min(s.tEnd,st.t+dt0*st.speed);const i=sampleIdx(st.t),x=s.X[i];cartAt(x);
+  cart.traverse(o=>{if(o.name==="wheels"||o.name==="axles"){}});
+  // Нүктелер
+  if(s.dots.length){let n=0;for(const d of s.dots){if(d.t>st.t)break;const lx=1.502-(d.x-x);if(lx>x+.093){dm.compose(V(lx,.0462,0),dq,ds);DOTS.setMatrixAt(n++,dm)}}DOTS.count=n;DOTS.instanceMatrix.needsUpdate=true;
+    const k=Math.floor(st.t/TICK/5);if(k>st.lastDot){st.lastDot=k;if(st.speed>.2)beep(3200,.01,.012,"square")}}
+  updTape();
+  // Қақпалар
+  s.gate.forEach((g,j)=>{const blocked=Math.abs(x-[st.g1,st.g2][j])<FLAG/2;gates[j].userData.led.emissiveIntensity=blocked?8:2;gates[j].userData.beam.material.opacity=blocked?.15:.75;
+    if(g&&!st.hits[j]&&st.t>=g.t1){st.hits[j]=true;beep(2200,.04,.05);showTimes()}});
+  while(st.nThud<thudAt.length&&st.t>=thudAt[st.nThud]){st.nThud++;thud()}
+  if(st.t>=s.tEnd){st.phase="done";$("go").disabled=false;$("go").innerHTML='↺ Арбаны қайта қою <small style="opacity:.6;font-weight:500">(Space)</small>';showTimes(true);record();$("tapeGo").disabled=!(s.dots.length>12)}
+  drawGraph()}
+function gatePair(){const s=st.sim;const a=st.hits[0]?s.gate[0]:null,b=st.hits[1]?s.gate[1]:null;return [a,b]}
+function showTimes(final){const [a,b]=gatePair();$("o1").textContent=a?fmt(a.dt,4)+" с":"—";$("o2").textContent=b?fmt(b.dt,4)+" с":"—";const t12=a&&b?Math.abs(b.t0-a.t0):null;$("o12").textContent=t12!=null?fmt(t12,4)+" с":"—";
+  drawLCD(a?fmt(a.dt,4):"0,0000",b?fmt(b.dt,4):"0,0000",t12!=null?fmt(t12,4):"0,0000");
+  if(final){const s=st.sim;let h="";if(a&&b){const[f,l]=a.t0<b.t0?[a,b]:[b,a];const v1=FLAG/f.dt,v2=FLAG/l.dt,sd=Math.abs(l.x-f.x),acc=(v2*v2-v1*v1)/(2*sd);
+      st.res={v1,v2,s:sd,a:Math.abs(acc),dt1:f.dt,dt2:l.dt,t12};
+      h=`v₁ = b/Δt₁ = ${fmt(FLAG,3)}/${fmt(f.dt,4)} = <b>${fmt(v1,3)} м/с</b><br>v₂ = b/Δt₂ = <b>${fmt(v2,3)} м/с</b><br>a = (v₂² − v₁²)/2s = <b>${fmt(Math.abs(acc),3)} м/с²</b> (s = ${fmt(sd,2)} м)<br>a = (v₂ − v₁)/t₁₂ = ${fmt(Math.abs(v2-v1)/t12,3)} м/с²`;
+      if(s.mode==="push")h+=`<br>${acc<0?"Арба қақпалар арасында тежелді.":"Арба қақпалар арасында үдеді."}`;
+      if(!st.hidden){const up=s.mode==="push"&&acc<0;h+=`<br>Теория${up?" (жоғары қозғалыс)":""}: g(sinα ${up?"+":"−"} μcosα) = ${fmt(G0*(Math.sin(s.a)+(up?1:-1)*s.mu*Math.cos(s.a)),3)} м/с² (μ = ${fmt(s.mu,3)})`}}
+    else h=(a||b)?"Арба тек бір қақпадан өтті. Екінші қақпаны жылжытыңыз"+(s.mode==="push"?" немесе итеруді күшейтіңіз.":"."):"Арба қақпалардан өткен жоқ. Қақпаларды басқа жерге қойыңыз.";$("calc").innerHTML=h}}
+
+/* --- Кесте --- */
+function record(){const r=st.res,s=st.sim;if(s.mode==="push"&&s.V.some(v=>v<0))M.done("push");if(!r)return;
+  rows.push({n:rows.length+1,ang:st.hidden?null:st.ang,sa:Math.sin(s.a),m:st.m,pad:st.pad,mode:s.mode,...r,th:G0*Math.sin(s.a)});renderTable();checkMissions()}
+function renderTable(){$("tEmpty").hidden=rows.length>0;$("tb").innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.ang==null?"?":fmt(r.ang,1)+"°"} · ${fmt(r.m,2)} кг${r.pad?" · төсем":""}${r.mode==="push"?" · итеру":""}</td><td>${fmt(r.s,2)}</td><td>${fmt(r.dt1,4)}</td><td>${fmt(r.dt2,4)}</td><td>${fmt(r.v1,3)}</td><td>${fmt(r.v2,3)}</td><td>${fmt(r.a,3)}</td><td>${r.ang==null?"?":fmt(r.th,3)}</td></tr>`).join("");const w=$("tb").closest(".tbl");w.scrollTop=w.scrollHeight}
+$("clr").onclick=()=>{rows.length=0;renderTable();drawGraph()};
+$("csv").onclick=()=>{const head="№;α (°);m (кг);төсем;s (м);Δt1 (с);Δt2 (с);v1 (м/с);v2 (м/с);a (м/с²)\n";const body=rows.map(r=>[r.n,r.ang??"",r.m,r.pad?"иә":"жоқ",r.s.toFixed(3),r.dt1.toFixed(4),r.dt2.toFixed(4),r.v1.toFixed(3),r.v2.toFixed(3),r.a.toFixed(3)].join(";").replace(/\./g,",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+head+body],{type:"text/csv"}));a.download="теңүдемелі-өлшеулер.csv";a.click()};
+
+/* --- Таспаны талдау --- */
+const tc=$("tape");let tapeShown=false;
+function drawTape(){const r=tc.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(r.width<10)return;tc.width=r.width*d;tc.height=r.height*d;const c=tc.getContext("2d");c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,r.width,r.height);
+  const s=st.sim;if(!tapeShown||!s||!s.dots.length){c.fillStyle="#93a0b8";c.font="13px 'IBM Plex Sans',sans-serif";c.fillText("Арбаны тамшылатқыш таймермен жіберіп, «Таспаны талдау» батырмасын басыңыз.",14,30);return}
+  const D=s.dots.map(p=>X0-p.x),last=D.length-1;let segs=[];for(let k=0;k+5<=last;k+=5)segs.push(D[k+5]-D[k]);segs=segs.filter((v,i)=>i<12);const n5=segs.length*5;
+  const L=D[Math.min(last,n5)]||D[last],W=r.width-30,sc=W/Math.max(L,.05),y=46;
+  c.fillStyle="#efe7cf";c.fillRect(10,y-14,r.width-20,28);c.fillStyle="#111";for(let k=0;k<=Math.min(last,n5);k++){const X=15+D[k]*sc;c.beginPath();c.arc(X,y,k%5===0?3:1.8,0,7);c.fill()}
+  c.font="11px 'IBM Plex Mono',monospace";const diffs=[];segs.forEach((v,i)=>{const x1=15+D[i*5]*sc,x2=15+D[i*5+5]*sc;c.strokeStyle=i%2?"#6ea8ff":"#ffb454";c.lineWidth=2;c.beginPath();c.moveTo(x1,y+20);c.lineTo(x2,y+20);c.stroke();c.fillStyle=c.strokeStyle;
+    if(x2-x1>34)c.fillText(fmt(v*100,1),x1+2,y+34);if(i>0)diffs.push(v-segs[i-1])});
+  c.fillStyle="#93a0b8";c.fillText("s₁, s₂, … см (әр кесінді 0,1 с)",14,y+56);
+  if(diffs.length){const avg=diffs.reduce((a,b)=>a+b,0)/diffs.length;c.fillStyle="#7be0a0";c.fillText("Δs: "+diffs.map(v=>fmt(v*100,2)).join("  ")+" см",14,y+76);
+    $("tapeFit").textContent=`Орташа Δs = ${fmt(avg*100,2)} см, T = 0,1 с → a = Δs/T² = ${fmt(avg/.01,3)} м/с²`;return avg/.01}}
+$("tapeGo").onclick=()=>{tapeShown=true;const a=drawTape();if(a)M.done("tape");$("tapeCard").scrollIntoView({behavior:"smooth",block:"nearest"})};
+new ResizeObserver(()=>drawTape()).observe(tc);
+
+/* --- Графиктер --- */
+const gc=$("graph");
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const {c,X,Y}=G;const s=st.sim;
+  if(st.graph==="A"){$("gTitle").textContent="Үдеу мен көлбеулік a(sinα)";const pts=rows.filter(r=>!r.pad&&r.ang!=null);const xm=nice(Math.max(.1,...pts.map(r=>r.sa))*1.1),ym=nice(Math.max(.5,...pts.map(r=>r.a))*1.1);G.axes(xm,ym,"sinα","a, м/с²");
+    G.line([[X(0,xm),Y(0,ym)],[X(xm,xm),Y(G0*xm,ym)]],"#93a0b8",1.2,[5,4]);pts.forEach(r=>G.dot(X(r.sa,xm),Y(r.a,ym),"#ffb454"));
+    if(pts.length>=2){let sxy=0,sxx=0,sx=0,sy=0;pts.forEach(r=>{sxy+=r.sa*r.a;sxx+=r.sa*r.sa;sx+=r.sa;sy+=r.a});const n=pts.length,k=(n*sxy-sx*sy)/(n*sxx-sx*sx||1),b=(sy-k*sx)/n;
+      G.line([[X(0,xm),Y(b,ym)],[X(xm,xm),Y(b+k*xm,ym)]],"#6ea8ff",2);$("fit").textContent=`a = ${fmt(k,2)}·sinα ${b<0?"−":"+"} ${fmt(Math.abs(b),3)} → еңісі g ≈ ${fmt(k,2)} м/с² (${n} нүкте) · үзік сызық: a = 9,81·sinα`}
+    else $("fit").textContent="Төсемсіз әр бұрышта кемінде 2 өлшеу жасаңыз.";return}
+  if(!s){G.axes(2,st.graph==="S"?1.5:2,"t, с",st.graph==="S"?"s, м":"v, м/с");$("fit").textContent="Арбаны жіберіңіз: график қозғалыспен бірге сызылады.";$("gTitle").textContent=st.graph==="S"?"Орын ауыстыру s(t)":"Жылдамдық v(t)";return}
+  const tm=Math.ceil(Math.max(.5,s.tEnd)*1.02*2)/2,tcur=st.phase==="run"?st.t:s.tEnd,step=Math.max(1,Math.floor(s.T.length/500));
+  if(st.graph==="S"){$("gTitle").textContent=s.mode==="rel"?"Жүрген жол s(t)":"Жол шкаласы бойынша орны x(t)";const f=i=>s.mode==="rel"?X0-s.X[i]:s.X[i];let mx=0;for(let i=0;i<s.T.length;i+=step)mx=Math.max(mx,f(i));const ym=nice(Math.max(.1,mx)*1.05);G.axes(tm,ym,"t, с",s.mode==="rel"?"s, м":"x, м");
+    const p=[];for(let i=0;i<s.T.length&&s.T[i]<=tcur;i+=step)p.push([X(s.T[i],tm),Y(f(i),ym)]);G.line(p,"#6ea8ff",2.4);$("fit").textContent=s.mode==="rel"?"s = a·t²/2 — парабола (жол бойымен төмен)":"Парабола: арба көтеріліп, тоқтап, қайта түседі"}
+  else{$("gTitle").textContent="Жылдамдық v(t)";const f=i=>s.mode==="rel"?-s.V[i]:s.V[i];let mx=.1,mn=0;for(let i=0;i<s.T.length;i+=step){mx=Math.max(mx,f(i));mn=Math.min(mn,f(i))}const ym=nice(mx*1.08),y0=mn<0?-nice(-mn*1.08):0;G.axes(tm,ym,"t, с","v, м/с",0,y0);
+    const p=[];for(let i=0;i<s.T.length&&s.T[i]<=tcur;i+=step)p.push([X(s.T[i],tm),Y(f(i),ym,y0)]);G.line(p,"#7be0a0",2.4);
+    [st.hits?.[0]&&s.gate[0],st.hits?.[1]&&s.gate[1]].forEach((g,i)=>{if(!g)return;const col=i?"#b892ff":"#ffb454";G.line([[X(g.t0,tm),G.T],[X(g.t0,tm),G.H-G.B]],col,1,[3,4]);c.fillStyle=col;c.fillText("қ"+(i+1),X(g.t0,tm)+3,G.T+12)});
+    $("fit").textContent=s.mode==="rel"?"v = a·t — түзу сызық; еңісі үдеуге тең":"v жоғары оң: түзу нөл арқылы өтеді — арба тоқтаған сәтте де a ≠ 0"}}
+["S","V","A"].forEach(k=>$("g"+k).onclick=()=>{st.graph=k;["S","V","A"].forEach(q=>$("g"+q).setAttribute("aria-pressed",q===k));drawGraph()});
+new ResizeObserver(()=>drawGraph()).observe(gc);
+
+/* --- Тапсырмалар --- */
+const MIS=[
+  {id:"a",t:"Екі қақпа",d:"Арбаны жіберіп, екі қақпаның көрсеткіші бойынша үдеуді табыңыз."},
+  {id:"tape",t:"Таспа",d:"Тамшылатқыш таспаны талдап, Δs = aT² арқылы үдеуді табыңыз."},
+  {id:"g",t:"a ∼ sinα",d:"Төсемсіз 4 түрлі бұрышта өлшеп, a(sinα) графигінің еңісінен g-ны 3% дәлдікпен табыңыз."},
+  {id:"mass",t:"Масса әсер ете ме?",d:"Бірдей бұрышта екі түрлі массамен өлшеңіз: үдеулер бірдей ме?"},
+  {id:"fric",t:"Үйкеліс",d:"Бірдей бұрышта төсеммен және төсемсіз өлшеп, айырмашылықты көріңіз."},
+  {id:"push",t:"Тоқта да қайт",d:"«Төменнен итеру» режимінде арбаның тоқтап, кері қайтқанын бақылаңыз."},
+  {id:"hid",t:"Жасырын бұрыш",d:"Бұрыш жасырылады. Үдеуді өлшеп, α-ны 0,3° дәлдікпен табыңыз (sinα = a/g).",
+   extra:done=>done?`<small><a href="#" id="hidNew" style="color:var(--acc)">Тағы ойнау</a></small>`:st.hidden?`<div class="ans"><input id="hidIn" inputmode="decimal" placeholder="α, °" aria-label="Табылған бұрыш, градус"><button id="hidGo">Тексеру</button></div><div class="msg" id="hidMsg"></div>`:`<div class="ans"><button id="hidStart">Бастау</button></div>`}];
+const M=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-1.3-mis",onRender:()=>{
+  const s=$("hidStart");if(s)s.onclick=()=>{st.hidAng=Math.round((2.5+Math.random()*7)*10)/10;st.hidden=true;st.pad=false;$("pad").checked=false;$("pad").disabled=true;$("ang").disabled=true;$("av").textContent="?";setMode("rel");M.render();lab.toast("Бұрыш жасырылды. Үдеуді өлшеп, бұрышты табыңыз!")};
+  const g=$("hidGo");if(g)g.onclick=()=>{const v=parseFloat(($("hidIn").value||"").replace(",","."));const ok=Math.abs(v-st.hidAng)<=.3;
+    $("hidMsg").textContent=isNaN(v)?"Санды енгізіңіз (градус).":ok?`Дұрыс! α = ${fmt(st.hidAng,1)}°.`:v>st.hidAng?"Көп. sinα = a/g есептеңіз.":"Аз. Тағы өлшеңіз.";$("hidMsg").style.color=ok?"var(--ok)":"var(--hot)";
+    if(ok){st.hidden=false;$("ang").disabled=false;$("pad").disabled=false;setAng(st.hidAng);M.done("hid")}};
+  const n=$("hidNew");if(n)n.onclick=e=>{e.preventDefault();M.reset("hid")}}});
+function checkMissions(){const r=rows[rows.length-1];if(!r)return;M.done("a");
+  const pts=rows.filter(x=>!x.pad&&x.ang!=null);if(new Set(pts.map(x=>x.ang)).size>=4){let sxy=0,sxx=0,sx=0,sy=0;pts.forEach(x=>{sxy+=x.sa*x.a;sxx+=x.sa*x.sa;sx+=x.sa;sy+=x.a});const n=pts.length,k=(n*sxy-sx*sy)/(n*sxx-sx*sx);if(Math.abs(k-G0)/G0<.03)M.done("g")}
+  if(r.ang!=null){const same=rows.filter(x=>x.ang===r.ang&&x.pad===r.pad&&x.mode==="rel");if(new Set(same.map(x=>x.m)).size>=2)M.done("mass");
+    const sp=rows.filter(x=>x.ang===r.ang&&x.m===r.m);if(sp.some(x=>x.pad)&&sp.some(x=>!x.pad))M.done("fric")}}
+M.render();
+
+/* --- Пернелер --- */
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;
+  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();go()}
+  else if(e.code==="ArrowUp"){e.preventDefault();setAng(st.ang+.5)}else if(e.code==="ArrowDown"){e.preventDefault();setAng(st.ang-.5)}
+  else if(e.code==="KeyQ")setGate(0,st.g1*100+5);else if(e.code==="KeyA")setGate(0,st.g1*100-5);else if(e.code==="KeyW")setGate(1,st.g2*100+5);else if(e.code==="KeyS")setGate(1,st.g2*100-5);
+  else if(e.code==="KeyP")setMode(st.mode==="rel"?"push":"rel")});
+
+/* --- Кадр сайын --- */
+lab.onUpdate(dt=>tick(dt));
+lab.after=()=>{const s=st.sim,i=s?sampleIdx(st.t):0,v=s?s.V[i]:0,x=cart.position.x;const a=ang(),mu=MU0+(st.pad?MUPAD:0);
+  const acc=st.phase==="run"&&s?(Math.abs(v)>1e-4?-G0*(Math.sin(a)+mu*Math.cos(a)*Math.sign(v)):-G0*(Math.sin(a)-mu*Math.cos(a))):0;
+  const show=st.vec&&st.phase==="run";arrV.visible=show&&Math.abs(v)>.02;arrA.visible=show&&Math.abs(acc)>.01;
+  if(arrV.visible){arrV.position.set(x,.13,0);arrV.setDirection(V(Math.sign(v),0,0));arrV.setLength(.03+Math.abs(v)*.12,.022,.012)}
+  if(arrA.visible){arrA.position.set(x,.15,0);arrA.setDirection(V(Math.sign(acc),0,0));arrA.setLength(.03+Math.abs(acc)*.08,.022,.012)}
+  const hid=st.hidden;$("hud").textContent=`α = ${hid?"?":fmt(st.ang,1)+"°"} · m = ${fmt(st.m,2)} кг${st.pad?" · төсем":""}\nx = ${fmt(x*100,1)} см (шкала)\nv = ${fmt(Math.abs(v),3)} м/с\nt = ${fmt(st.t,3)} с\n${hid?"":"a(теория) = "+fmt(Math.max(0,G0*(Math.sin(a)-mu*Math.cos(a))),3)+" м/с²"}`};
+
+/* --- Қолмен басқару (kit.grab) --- */
+{const gCart=lab.clickable(cart,()=>go(),"Арбашаны жіберу",()=>st.phase==="ready");
+gates.forEach((g,i)=>{const h=lab.grab(g,{tip:(i+1)+"-қақпаны жол бойымен жылжыту",slider:"g"+(i+1),enabled:()=>st.phase==="ready",
+  start(){h.line=[track.localToWorld(V(.20,TOP,0)),track.localToWorld(V(1.30,TOP,0))]}})});
+lab.grab(track,{tip:"Жолдың көлбеулігін өзгерту",slider:"ang",angle:{c:PIV.clone(),n:V(0,0,1),ref:V(1,0,0),a0:1*D2R,a1:12*D2R},enabled:()=>st.phase==="ready"&&!st.hidden});}
+/* --- /Қолмен басқару --- */
+setAng(4);setGate(0,110);setGate(1,40);setV0(1.25);resetRun();drawLCD();renderTable();lab.cam(0);lab.start();
+lab.setHint("Арба жоғарғы ұшта тұр. «Жіберу» батырмасын басыңыз (Space)",6000);
+</script>
+</body>
+</html>

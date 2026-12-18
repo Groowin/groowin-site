@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Физика зертханасы</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;700&display=swap">
+<style>
+/* Басты бет: модульдер картасы, сүзгілер, анимациялы карточкалар, ішкі көрсеткіш (iframe) арқылы беттер арасында өту. */
+:root{color-scheme:dark;--bg:#0a0d14;--panel:#121722;--panel2:#161d2b;--line:#27304a;--fg:#e9edf6;--mute:#93a0b8;--acc:#6ea8ff;--hot:#ffb454;--ok:#7be0a0;--rx:#ff7a6b;--vio:#b892ff;
+--mech:#6ea8ff;--mol:#ffb454;--el:#7be0a0;--q:#b892ff;
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:48px}
+[hidden]{display:none!important}
+a{color:inherit}
+button,select,input{font:500 13px var(--sans);color:var(--fg)}
+button{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:#3b4768}
+button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#06101f}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+main{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+
+/* Жоғарғы жолақ */
+.top{position:sticky;top:0;z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-left,0px));
+ background:rgba(10,13,20,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1500px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.logo{text-decoration:none;display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.01em}
+.logo svg{flex:none}
+.top nav{display:flex;gap:4px;margin-left:12px;flex-wrap:wrap}
+.top nav a{font-size:13px;color:var(--mute);text-decoration:none;padding:4px 8px;border-radius:6px}
+.top nav a:hover{color:var(--fg);background:var(--panel)}
+.by{margin-left:auto;font:600 12px/1 var(--sans);letter-spacing:.06em;color:var(--fg);padding:7px 12px;border:1px solid var(--line);border-radius:999px;
+ background:linear-gradient(135deg,rgba(110,168,255,.16),rgba(184,146,255,.16));white-space:nowrap;user-select:none}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:center;padding-top:18px}
+.hero h1{font-size:clamp(30px,4.6vw,54px);line-height:1.05;margin:0 0 12px;letter-spacing:-.01em}
+.hero h1 span{background:linear-gradient(90deg,var(--acc),var(--vio) 55%,var(--hot));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mute);margin:0 0 16px;max-width:60ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:110px}
+.stat b{display:block;font:600 22px/1.2 var(--mono)}
+.stat small{color:var(--mute);font-size:12px}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn-big{font-size:14px;padding:10px 16px;border-radius:9px;font-weight:700}
+.btn-hot{background:var(--hot);border-color:var(--hot);color:#1a1004}
+.heroart{position:relative;aspect-ratio:4/3;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,#17223a,#0b0f19 70%)}
+.heroart canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (max-width:860px){.hero{grid-template-columns:1fr}.heroart{aspect-ratio:16/9}.top nav{display:none}}
+
+/* Секция тақырыбы */
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sec-h h2{margin:0;font-size:20px}
+.sec-h p{margin:0;color:var(--mute);font-size:13px}
+
+/* Модульдер картасы */
+.map{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.mgrid{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.mgrid svg.path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.mod{position:relative;z-index:1;text-align:left;display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;background:var(--panel2);
+ border:1px solid var(--line);min-height:118px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.mod:hover{transform:translateY(-2px);border-color:var(--c)}
+.mod[aria-pressed="true"]{background:var(--panel2);color:var(--fg);border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 8px 26px -10px var(--c)}
+.mod .n{display:flex;align-items:center;justify-content:space-between}
+.mod .n b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font:700 15px var(--mono);color:#0a0d14;background:var(--c)}
+.mod .n small{font:12px var(--mono);color:var(--mute)}
+.mod .t{font:600 13.5px/1.3 var(--sans)}
+.mod .bar{margin-top:auto;height:4px;border-radius:2px;background:#222b40;overflow:hidden}
+.mod .bar i{display:block;height:100%;background:var(--c);width:0;transition:width .4s}
+.mod.dim{opacity:.35}
+@media (max-width:1100px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:640px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mgrid svg.path{display:none}}
+
+/* Сүзгілер */
+.filters{position:sticky;top:57px;z-index:15;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:rgba(18,23,34,.94);
+ backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.fgrp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fgrp>span{font-size:12px;color:var(--mute);margin-right:2px}
+.chip{padding:5px 10px;border-radius:999px;font-size:12.5px}
+select{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px;max-width:260px}
+.search{position:relative;flex:1 1 200px;min-width:170px}
+.search input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 10px 7px 30px}
+.search svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);opacity:.6}
+.count{font:12px var(--mono);color:var(--mute);margin-left:auto;white-space:nowrap}
+@media (max-width:640px){.filters{position:static}}
+
+/* Карточкалар */
+.group{display:flex;flex-direction:column;gap:12px}
+.group h3{margin:6px 0 0;display:flex;align-items:center;gap:10px;font-size:16px}
+.group h3 b{display:grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;font:700 13px var(--mono);color:#0a0d14;background:var(--c)}
+.group h3 small{color:var(--mute);font:400 12.5px var(--sans)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{position:relative;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+ transition:transform .15s,border-color .15s,box-shadow .15s;cursor:pointer}
+.card:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 10px 30px -14px var(--c)}
+.card .pv{position:relative;aspect-ratio:16/9;background:#0c1220;border-bottom:1px solid var(--line)}
+.card .pv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.card .badges{position:absolute;left:8px;bottom:8px;display:flex;gap:5px}
+.bdg{font:600 11px/1 var(--mono);padding:4px 6px;border-radius:5px;background:rgba(6,9,16,.82);border:1px solid var(--line)}
+.bdg.p{color:var(--c);border-color:color-mix(in srgb,var(--c) 45%,transparent)}
+.seen{position:absolute;right:8px;bottom:8px;font:600 10.5px/1 var(--sans);padding:4px 6px;border-radius:5px;background:rgba(123,224,160,.16);color:var(--ok);border:1px solid #2c5a43}
+.card .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card h4{margin:0;font-size:14.5px;line-height:1.3}
+.card p{margin:0;color:var(--mute);font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .act{display:flex;gap:6px;margin-top:auto;padding-top:8px}
+.card .act button{flex:1;font-weight:700;background:color-mix(in srgb,var(--c) 18%,var(--panel));border-color:color-mix(in srgb,var(--c) 40%,var(--line))}
+.card .act a{display:grid;place-items:center;width:34px;border:1px solid var(--line);border-radius:7px;text-decoration:none;color:var(--mute)}
+.card .act a:hover{color:var(--fg)}
+.empty{padding:40px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(120deg,#141b2c,#121722)}
+.feat .pv{position:relative;min-height:200px}
+.feat .pv canvas{position:absolute;inset:0;width:100%;height:100%}
+.feat .tx{padding:18px 20px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.feat h3{margin:0;font-size:20px}
+.feat p{margin:0;color:var(--mute)}
+@media (max-width:760px){.feat{grid-template-columns:1fr}}
+
+footer{color:var(--mute);font-size:12.5px;text-align:center;padding-top:10px;border-top:1px solid var(--line)}
+
+/* Ішкі көрсеткіш */
+.viewer{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--bg)}
+.vbar{display:flex;align-items:center;gap:8px;padding:8px max(10px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--panel)}
+.vbar .ttl{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.vbar .ttl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.vbar .ttl .bdg{flex:none}
+.vbar .pos{font:12px var(--mono);color:var(--mute);white-space:nowrap}
+.vbar a.btn{display:inline-flex;align-items:center;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13px}
+.vbar .by{margin-left:4px}
+.viewer iframe{flex:1;width:100%;border:0;background:var(--bg)}
+.vload{position:absolute;left:0;right:0;top:51px;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:ld 1s linear infinite}
+@keyframes ld{from{background-position:-40% 0}to{background-position:140% 0}}
+@media (max-width:640px){.vbar .lbl{display:none}.vbar .by{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="logo" href="#" id="home" aria-label="Физика зертханасы — басына">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="3" fill="#ffb454"/><g fill="none" stroke-width="1.6"><ellipse cx="14" cy="14" rx="12" ry="4.6" stroke="#6ea8ff"/><ellipse cx="14" cy="14" rx="12" ry="4.6" stroke="#b892ff" transform="rotate(60 14 14)"/><ellipse cx="14" cy="14" rx="12" ry="4.6" stroke="#7be0a0" transform="rotate(120 14 14)"/></g></svg>
+    <span>Физика зертханасы</span>
+  </a>
+  <nav aria-label="Бөлімдер"><a href="#map">Модульдер картасы</a><a href="#labs">Тәжірибелер</a><a href="#lab3d">ФизЛаб 3D</a></nav>
+  <span class="by">Askerov Almas</span>
+</div></div>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>Виртуалды <span>физика зертханасы</span></h1>
+      <p>Барлық интерактивті тәжірибелер бір жерде: 12 модуль, оқулық параграфтары бойынша реттелген. Модульді картадан таңдаңыз, сынып немесе параграф бойынша сүзіңіз, ал тәжірибелер арасында бір батырмамен ауысыңыз.</p>
+      <div class="stats">
+        <div class="stat"><b id="sLabs">0</b><small>тәжірибе</small></div>
+        <div class="stat"><b>12</b><small>модуль</small></div>
+        <div class="stat"><b id="sSeen">0</b><small>қаралды</small></div>
+      </div>
+      <div class="hero-cta">
+        <button class="btn-big btn-hot" id="startBtn">Бірінші тәжірибеден бастау →</button>
+        <button class="btn-big" id="nextBtn">Келесі қаралмаған</button>
+      </div>
+    </div>
+    <div class="heroart"><canvas id="heroCv" aria-hidden="true"></canvas></div>
+  </section>
+
+  <section id="map" class="map" aria-labelledby="mapH">
+    <div class="sec-h"><h2 id="mapH">Модульдер картасы</h2><p>Модульді басыңыз: тек соның тәжірибелері көрсетіледі. Қайта басу — сүзгіні алып тастайды.</p></div>
+    <div class="legend" style="margin-top:8px"><span><i style="background:var(--mech)"></i>Механика (1–5)</span><span><i style="background:var(--mol)"></i>Молекулалық физика және термодинамика (6–9)</span><span><i style="background:var(--el)"></i>Электродинамика (10–12)</span><span><i style="background:var(--q)"></i>Атом физикасы (11-сынып)</span></div>
+    <div class="mgrid" id="mgrid"></div>
+  </section>
+
+  <section id="labs" class="group" aria-label="Тәжірибелер">
+    <div class="filters" role="search">
+      <div class="fgrp" id="gradeF"><span>Сынып:</span></div>
+      <div class="fgrp"><span>Параграф:</span><select id="paraF" aria-label="Оқулық параграфы"></select></div>
+      <label class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Іздеу: тақырып, формула, ғалым…" aria-label="Іздеу"></label>
+      <button id="reset" class="chip">Тазалау</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="list" class="group"></div>
+  </section>
+
+  <section id="lab3d" class="feat" aria-label="ФизЛаб 3D">
+    <div class="pv"><canvas id="featCv" aria-hidden="true"></canvas></div>
+    <div class="tx">
+      <span class="bdg" style="align-self:flex-start;--c:var(--q)">7–11 сынып</span>
+      <h3>ФизЛаб 3D — үш өлшемді зертханалық жұмыстар</h3>
+      <p>7-сыныптан 11-сыныпқа дейінгі зертханалық жұмыстар жинағы: өлшеу, механика, жылу, электр, оптика және ядролық физика.</p>
+      <div class="hero-cta" style="margin-top:6px"><button class="btn-big btn-hot" data-open="lab3d">ФизЛаб 3D ашу →</button></div>
+    </div>
+  </section>
+
+  <footer>Физика зертханасы · барлық тәжірибелер браузерде жұмыс істейді · <b>Askerov Almas</b></footer>
+</main>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="vbar">
+    <button id="vBack" title="Картаға оралу (Esc)">← <span class="lbl">Карта</span></button>
+    <button id="vPrev" title="Алдыңғы тәжірибе (←)" aria-label="Алдыңғы">‹ <span class="lbl">Алдыңғы</span></button>
+    <button id="vNext" title="Келесі тәжірибе (→)" aria-label="Келесі"><span class="lbl">Келесі</span> ›</button>
+    <div class="ttl"><span class="bdg p" id="vPara"></span><b id="vTitle"></b></div>
+    <span class="pos" id="vPos"></span>
+    <a class="btn" id="vNew" target="_blank" rel="noopener" title="Жаңа бетте ашу">↗</a>
+    <span class="by">Askerov Almas</span>
+  </div>
+  <div class="vload" id="vLoad"></div>
+  <iframe id="vFrame" title="Тәжірибе"></iframe>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ===== Деректер. Параграф нөмірлері файл атауындағы нөмірлеуден алынған (модуль.тақырып). ===== */
+var MODS=[
+ {n:1,t:"Кинематика",s:"mech"},{n:2,t:"Динамика",s:"mech"},{n:3,t:"Статика және айналу",s:"mech"},
+ {n:4,t:"Сақталу заңдары",s:"mech"},{n:5,t:"Сұйықтар мен газдар механикасы",s:"mech"},{n:6,t:"МКТ және газ заңдары",s:"mol"},
+ {n:7,t:"Жылу алмасу және агрегаттық күйлер",s:"mol"},{n:8,t:"Термодинамика",s:"mol"},{n:9,t:"Сұйық және қатты денелер",s:"mol"},
+ {n:10,t:"Электростатика",s:"el"},{n:11,t:"Тұрақты ток",s:"el"},{n:12,t:"Әртүрлі ортадағы ток",s:"el"}
+];
+var EXTRA={n:"⚛",t:"Атом және кванттық физика",s:"q"};
+/* f: файл, p: параграф, m: модуль, g: сынып(тар), a: анимация, d: сипаттама */
+var LABS=[
+ {f:"1.1 Еркін түсу.html",p:"1.1",m:1,g:[10],a:"fall",t:"Еркін түсу",d:"Ауырлық күші әсерінен қозғалыс, ауа кедергісінің рөлі"},
+ {f:"1.1 Еркін түсу 3D зертхана.html",p:"1.1",m:1,g:[10],a:"fall",t:"Еркін түсу · 3D зертхана",d:"Фотоқақпалар мен секундомер арқылы g-ны өлшеу, Ньютон түтігі, белгісіз планета · 3D",id:"1.1-3d"},
+ {f:"1.2 Шеңбер бойымен қозғалыс 3D зертхана.html",p:"1.2",m:1,g:[10],a:"circle",t:"Шеңбер бойымен қозғалыс · 3D зертхана",d:"Айналмалы платформа: айналым санағышы, стробоскоп, динамометр F = mω²r, жіпті кесу · 3D",id:"1.2-3d"},
+ {f:"1.3 Теңүдемелі қозғалыс 3D зертхана.html",p:"1.3",m:1,g:[10],a:"accel",t:"Теңүдемелі қозғалыс · 3D зертхана",d:"Көлбеу жолдағы арба: екі фотоқақпа, тамшылатқыш таспа, a(sinα) графигі, итерілген арба · 3D",id:"1.3-3d"},
+ {f:"1.4 Санақ жүйесі 3D зертхана.html",p:"1.4",m:1,g:[10],a:"frame",t:"Санақ жүйесі · 3D зертхана",d:"Вагон-арбадан тік ату: екі санақ жүйесіндегі траектория, жылдамдықтарды қосу, маятник, «жабық вагон» сынағы · 3D",id:"1.4-3d"},
+ {f:"2.1 Көлбеу жазықтық 3D зертхана.html",p:"2.1",m:2,g:[10],a:"incline",t:"Көлбеу жазықтық және күштер · 3D зертхана",d:"Ағаш тақта мен брусок: сырғу бұрышы, күш датчигі F(t), тыныштық және сырғанау үйкелісі, белгісіз табан · 3D",id:"2.1-3d"},
+ {f:"2.2 Бүкіләлемдік тартылыс 3D зертхана.html",p:"2.2",m:2,g:[10],a:"orbit",t:"Кавендиш тәжірибесі · 3D зертхана",d:"Бұралмалы таразы, лазер сәулесі және қабырғадағы шкала: G-ны өлшеу және Жердің массасы · 3D",id:"2.2-3d"},
+ {f:"2.3 Салмақ және салмақсыздық 3D зертхана.html",p:"2.3",m:2,g:[10],a:"lift",t:"Лифттегі салмақ · 3D зертхана",d:"Лифт мұнарасы, динамометр, тесігі бар ыдыс: асқын салмақ, салмақсыздық, еркін түсу және магниттік тежеу · 3D",id:"2.3-3d"},
+ {f:"3.1 Иінтірек және күш моменті 3D зертхана.html",p:"3.1",m:3,g:[10],a:"lever",t:"Иінтірек · 3D зертхана",d:"Штативтегі иінтірек, жүктер, динамометр, теңестіргіш гайка: моменттер ережесі, күштің иіні, II–III текті иінтіректер, X жүк · 3D",id:"3.1-3d"},
+ {f:"3.2 Блоктар және қарапайым механизмдер 3D зертхана.html",p:"3.2",m:3,g:[10],a:"pulley",t:"Блоктар мен полиспаст · 3D зертхана",d:"Рама, 1–4 тармақты полиспаст, лебедка мен динамометр: күштен ұтыс, s = n·h, ПӘК, үйкеліс және блоктың массасы · 3D",id:"3.2-3d"},
+ {f:"3.3 Инерция моменті және импульс моменті 3D зертхана.html",p:"3.3",m:3,g:[10],a:"spin",t:"Обербек маятнигі · 3D зертхана",d:"Айқыш, жылжымалы жүктер, құлайтын жүк, фотоқақпа: I = I₀ + 4m₀r², импульс моментінің сақталуы · 3D",id:"3.3-3d"},
+ {f:"3.4 Массалар центрі және тепе-теңдік түрлері 3D зертхана.html",p:"3.4",m:3,g:[10],a:"cube",t:"Ауырлық центрі · 3D зертхана",d:"Фанер пішінді шақул әдісімен іліп, ауырлық центрін табу, инемен тексеру, үш түрлі тепе-теңдіктегі шарлар · 3D",id:"3.4-3d"},
+ {f:"4.1 Импульс және соқтығысу 3D зертхана.html",p:"4.1",m:4,g:[10],a:"collide",t:"Ауа жолындағы соқтығысу · 3D зертхана",d:"Ауа жолы, екі арбаша, фотоқақпалар: серпімді және серпімсіз соқтығысу, импульс пен энергия балансы, X массасы · 3D",id:"4.1-3d"},
+ {f:"4.2 Реактивті қозғалыс 3D зертхана.html",p:"4.2",m:4,g:[10],a:"rocket",t:"Шар-зымыран және лақтырғыш арба · 3D зертхана",d:"Кабинет бойы жіптегі шар-зымыран, тар/кең сопло, допты артқа лақтыратын арба: Δv = mu/M, сатылы зымыран идеясы · 3D",id:"4.2-3d"},
+{f:"4.3 Жұмыс, қуат және энергияның сақталуы 3D зертхана.html",p:"4.3",m:4,g:[10],a:"coaster",t:"Энергияның сақталуы · 3D зертхана",d:"Ілмекті жол, үйкеліс, мотордың қуаты мен ПӘК-і · 3D",id:"4.3-3d"},
+{f:"5.1 Қысым, Паскаль және Архимед күші 3D зертхана.html",p:"5.1",m:5,g:[10],a:"buoy",t:"Қысым және Архимед күші · 3D зертхана",d:"U-манометр, динамометрмен Fₐ, жүзу, гидравликалық пресс · 3D",id:"5.1-3d"},
+{f:"5.2 Үзіліссіздік және Бернулли теңдеуі 3D зертхана.html",p:"5.2",m:5,g:[10],a:"bern",t:"Бернулли теңдеуі · 3D зертхана",d:"Вентури құбыры, Торричелли ағысы, қанат аэродинамикалық құбырда · 3D",id:"5.2-3d"},
+{f:"5.3 Тұтқыр сұйық және Стокс формуласы 3D зертхана.html",p:"5.3",m:5,g:[10],a:"stokes",t:"Стокс әдісі · 3D зертхана",d:"Төрт сұйық, фотодатчиктер, шектік жылдамдық, тұтқырлық пен температура · 3D",id:"5.3-3d"},
+{f:"6.1 Броун қозғалысы және диффузия 3D зертхана.html",p:"6.1",m:6,g:[10],a:"brown",t:"Броун қозғалысы және диффузия · 3D зертхана",d:"Микроскоп-камера, Авогадро саны (Перрен), суық/ыстық су, Грэм заңы · 3D",id:"6.1-3d"},
+{f:"6.2 Идеал газ және МКТ негізгі теңдеуі 3D зертхана.html",p:"6.2",m:6,g:[10],a:"gas",t:"Идеал газ және МКТ негізгі теңдеуі · 3D зертхана",d:"Молекулалар соққысынан қысым, адиабаталық қыздыру, Ламмерт селекторы — Максвелл үлестірімі · 3D",id:"6.2-3d"},
+{f:"6.3 Күй теңдеуі және изопроцестер 3D зертхана.html",p:"6.3",m:6,g:[10],a:"piston",t:"Күй теңдеуі және изопроцестер · 3D зертхана",d:"Су моншасындағы поршеньді цилиндр: Бойль, Гей-Люссак, Шарль заңдары, абсолют нөл · 3D",id:"6.3-3d"},
+{f:"7.1 Жылу алмасу түрлері 3D зертхана.html",p:"7.1",m:7,g:[10],a:"heat",t:"Жылу алмасу түрлері · 3D зертхана",d:"Ингенхауз өзектері, судағы конвекция (2D ағын моделі), қара/жылтыр банкалар, Лесли кубы, тепловизор · 3D",id:"7.1-3d"},
+{f:"7.2 Калориметр және жылу мөлшері 3D зертхана.html",p:"7.2",m:7,g:[10],a:"calor",t:"Калориметр және жылу мөлшері · 3D зертхана",d:"Қайнаған судан калориметрге металл, сұйықтардың жылусыйымдылығы, отынның жану жылуы мен ПӘК, белгісіз X · 3D",id:"7.2-3d"},
+{f:"7.3 Балқу, булану және қайнау 3D зертхана.html",p:"7.3",m:7,g:[10],a:"boil",t:"Балқу, булану және қайнау · 3D зертхана",d:"Мұздан буға дейінгі T(Q) қисығы, λ мен L өлшеу, асқын суыну, қысымға тәуелді қайнау, психрометр, белгісіз φ · 3D",id:"7.3-3d"},
+ {f:"1.2 Шеңбер бойымен қозғалыс.html",p:"1.2",m:1,g:[10],a:"circle",t:"Шеңбер бойымен қозғалыс",d:"Период, жиілік, бұрыштық және сызықтық жылдамдық, центрге тартқыш үдеу"},
+ {f:"1.3 Теңүдемелі қозғалыс.html",p:"1.3",m:1,g:[10],a:"accel",t:"Теңүдемелі түзусызықты қозғалыс",d:"Үдеу, жылдамдық, орын ауыстыру және жол"},
+ {f:"1.4 Санақ жүйесі және Галилей принципі.html",p:"1.4",m:1,g:[10],a:"frame",t:"Санақ жүйесі және Галилей принципі",d:"Қозғалыстың салыстырмалылығы, жылдамдықтарды қосу"},
+ {f:"Лақтыру кинематикасы.html",p:null,m:1,g:[10],a:"proj",t:"Көкжиекке бұрыш жасай лақтыру",d:"Көлденең бағытта теңөлшемді, тік бағытта теңүдемелі қозғалыс"},
+ {f:"2.1 Көлбеу жазықтық және күштер.html",p:"2.1",m:2,g:[10],a:"incline",t:"Көлбеу жазықтық және күштер",d:"Ньютон заңдары, ауырлық, реакция, үйкеліс күштері"},
+ {f:"2.2 Бүкіләлемдік тартылыс және орбита.html",p:"2.2",m:2,g:[10],a:"orbit",t:"Бүкіләлемдік тартылыс және орбита",d:"Жасанды серік, ғарыштық жылдамдықтар, Кеплер заңдары"},
+ {f:"2.3 Салмақ және салмақсыздық.html",p:"2.3",m:2,g:[10],a:"lift",t:"Салмақ және салмақсыздық",d:"Үдеумен қозғалатын лифттегі дене салмағы"},
+ {f:"3.1 Иінтірек және күш моменті.html",p:"3.1",m:3,g:[10],a:"lever",t:"Иінтірек және күш моменті",d:"Күш моменті, иінтіректің тепе-теңдігі, үш текті иінтірек"},
+ {f:"3.2 Блоктар және қарапайым механизмдер.html",p:"3.2",m:3,g:[10],a:"pulley",t:"Блоктар және қарапайым механизмдер",d:"Қозғалмайтын және қозғалатын блок, полиспаст"},
+ {f:"3.3 Инерция моменті және импульс моменті.html",p:"3.3",m:3,g:[10],a:"spin",t:"Инерция моменті және импульс моменті",d:"Айналмалы платформа, M = Iε, L = Iω, L-дің сақталуы"},
+ {f:"3.4 Массалар центрі және тепе-теңдік түрлері.html",p:"3.4",m:3,g:[10],a:"balance",t:"Массалар центрі және тепе-теңдік түрлері",d:"Орнықты, орнықсыз және бейтарап тепе-теңдік, аудару шарты"},
+ {f:"4.1 Импульс және соқтығысу.html",p:"4.1",m:4,g:[10],a:"collide",t:"Импульс және соқтығысу",d:"Күш импульсі, серпімді және серпімсіз соқтығысу"},
+ {f:"4.2 Реактивті қозғалыс.html",p:"4.2",m:4,g:[10],a:"rocket",t:"Реактивті қозғалыс",d:"Зымыран, импульстің сақталуы, Циолковский формуласы"},
+ {f:"4.3 Жұмыс, қуат және энергияның сақталуы.html",p:"4.3",m:4,g:[10],a:"coaster",t:"Жұмыс, қуат және энергияның сақталуы",d:"Шағын «американ таулары»: энергияның түрленуі"},
+ {f:"5.1 Қысым, Паскаль және Архимед күші.html",p:"5.1",m:5,g:[10],a:"buoy",t:"Қысым, Паскаль және Архимед күші",d:"Гидростатикалық қысым, көтеру күші, гидравликалық пресс"},
+ {f:"5.2 Үзіліссіздік және Бернулли теңдеуі.html",p:"5.2",m:5,g:[10],a:"bern",t:"Үзіліссіздік және Бернулли теңдеуі",d:"Тарылған құбыр, Торричелли ағыны, қанаттың көтергіш күші"},
+ {f:"5.3 Тұтқыр сұйық және Стокс формуласы.html",p:"5.3",m:5,g:[10],a:"stokes",t:"Тұтқыр сұйық және Стокс формуласы",d:"Шардың тұтқыр сұйықта түсуі, шектік жылдамдық"},
+ {f:"6.1 Броун қозғалысы және диффузия.html",p:"6.1",m:6,g:[10],a:"brown",t:"Броун қозғалысы және диффузия",d:"Молекулалардың жылулық қозғалысы, температура"},
+ {f:"6.2 Идеал газ және МКТ негізгі теңдеуі.html",p:"6.2",m:6,g:[10],a:"gas",t:"Идеал газ және МКТ негізгі теңдеуі",d:"Газ қысымы, температура, Максвелл үлестірімі"},
+ {f:"6.3 Күй теңдеуі және изопроцестер.html",p:"6.3",m:6,g:[10],a:"piston",t:"Күй теңдеуі және изопроцестер",d:"Менделеев–Клапейрон теңдеуі, изотермиялық, изобаралық, изохоралық процестер"},
+ {f:"7.1 Жылу алмасу түрлері.html",p:"7.1",m:7,g:[10],a:"heat",t:"Жылу алмасу түрлері",d:"Жылуөткізгіштік, конвекция, сәуле шығару"},
+ {f:"7.2 Калориметр және жылу мөлшері.html",p:"7.2",m:7,g:[10],a:"calor",t:"Калориметр және жылу мөлшері",d:"Жылу балансы, меншікті жылусыйымдылық, отынның жану жылуы"},
+ {f:"7.3 Балқу, булану және қайнау.html",p:"7.3",m:7,g:[10],a:"boil",t:"Балқу, булану және қайнау",d:"Мұздың балқуы, судың қайнауы, қайнау температурасының қысымға тәуелділігі"},
+ {f:"8.1 Термодинамиканың I заңы және адиабата.html",p:"8.1",m:8,g:[10],a:"adiab",t:"Термодинамиканың I заңы және адиабата",d:"Q = ΔU + A, газдың жұмысы, адиабаталық процесс"},
+ {f:"8.1 Термодинамиканың I заңы және адиабата 3D зертхана.html",p:"8.1",m:8,g:[10],a:"adiab",t:"Термодинамиканың I заңы және адиабата · 3D зертхана",d:"Q = ΔU + A цилиндрде, Джоуль тәжірибесі, пневматикалық тұтандырғыш, Клеман–Дезорм әдісімен γ · 3D",id:"8.1-3d"},
+ {f:"8.2 Қайтымсыздық, энтропия және II заң.html",p:"8.2",m:8,g:[10],a:"entropy",t:"Қайтымсыздық, энтропия және II заң",d:"S = k ln W, ΔS = Q/T, процестердің бір бағытты өтуі"},
+ {f:"8.3 Жылу қозғалтқыштары, ПӘК және Карно циклі.html",p:"8.3",m:8,g:[10],a:"carnot",t:"Жылу қозғалтқыштары, ПӘК және Карно циклі",d:"η = A / Q₁, Карно циклі, Отто циклі, тоңазытқыш"},
+ {f:"Термодинамика процестері.html",p:null,m:8,g:[10],a:"thermo",t:"Термодинамика процестері",d:"Поршені бар цилиндрдегі идеал газ, γ = 1,4"},
+ {f:"9.1 Қаныққан бу, ылғалдылық және фазалық диаграмма.html",p:"9.1",m:9,g:[10],a:"phase",t:"Қаныққан бу, ылғалдылық және фазалық диаграмма",d:"Қаныққан бу қысымы, салыстырмалы ылғалдылық, шық нүктесі"},
+ {f:"9.2 Беттік керілу және капиллярлық.html",p:"9.2",m:9,g:[10],a:"capil",t:"Беттік керілу және капиллярлық",d:"F = 2σL, h = 2σ cos θ / (ρ g r), Δp = 4σ / R"},
+ {f:"9.3 Кристалл, аморфты дене және серпімділік.html",p:"9.3",m:9,g:[10],a:"crystal",t:"Кристалл, аморфты дене және серпімділік",d:"Кристалл тор, аморфты дене, Гук заңы, механикалық кернеу"},
+ {f:"10.1 Кулон заңы және электр өрісі.html",p:"10.1",m:10,g:[10],a:"coulomb",t:"Кулон заңы және электр өрісі",d:"Нүктелік зарядтардың әсерлесуі, өріс кернеулігі"},
+ {f:"10.2 Гаусс теоремасы, потенциал және біртекті өріс.html",p:"10.2",m:10,g:[10],a:"gauss",t:"Гаусс теоремасы, потенциал және біртекті өріс",d:"Өріс ағыны, эквипотенциал беттер, потенциалдар айырымы"},
+ {f:"10.3 Өткізгіш, диэлектрик және конденсатор.html",p:"10.3",m:10,g:[10],a:"cap",t:"Өткізгіш, диэлектрик және конденсатор",d:"Электр сыйымдылығы, диэлектрик өтімділік, өріс энергиясы"},
+ {f:"11.1 Ток, кернеу, кедергі және Ом заңы.html",p:"11.1",m:11,g:[10],a:"ohm",t:"Ток, кернеу, кедергі және Ом заңы",d:"I = U / R, R = ρ l / S"},
+ {f:"11.2 Тізбектеп, параллель жалғау және Кирхгоф заңдары.html",p:"11.2",m:11,g:[10],a:"para",t:"Тізбектеп, параллель жалғау және Кирхгоф заңдары",d:"Өткізгіштерді жалғау, түйін және контур ережелері"},
+ {f:"11.3 ЭҚК, толық тізбек, қуат және Джоуль–Ленц заңы.html",p:"11.3",m:11,g:[10],a:"emf",t:"ЭҚК, толық тізбек және Джоуль–Ленц заңы",d:"I = ε / (R + r), токтың жұмысы мен қуаты"},
+ {f:"12.1 Металдар және асқынөткізгіштік.html",p:"12.1",m:12,g:[10],a:"metal",t:"Металдар және асқынөткізгіштік",d:"I = n e v S, кедергінің температураға тәуелділігі"},
+ {f:"12.2 Жартылай өткізгіш және p–n өткелі.html",p:"12.2",m:12,g:[10],a:"pn",t:"Жартылай өткізгіш және p–n өткелі",d:"Электрондар мен кемтіктер, диодтың вольт-амперлік сипаттамасы"},
+ {f:"12.3 Электролиз және Фарадей заңы.html",p:"12.3",m:12,g:[10],a:"electro",t:"Электролиз және Фарадей заңы",d:"m = k I t, k = M/(zF)"},
+ {f:"12.4 Газдағы разряд, вакуум және ЭСТ.html",p:"12.4",m:12,g:[10],a:"tube",t:"Газдағы разряд, вакуум және ЭСТ",d:"Пашен заңы, вакуумдағы ток, электронды-сәулелік түтікше"},
+ {f:"Резерфорд тәжірибесі.html",p:null,m:0,g:[11],a:"ruth",t:"Резерфорд тәжірибесі",d:"α-бөлшектердің жұқа металл фольгадан шашырауы · 1909–1911"},
+ {f:"Бор постулаттары.html",p:null,m:0,g:[11],a:"bohr",t:"Бор постулаттары",d:"Сутегі атомының энергетикалық деңгейлері мен сызықтық спектрі"},
+ {f:"Франк–Герц тәжірибесі.html",p:null,m:0,g:[11],a:"fh",t:"Франк–Герц тәжірибесі",d:"Атом энергиясының дискреттілігінің тәжірибелік дәлелі · 1914"},
+ {f:"Сыртқы фотоэффект.html",p:null,m:0,g:[11],a:"photo",t:"Сыртқы фотоэффект",d:"Жарық әсерінен металдан электрондардың ұшып шығуы · Столетов, Эйнштейн"},
+ {f:"ФизЛаб 3D.html",p:null,m:-1,g:[7,8,9,10,11],a:"cube",t:"ФизЛаб 3D",d:"7–11 сыныптың үш өлшемді зертханалық жұмыстары",id:"lab3d"}
+];
+var SECC={mech:"#6ea8ff",mol:"#ffb454",el:"#7be0a0",q:"#b892ff"};
+LABS.forEach(function(l,i){l.i=i;if(!l.id)l.id=l.p||l.f.replace(/\.html$/,"");
+ l.s=l.m>0?MODS[l.m-1].s:"q";l.c=SECC[l.s];l.mt=l.m>0?MODS[l.m-1].t:(l.m===0?EXTRA.t:"ФизЛаб 3D");});
+
+/* ===== Күй ===== */
+var $=function(id){return document.getElementById(id)};
+var st={grade:0,para:"",mod:0,q:""};
+var SEEN_KEY="fizlab-seen-v1",seen={};
+try{seen=JSON.parse(localStorage.getItem(SEEN_KEY)||"{}")||{}}catch(e){seen={}}
+function markSeen(l){seen[l.id]=1;try{localStorage.setItem(SEEN_KEY,JSON.stringify(seen))}catch(e){}updateSeen()}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function href(l){return encodeURIComponent(l.f)}
+
+/* ===== Модульдер картасы ===== */
+function modLabs(n){return LABS.filter(function(l){return l.m===n})}
+function buildMap(){
+ var g=$("mgrid"),h='<svg class="path" id="mpath" aria-hidden="true"></svg>';
+ MODS.forEach(function(m){var c=modLabs(m.n).length;
+  h+='<button class="mod" data-mod="'+m.n+'" aria-pressed="false" style="--c:'+SECC[m.s]+'"><span class="n"><b>'+m.n+'</b><small>'+c+' тәжірибе</small></span><span class="t">'+esc(m.t)+'</span><span class="bar"><i data-bar="'+m.n+'"></i></span></button>';});
+ var ec=modLabs(0).length;
+ g.innerHTML=h;
+ var extra=document.createElement("button");extra.className="mod";extra.dataset.mod="0";extra.setAttribute("aria-pressed","false");extra.style.cssText="--c:"+SECC.q+";grid-column:span 2";
+ extra.innerHTML='<span class="n"><b>⚛</b><small>'+ec+' тәжірибе · 11-сынып</small></span><span class="t">'+EXTRA.t+'</span><span class="bar"><i data-bar="0"></i></span>';
+ g.appendChild(extra);
+ var e3=document.createElement("button");e3.className="mod";e3.dataset.mod="-1";e3.setAttribute("aria-pressed","false");e3.style.cssText="--c:"+SECC.q+";grid-column:span 2";
+ e3.innerHTML='<span class="n"><b>3D</b><small>7–11 сынып</small></span><span class="t">ФизЛаб 3D</span><span class="bar"><i data-bar="-1"></i></span>';
+ g.appendChild(e3);
+ g.addEventListener("click",function(e){var b=e.target.closest(".mod");if(!b)return;var n=+b.dataset.mod;
+  if(modSel&&st.mod===n)clearMod();else setMod(n);});
+ drawPath();window.addEventListener("resize",drawPath);
+}
+var modSel=false;
+function setMod(n){modSel=true;st.mod=n;st.para="";$("paraF").value="";syncMapUI();render();$("labs").scrollIntoView({block:"start"})}
+function clearMod(){modSel=false;st.mod=0;syncMapUI();render()}
+function syncMapUI(){document.querySelectorAll(".mod").forEach(function(b){var on=modSel&&+b.dataset.mod===st.mod;b.setAttribute("aria-pressed",on?"true":"false");b.classList.toggle("dim",modSel&&!on)})}
+function drawPath(){ /* модульдерді 1→12 ретімен жалғайтын үзік сызық */
+ var svg=$("mpath");if(!svg)return;var g=$("mgrid"),gr=g.getBoundingClientRect(),pts=[];
+ for(var n=1;n<=12;n++){var b=g.querySelector('[data-mod="'+n+'"] b');if(!b)continue;var r=b.getBoundingClientRect();pts.push([r.left+r.width/2-gr.left,r.top+r.height/2-gr.top,SECC[MODS[n-1].s]])}
+ var h="";for(var i=0;i<pts.length-1;i++){var a=pts[i],c=pts[i+1];
+  h+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+c[0]+'" y2="'+c[1]+'" stroke="'+a[2]+'" stroke-opacity=".35" stroke-width="2" stroke-dasharray="4 6"/>';}
+ svg.setAttribute("viewBox","0 0 "+gr.width+" "+gr.height);svg.innerHTML=h;
+}
+
+/* ===== Сүзгілер ===== */
+function buildFilters(){
+ var gf=$("gradeF");[[0,"Барлығы"],[7,"7"],[8,"8"],[9,"9"],[10,"10"],[11,"11"]].forEach(function(x){
+  var b=document.createElement("button");b.className="chip";b.textContent=x[1];b.dataset.g=x[0];b.setAttribute("aria-pressed",x[0]===0?"true":"false");gf.appendChild(b)});
+ gf.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;st.grade=+b.dataset.g;
+  gf.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});render()});
+ var sel=$("paraF"),h='<option value="">Барлық параграфтар</option>';
+ MODS.forEach(function(m){h+='<optgroup label="'+m.n+'. '+esc(m.t)+'">';
+  modLabs(m.n).forEach(function(l){if(l.p)h+='<option value="'+l.p+'">§ '+l.p+' '+esc(l.t)+'</option>'});h+='</optgroup>'});
+ h+='<optgroup label="Қосымша"><option value="extra">Параграфсыз (қосымша тәжірибелер)</option></optgroup>';
+ sel.innerHTML=h;
+ sel.addEventListener("change",function(){st.para=sel.value;if(st.para){modSel=false;syncMapUI()}render()});
+ var qt;$("q").addEventListener("input",function(e){clearTimeout(qt);qt=setTimeout(function(){st.q=e.target.value.trim().toLowerCase();render()},120)});
+ $("reset").addEventListener("click",function(){st.grade=0;st.para="";st.q="";$("q").value="";sel.value="";modSel=false;
+  gf.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.g==="0"?"true":"false")});syncMapUI();render()});
+}
+function visibleLabs(){
+ return LABS.filter(function(l){
+  if(st.grade&&l.g.indexOf(st.grade)<0)return false;
+  if(modSel&&l.m!==st.mod)return false;
+  if(st.para==="extra"&&l.p)return false;
+  if(st.para&&st.para!=="extra"&&l.p!==st.para)return false;
+  if(st.q){var hay=(l.t+" "+l.d+" "+l.mt+" "+(l.p||"")+" "+l.f).toLowerCase();if(hay.indexOf(st.q)<0)return false}
+  return true});
+}
+
+/* ===== Карточкалар ===== */
+var current=LABS.slice();
+function render(){
+ current=visibleLabs();
+ var list=$("list"),h="";
+ $("count").textContent=current.length+" / "+LABS.length;
+ if(!current.length){list.innerHTML='<div class="empty">Сүзгіге сәйкес тәжірибе табылмады. «Тазалау» батырмасын басыңыз.</div>';observeCanvases();return}
+ var groups=[];MODS.forEach(function(m){groups.push({key:m.n,lab:m.n,t:m.t,c:SECC[m.s]})});
+ groups.push({key:0,lab:"⚛",t:EXTRA.t,c:SECC.q,sub:"11-сынып"});groups.push({key:-1,lab:"3D",t:"ФизЛаб 3D",c:SECC.q,sub:"7–11 сынып"});
+ groups.forEach(function(gp){var ls=current.filter(function(l){return l.m===gp.key});if(!ls.length)return;
+  h+='<div class="group" style="--c:'+gp.c+'"><h3><b>'+gp.lab+'</b>'+esc(gp.t)+' <small>'+(gp.sub?gp.sub+' · ':'')+ls.length+' тәжірибе</small></h3><div class="cards">';
+  ls.forEach(function(l){h+=cardHTML(l)});h+='</div></div>'});
+ list.innerHTML=h;observeCanvases();
+}
+function cardHTML(l){
+ var g=l.g.length>1?l.g[0]+"–"+l.g[l.g.length-1]:l.g[0];
+ return '<article class="card" style="--c:'+l.c+'" data-i="'+l.i+'" tabindex="0" aria-label="'+esc(l.t)+'">'+
+  '<div class="pv"><canvas data-anim="'+l.a+'" data-i="'+l.i+'"></canvas><div class="badges">'+(l.p?'<span class="bdg p">§ '+l.p+'</span>':'<span class="bdg p">'+(l.m===-1?'3D':'қосымша')+'</span>')+'<span class="bdg">'+g+' сынып</span></div>'+
+  (seen[l.id]?'<span class="seen">✓ қаралды</span>':'')+'</div>'+
+  '<div class="body"><h4>'+esc(l.t)+'</h4><p>'+esc(l.d)+'</p><div class="act"><button data-open-i="'+l.i+'">Тәжірибені ашу</button><a href="'+href(l)+'" target="_blank" rel="noopener" title="Жаңа бетте ашу" aria-label="Жаңа бетте ашу">↗</a></div></div></article>';
+}
+$("list")&&document.addEventListener("click",function(e){
+ if(e.target.closest("a"))return;
+ var o=e.target.closest("[data-open]");if(o){openLab(LABS.filter(function(l){return l.id===o.dataset.open})[0],true);return}
+ var c=e.target.closest(".card");if(c){openLab(LABS[+c.dataset.i],false)}
+});
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("card"))openLab(LABS[+e.target.dataset.i],false)});
+
+function updateSeen(){
+ var n=LABS.filter(function(l){return seen[l.id]}).length;$("sSeen").textContent=n;
+ document.querySelectorAll("[data-bar]").forEach(function(i){var m=+i.dataset.bar,ls=LABS.filter(function(l){return l.m===m});
+  var s=ls.filter(function(l){return seen[l.id]}).length;i.style.width=(ls.length?100*s/ls.length:0)+"%"});
+}
+
+/* ===== Ішкі көрсеткіш: бір батырмамен өту ===== */
+var vlist=LABS,vi=0,lastFocus=null;
+function openLab(l,fromAll){
+ if(!l)return;vlist=(!fromAll&&current.indexOf(l)>=0)?current.slice():LABS.slice();vi=vlist.indexOf(l);
+ lastFocus=document.activeElement;showLab(true);
+}
+function showLab(push){
+ var l=vlist[vi];$("viewer").hidden=false;document.body.style.overflow="hidden";
+ $("vTitle").textContent=l.t;$("vPara").textContent=l.p?"§ "+l.p:(l.m===-1?"3D":"қосымша");$("vPara").style.setProperty("--c",l.c);
+ $("vPos").textContent=(vi+1)+" / "+vlist.length;$("vNew").href=href(l);
+ $("vPrev").disabled=vi<=0;$("vNext").disabled=vi>=vlist.length-1;
+ $("vPrev").title=vi>0?"Алдыңғы: "+vlist[vi-1].t+" (←)":"";$("vNext").title=vi<vlist.length-1?"Келесі: "+vlist[vi+1].t+" (→)":"";
+ $("vLoad").hidden=false;setFrame(href(l));
+ var hs="#lab="+encodeURIComponent(l.id);if(push&&location.hash!==hs)history.pushState({lab:l.id},"",hs);else if(location.hash!==hs)history.replaceState({lab:l.id},"",hs);
+ document.title=l.t+" · Физика зертханасы";markSeen(l);$("vNext").focus();
+}
+function step(d){var n=vi+d;if(n<0||n>=vlist.length)return;vi=n;showLab(false)}
+function closeViewer(fromPop){
+ if($("viewer").hidden)return;$("viewer").hidden=true;setFrame(null);document.body.style.overflow="";document.title="Физика зертханасы";
+ if(!fromPop&&location.hash.indexOf("#lab=")===0)history.pushState(null,"",location.pathname+location.search);
+ render();if(lastFocus&&lastFocus.focus&&document.contains(lastFocus))lastFocus.focus();
+}
+/* iframe әр жолы жаңадан жасалады: src ауыстыру браузер тарихына жазба қоспайды, «Артқа» батырмасы дұрыс жұмыс істейді */
+function setFrame(src){var old=$("vFrame"),f=document.createElement("iframe");f.id="vFrame";f.title="Тәжірибе";f.allow="fullscreen";f.setAttribute("allowfullscreen","");
+ if(src){f.src=src;f.addEventListener("load",function(){$("vLoad").hidden=true})}old.parentNode.replaceChild(f,old)}
+$("vBack").onclick=function(){closeViewer(false)};$("vPrev").onclick=function(){step(-1)};$("vNext").onclick=function(){step(1)};
+document.addEventListener("keydown",function(e){if($("viewer").hidden)return;
+ if(e.key==="Escape")closeViewer(false);else if(e.key==="ArrowLeft"&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))step(-1);else if(e.key==="ArrowRight"&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))step(1)});
+function fromHash(){var m=location.hash.match(/^#lab=(.+)$/);
+ if(m){var id=decodeURIComponent(m[1]),l=LABS.filter(function(x){return x.id===id})[0];if(l){vlist=LABS.slice();vi=vlist.indexOf(l);showLab(false);return}}
+ closeViewer(true);}
+window.addEventListener("popstate",fromHash);
+$("startBtn").onclick=function(){openLab(LABS[0],true)};
+$("nextBtn").onclick=function(){var l=LABS.filter(function(x){return!seen[x.id]})[0]||LABS[0];openLab(l,true)};
+$("home").onclick=function(e){e.preventDefault();closeViewer(false);window.scrollTo(0,0)};
+
+/* ===== Анимациялар ===== */
+var TAU=Math.PI*2,RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rnd(seed){var s=seed>>>0||1;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function bg(c,w,h,top,bot){var g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,top||"#121a2c");g.addColorStop(1,bot||"#0a0f1a");c.fillStyle=g;c.fillRect(0,0,w,h)}
+function grid(c,w,h){c.strokeStyle="rgba(147,160,184,.07)";c.lineWidth=1;for(var x=0;x<w;x+=w/16){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}for(var y=0;y<h;y+=h/9){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}}
+function dot(c,x,y,r,col,glow){c.save();if(glow){c.shadowColor=col;c.shadowBlur=glow}c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.restore()}
+function ln(c,x1,y1,x2,y2,col,lw){c.strokeStyle=col;c.lineWidth=lw||1.5;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}
+function arrow(c,x1,y1,x2,y2,col,lw){ln(c,x1,y1,x2,y2,col,lw||2);var a=Math.atan2(y2-y1,x2-x1),s=6+(lw||2);c.fillStyle=col;c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-s*Math.cos(a-.4),y2-s*Math.sin(a-.4));c.lineTo(x2-s*Math.cos(a+.4),y2-s*Math.sin(a+.4));c.fill()}
+function txt(c,s,x,y,col,sz,al){c.fillStyle=col||"#93a0b8";c.font=(sz||11)+"px 'IBM Plex Mono',monospace";c.textAlign=al||"left";c.fillText(s,x,y)}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function axes(c,x0,y0,x1,y1,lx,ly){arrow(c,x0,y0,x1,y0,"#5a6785",1.3);arrow(c,x0,y0,x0,y1,"#5a6785",1.3);txt(c,lx,x1-8,y0+14,"#93a0b8",10);txt(c,ly,x0-12,y1+4,"#93a0b8",10,"right")}
+function parts(S,n,seed,fn){if(!S.p){var r=rnd(seed);S.p=[];for(var i=0;i<n;i++)S.p.push(fn(r,i))}return S.p}
+function boxGas(c,S,x,y,w,h,n,sp,col,seed,dt){var p=parts(S,n,seed,function(r){return{x:r(),y:r(),vx:(r()-.5)*sp,vy:(r()-.5)*sp}});
+ p.forEach(function(q){q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.x<0||q.x>1)q.vx*=-1,q.x=Math.max(0,Math.min(1,q.x));if(q.y<0||q.y>1)q.vy*=-1,q.y=Math.max(0,Math.min(1,q.y));
+  dot(c,x+q.x*w,y+q.y*h,2.4,col||"#6ea8ff")});}
+
+var A={
+ fall:function(c,w,h,t){bg(c,w,h,"#9ec2e4","#cfe2f3");var T=2.2,k=(t%T)/T,y0=h*.12,y=y0+k*k*(h*.72);
+  c.fillStyle="#5b7d4a";c.fillRect(0,h*.88,w,h*.12);
+  for(var i=1;i<=6;i++){var kk=i/6.5;if(kk>k)break;dot(c,w*.42,y0+kk*kk*h*.72,9,"rgba(255,122,107,.25)")}
+  dot(c,w*.42,y,10,"#ff7a6b");arrow(c,w*.42,y,w*.42,y+16+k*36,"#1a3d7a",2.5);
+  var y2=y0+Math.min(1,k*.85)*(k*.85)*h*.72;c.fillStyle="#f5f0e6";c.beginPath();c.ellipse(w*.66,y2,12,5,0,0,TAU);c.fill();
+  txt(c,"h = gt²/2",10,18,"#0b2038",12);txt(c,"v = "+(9.8*k*T).toFixed(1)+" м/с",10,34,"#0b2038",12)},
+ circle:function(c,w,h,t){bg(c,w,h);grid(c,w,h);var cx=w/2,cy=h/2,R=h*.34,a=t*1.4,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a);
+  c.strokeStyle="#27304a";c.lineWidth=2;c.beginPath();c.arc(cx,cy,R,0,TAU);c.stroke();ln(c,cx,cy,x,y,"#3b4768",1.5);
+  c.strokeStyle="rgba(110,168,255,.5)";c.lineWidth=3;c.beginPath();c.arc(cx,cy,R,a-1,a);c.stroke();
+  arrow(c,x,y,x-Math.sin(a)*R*.6,y+Math.cos(a)*R*.6,"#7be0a0",2.4);arrow(c,x,y,x+(cx-x)*.42,y+(cy-y)*.42,"#ff7a6b",2.4);dot(c,x,y,7,"#6ea8ff",12);dot(c,cx,cy,3,"#93a0b8");
+  txt(c,"v",x-Math.sin(a)*R*.66,y+Math.cos(a)*R*.66,"#7be0a0",12);txt(c,"a = v²/R",10,18,"#ff7a6b",12)},
+ accel:function(c,w,h,t){bg(c,w,h);var T=3,k=(t%T)/T,y=h*.62;c.fillStyle="#1b2233";c.fillRect(0,y+12,w,h);ln(c,0,y+12,w,y+12,"#3b4768",2);
+  for(var i=0;i<9;i++){var kk=i/9;if(kk>k)break;var xx=w*.08+kk*kk*w*.8;ln(c,xx,y+6,xx,y+18,"#ffb454",2);dot(c,xx,y+24,2,"#ffb454")}
+  var x=w*.08+k*k*w*.8;rr(c,x-22,y-14,44,22,5);c.fillStyle="#6ea8ff";c.fill();dot(c,x-12,y+9,5,"#0a0d14");dot(c,x+12,y+9,5,"#0a0d14");
+  arrow(c,x+24,y-4,x+30+k*40,y-4,"#7be0a0",2.4);
+  axes(c,w*.08,h*.42,w*.42,h*.08,"t","v");ln(c,w*.08,h*.42,w*.08+k*w*.32,h*.42-k*h*.3,"#ffb454",2.2);txt(c,"v = v₀ + at",w*.55,20,"#e9edf6",12)},
+ frame:function(c,w,h,t){bg(c,w,h);var T=3,k=(t%T)/T,trainX=-w*.2+k*w*1.1,y=h*.6;
+  ln(c,0,y+22,w,y+22,"#3b4768",2);for(var i=0;i<w;i+=22)ln(c,i,y+22,i+10,y+28,"#27304a",2);
+  rr(c,trainX,y-34,w*.38,52,6);c.fillStyle="#1f3a66";c.fill();c.strokeStyle="#6ea8ff";c.lineWidth=1.5;c.stroke();
+  var bh=Math.sin(k*Math.PI);var bx=trainX+w*.19,by=y-12-bh*h*.38;dot(c,bx,by,7,"#ffb454",10);
+  c.strokeStyle="rgba(255,180,84,.45)";c.setLineDash([3,4]);c.beginPath();for(var j=0;j<=20;j++){var kj=j/20*k;var xx=-w*.2+kj*w*1.1+w*.19,yy=y-12-Math.sin(kj/k*Math.PI*k)*h*.38;j?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke();c.setLineDash([]);
+  arrow(c,trainX+w*.38+4,y-10,trainX+w*.38+34,y-10,"#7be0a0",2);txt(c,"v' = v + u",10,18,"#e9edf6",12)},
+ proj:function(c,w,h,t){bg(c,w,h,"#0f1a30","#0a0f1a");grid(c,w,h);var T=2.6,k=(t%T)/T,x0=w*.08,y0=h*.85,vx=w*.82,vy=h*1.25,g=h*2.5;
+  ln(c,0,y0,w,y0,"#3b4768",2);c.strokeStyle="rgba(110,168,255,.35)";c.setLineDash([4,5]);c.beginPath();
+  for(var i=0;i<=40;i++){var s=i/40;var xx=x0+vx*s,yy=y0-(vy*s-g*s*s/2);i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke();c.setLineDash([]);
+  for(var j=1;j<8;j++){var s2=j/8;if(s2>k)break;dot(c,x0+vx*s2,y0-(vy*s2-g*s2*s2/2),3,"rgba(255,180,84,.5)")}
+  var x=x0+vx*k,y=y0-(vy*k-g*k*k/2);arrow(c,x,y,x+26,y,"#7be0a0",2);arrow(c,x,y,x,y-(vy-g*k)*.05,"#ff7a6b",2);dot(c,x,y,7,"#ffb454",12);
+  txt(c,"α = 45°",10,18,"#e9edf6",12)},
+ incline:function(c,w,h,t){bg(c,w,h);var a=.5,x0=w*.1,y0=h*.85,L=w*.8;c.fillStyle="#1b2233";c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+L,y0);c.lineTo(x0+L,y0-L*Math.tan(a)*.62);c.closePath();c.fill();c.strokeStyle="#3b4768";c.lineWidth=2;c.stroke();
+  var ang=Math.atan2(L*Math.tan(a)*.62,L),T=2.6,k=(t%T)/T,s=1-k*k*.8,px=x0+L*s,py=y0-L*s*Math.tan(ang);
+  c.save();c.translate(px,py);c.rotate(-ang);rr(c,-20,-24,40,24,3);c.fillStyle="#6ea8ff";c.fill();c.restore();
+  var cx=px-Math.sin(ang)*12,cy=py-Math.cos(ang)*12;
+  arrow(c,cx,cy,cx,cy+42,"#ff7a6b",2.2);arrow(c,cx,cy,cx-Math.sin(ang)*36,cy-Math.cos(ang)*36,"#7be0a0",2.2);arrow(c,cx,cy,cx+Math.cos(ang)*30,cy-Math.sin(ang)*30,"#ffb454",2.2);
+  txt(c,"mg",cx+5,cy+44,"#ff7a6b",11);txt(c,"N",cx-Math.sin(ang)*40-8,cy-Math.cos(ang)*40,"#7be0a0",11);txt(c,"F үйк",cx+Math.cos(ang)*34,cy-Math.sin(ang)*34-4,"#ffb454",11)},
+ orbit:function(c,w,h,t,S){bg(c,w,h,"#05070f","#05070f");var st=parts(S,40,7,function(r){return[r(),r(),r()]});st.forEach(function(s){dot(c,s[0]*w,s[1]*h,s[2]*1.1+.3,"rgba(233,237,246,"+(.3+s[2]*.5)+")")});
+  var cx=w*.42,cy=h/2,ax=w*.32,by=h*.32;c.strokeStyle="rgba(110,168,255,.35)";c.lineWidth=1.5;c.beginPath();c.ellipse(cx+ax*.35,cy,ax,by,0,0,TAU);c.stroke();
+  var g=c.createRadialGradient(cx-6,cy-6,2,cx,cy,22);g.addColorStop(0,"#9fd0ff");g.addColorStop(1,"#1d5fae");c.fillStyle=g;c.beginPath();c.arc(cx,cy,20,0,TAU);c.fill();
+  var M=t*1.1,E=M;for(var i=0;i<5;i++)E=M+.6*Math.sin(E);var x=cx+ax*.35+ax*Math.cos(E),y=cy+by*Math.sin(E);
+  c.fillStyle="rgba(255,180,84,.12)";c.beginPath();c.moveTo(cx,cy);c.lineTo(x,y);c.lineTo(cx+ax*.35+ax*Math.cos(E-.35),cy+by*Math.sin(E-.35));c.fill();
+  dot(c,x,y,5,"#ffb454",10);arrow(c,x,y,x+(cx-x)*.25,y+(cy-y)*.25,"#ff7a6b",1.8);txt(c,"F = GMm/r²",10,18,"#e9edf6",12)},
+ lift:function(c,w,h,t){bg(c,w,h);var y=h*.5+Math.sin(t*1.3)*h*.22,a=-Math.sin(t*1.3);ln(c,w*.4,0,w*.4,y-36,"#93a0b8",2);
+  c.fillStyle="#1b2233";c.fillRect(w*.3,0,w*.2,h);rr(c,w*.31,y-36,w*.18,72,4);c.fillStyle="#24324f";c.fill();c.strokeStyle="#6ea8ff";c.lineWidth=1.5;c.stroke();
+  dot(c,w*.4,y-8,7,"#ffb454");c.fillStyle="#ffb454";c.fillRect(w*.4-4,y,8,22);c.fillStyle="#3b4768";c.fillRect(w*.35,y+26,w*.1,6);
+  var P=1+a*.6;c.fillStyle="#27304a";c.fillRect(w*.56,h*.2,24,h*.6);c.fillStyle=P<.6?"#ff7a6b":P>1.4?"#ffb454":"#7be0a0";c.fillRect(w*.56,h*.8-h*.6*P/1.7,24,h*.6*P/1.7);
+  txt(c,"P = m(g"+(a>0?" + ":" − ")+"a)",w-8,h*.25,"#e9edf6",12,"right");txt(c,"P/mg = "+P.toFixed(2),w-8,h*.25+18,"#93a0b8",11,"right");
+  arrow(c,w*.22,y,w*.22,y-a*36,"#7be0a0",2.2);txt(c,"a",w*.22-14,y,"#7be0a0",12)},
+ lever:function(c,w,h,t){bg(c,w,h);var cx=w*.5,cy=h*.6,an=Math.sin(t*1.2)*.14,L=w*.38;
+  c.fillStyle="#3b4768";c.beginPath();c.moveTo(cx,cy);c.lineTo(cx-16,cy+34);c.lineTo(cx+16,cy+34);c.fill();ln(c,0,cy+34,w,cy+34,"#27304a",2);
+  c.save();c.translate(cx,cy);c.rotate(an);c.fillStyle="#ffb454";c.fillRect(-L,-4,2*L,8);for(var i=-4;i<=4;i++)ln(c,i*L/4.4,-4,i*L/4.4,4,"#6b4a1d",1);
+  c.fillStyle="#6ea8ff";c.fillRect(-L*.9-14,4,28,26);c.fillStyle="#ff7a6b";c.fillRect(L*.45-10,4,20,38);c.restore();dot(c,cx,cy,4,"#e9edf6");
+  txt(c,"F₁l₁ = F₂l₂",10,18,"#e9edf6",12)},
+ pulley:function(c,w,h,t){bg(c,w,h);var cx=w*.5,cy=h*.2,R=h*.11,d=Math.sin(t)*h*.18;ln(c,w*.3,h*.05,w*.7,h*.05,"#3b4768",4);ln(c,cx,h*.05,cx,cy,"#93a0b8",2);
+  c.save();c.translate(cx,cy);c.rotate(d/R);c.strokeStyle="#ffb454";c.lineWidth=3;c.beginPath();c.arc(0,0,R,0,TAU);c.stroke();for(var i=0;i<4;i++){ln(c,0,0,R*Math.cos(i*Math.PI/2),R*Math.sin(i*Math.PI/2),"#ffb454",1.5)}c.restore();
+  var y1=h*.55+d,y2=h*.55-d;ln(c,cx-R,cy,cx-R,y1,"#e9edf6",1.5);ln(c,cx+R,cy,cx+R,y2,"#e9edf6",1.5);
+  c.fillStyle="#6ea8ff";c.fillRect(cx-R-16,y1,32,30);c.fillStyle="#ff7a6b";c.fillRect(cx+R-12,y2,24,24);
+  arrow(c,cx+R+30,y2+12,cx+R+30,y2+12+Math.cos(t)*22,"#7be0a0",2);txt(c,"F = mg",10,18,"#e9edf6",12)},
+ spin:function(c,w,h,t){bg(c,w,h);var cx=w*.5,cy=h*.56,rArm=24+Math.abs(Math.sin(t*.6))*38,om=4.2*Math.pow(26/rArm,2)*.4;
+  c.strokeStyle="#3b4768";c.lineWidth=2;c.beginPath();c.ellipse(cx,cy+30,w*.26,h*.1,0,0,TAU);c.stroke();var a=t*om;
+  for(var i=0;i<12;i++){var aa=a+i*TAU/12;ln(c,cx,cy+30,cx+w*.26*Math.cos(aa),cy+30+h*.1*Math.sin(aa),"rgba(110,168,255,.25)",1)}
+  c.fillStyle="#e9edf6";c.fillRect(cx-5,cy-28,10,48);dot(c,cx,cy-38,9,"#e9edf6");var ca=Math.cos(a);
+  ln(c,cx,cy-18,cx-rArm*ca,cy-18,"#ffb454",3);ln(c,cx,cy-18,cx+rArm*ca,cy-18,"#ffb454",3);dot(c,cx-rArm*ca,cy-18,6,"#ff7a6b");dot(c,cx+rArm*ca,cy-18,6,"#ff7a6b");
+  txt(c,"L = Iω = const",10,18,"#e9edf6",12);txt(c,"ω ∝ 1/r²",10,34,"#93a0b8",11)},
+ balance:function(c,w,h,t){bg(c,w,h);var y=h*.7,sw=Math.sin(t*2);
+  c.strokeStyle="#3b4768";c.lineWidth=2.5;c.beginPath();c.arc(w*.2,y-60,60,.2*Math.PI,.8*Math.PI);c.stroke();dot(c,w*.2+Math.sin(sw*.6)*40,y-60+Math.cos(sw*.6)*54,8,"#7be0a0");
+  c.beginPath();c.arc(w*.5,y+20,50,1.2*Math.PI,1.8*Math.PI);c.stroke();var k=(t*.5)%2,ub=k<1?0:(k-1)*1.4;dot(c,w*.5+Math.sin(ub)*44,y+20-Math.cos(ub)*58,8,"#ff7a6b");
+  ln(c,w*.68,y,w*.96,y,"#3b4768",2.5);dot(c,w*.82+Math.sin(t*.8)*30,y-8,8,"#ffb454");
+  txt(c,"орнықты",w*.2,h-8,"#7be0a0",10,"center");txt(c,"орнықсыз",w*.5,h-8,"#ff7a6b",10,"center");txt(c,"бейтарап",w*.82,h-8,"#ffb454",10,"center")},
+ collide:function(c,w,h,t){bg(c,w,h);var T=3,k=(t%T)/T,y=h*.62,x1,x2;ln(c,0,y+18,w,y+18,"#3b4768",2);
+  if(k<.5){x1=w*.1+k*2*w*.32;x2=w*.85-k*2*w*.12}else{var q=(k-.5)*2;x1=w*.42-q*w*.18;x2=w*.73+q*w*.22}
+  rr(c,x1-28,y-16,56,30,5);c.fillStyle="#6ea8ff";c.fill();rr(c,x2-20,y-12,40,26,5);c.fillStyle="#ff7a6b";c.fill();
+  if(Math.abs(k-.5)<.04){dot(c,(x1+x2)/2,y,18,"rgba(255,180,84,.6)",20)}
+  var v1=k<.5?1:-.5,v2=k<.5?-.4:.8;arrow(c,x1,y-28,x1+v1*34,y-28,"#6ea8ff",2);arrow(c,x2,y-28,x2+v2*34,y-28,"#ff7a6b",2);
+  txt(c,"m₁v₁ + m₂v₂ = const",10,18,"#e9edf6",12)},
+ rocket:function(c,w,h,t,S){bg(c,w,h,"#05070f","#101a33");var T=3.4,k=(t%T)/T,x=w*.5,y=h*.85-k*k*h*.7;
+  var p=parts(S,60,9,function(r){return{x:0,y:0,vx:0,vy:0,l:r()}});p.forEach(function(q,i){q.l+=.03;if(q.l>1){q.l=0;q.x=x;q.y=y+20;q.vx=(Math.random()-.5)*1.2;q.vy=1.5+Math.random()*2}q.x+=q.vx;q.y+=q.vy;
+   dot(c,q.x,q.y,3*(1-q.l)+.5,"rgba(255,"+(180-q.l*120|0)+",84,"+(1-q.l)+")")});
+  c.fillStyle="#e9edf6";c.beginPath();c.moveTo(x,y-30);c.quadraticCurveTo(x+12,y-12,x+10,y+16);c.lineTo(x-10,y+16);c.quadraticCurveTo(x-12,y-12,x,y-30);c.fill();
+  c.fillStyle="#ff7a6b";c.beginPath();c.moveTo(x-10,y+6);c.lineTo(x-18,y+20);c.lineTo(x-10,y+16);c.fill();c.beginPath();c.moveTo(x+10,y+6);c.lineTo(x+18,y+20);c.lineTo(x+10,y+16);c.fill();dot(c,x,y-8,4,"#6ea8ff");
+  txt(c,"v = u·ln(m₀/m)",10,18,"#e9edf6",12)},
+ coaster:function(c,w,h,t){bg(c,w,h);function Y(x){return h*.55-Math.cos(x/w*TAU*1.2)*h*.25+x/w*h*.12}c.strokeStyle="#93a0b8";c.lineWidth=2.5;c.beginPath();for(var x=0;x<=w;x+=4)x?c.lineTo(x,Y(x)):c.moveTo(x,Y(x));c.stroke();
+  var X=(w*.06)+(.5-.5*Math.cos(t*.9))*w*.84,yy=Y(X);dot(c,X,yy-7,7,"#ffb454",10);var ep=(h*.8-yy)/(h*.6);ep=Math.max(0,Math.min(1,ep));
+  c.fillStyle="#27304a";c.fillRect(w-62,h*.12,18,h*.5);c.fillRect(w-36,h*.12,18,h*.5);c.fillStyle="#6ea8ff";c.fillRect(w-62,h*.62-h*.5*ep,18,h*.5*ep);c.fillStyle="#ff7a6b";c.fillRect(w-36,h*.62-h*.5*(1-ep),18,h*.5*(1-ep));
+  txt(c,"Eп",w-53,h*.72,"#6ea8ff",10,"center");txt(c,"Eк",w-27,h*.72,"#ff7a6b",10,"center");txt(c,"Eп + Eк = const",10,18,"#e9edf6",12)},
+ buoy:function(c,w,h,t){bg(c,w,h);var x=w*.18,W=w*.5,top=h*.35;c.fillStyle="rgba(110,168,255,.28)";c.fillRect(x,top,W,h*.55);c.strokeStyle="#93a0b8";c.lineWidth=2;c.strokeRect(x,h*.18,W,h*.72);
+  for(var i=0;i<5;i++){ln(c,x+W*.15+i*W*.17,top+6+Math.sin(t*2+i)*2,x+W*.25+i*W*.17,top+6+Math.sin(t*2+i+1)*2,"rgba(233,237,246,.35)",1)}
+  var by=top-10+Math.sin(t*1.5)*6;c.fillStyle="#ffb454";c.fillRect(x+W*.35,by,W*.3,30);arrow(c,x+W*.5,by+30,x+W*.5,by+62,"#ff7a6b",2.2);arrow(c,x+W*.5,by+20,x+W*.5,by-26,"#7be0a0",2.2);
+  txt(c,"Fₐ = ρgV",x+W*.68,by-6,"#7be0a0",11);for(var d=1;d<=3;d++){arrow(c,x+W+10,top+d*h*.13,x+W+10+d*12,top+d*h*.13,"#6ea8ff",1.6)}txt(c,"p = ρgh",x+W+8,top-6,"#6ea8ff",11)},
+ bern:function(c,w,h,t,S){bg(c,w,h);function R(x){var u=(x/w-.5)*4.4;return h*.26-h*.14*Math.exp(-u*u)}c.fillStyle="rgba(110,168,255,.14)";c.beginPath();
+  for(var x=0;x<=w;x+=4)c.lineTo(x,h*.55-R(x));for(x=w;x>=0;x-=4)c.lineTo(x,h*.55+R(x));c.fill();c.strokeStyle="#93a0b8";c.lineWidth=2;
+  c.beginPath();for(x=0;x<=w;x+=4)x?c.lineTo(x,h*.55-R(x)):c.moveTo(x,h*.55-R(x));c.stroke();c.beginPath();for(x=0;x<=w;x+=4)x?c.lineTo(x,h*.55+R(x)):c.moveTo(x,h*.55+R(x));c.stroke();
+  var p=parts(S,46,3,function(r){return{x:r()*w,f:r()*2-1}});p.forEach(function(q){var r=R(q.x);q.x+=1.4*h*.26/r;if(q.x>w)q.x=0;dot(c,q.x,h*.55+q.f*r*.85,2.2,"#6ea8ff")});
+  [.18,.5,.82].forEach(function(f){var xx=w*f,hh=h*.3*R(xx)/(h*.26);c.fillStyle="rgba(110,168,255,.45)";c.fillRect(xx-4,h*.55-R(xx)-hh,8,hh);c.strokeStyle="#3b4768";c.strokeRect(xx-4,h*.55-R(xx)-h*.32,8,h*.32)});
+  txt(c,"p + ρv²/2 = const",w-8,18,"#e9edf6",12,"right")},
+ stokes:function(c,w,h,t){bg(c,w,h);var x=w*.35,W=w*.3;c.fillStyle="rgba(255,180,84,.18)";c.fillRect(x,h*.12,W,h*.8);c.strokeStyle="#93a0b8";c.lineWidth=2;c.strokeRect(x,h*.08,W,h*.84);
+  var T=4,k=(t%T),y=h*.14+(k-(1-Math.exp(-k*3))/3)*h*.22;if(y>h*.86)y=h*.86;dot(c,x+W/2,y,9,"#6ea8ff",8);
+  arrow(c,x+W/2,y+10,x+W/2,y+40,"#ff7a6b",2);arrow(c,x+W/2+14,y,x+W/2+14,y-24,"#7be0a0",2);
+  axes(c,w*.72,h*.8,w*.96,h*.2,"t","v");c.strokeStyle="#ffb454";c.lineWidth=2;c.beginPath();for(var i=0;i<=40;i++){var s=i/40*Math.min(k,T);var xx=w*.72+s/T*w*.22,yy=h*.8-(1-Math.exp(-s*3))*h*.5;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke();
+  txt(c,"F = 6πηrv",10,18,"#e9edf6",12)},
+ brown:function(c,w,h,t,S,dt){bg(c,w,h);boxGas(c,S,6,6,w-12,h-12,90,.9,"rgba(147,160,184,.6)",5,dt);
+  if(!S.b){S.b={x:w/2,y:h/2,tr:[]}}var b=S.b;b.x+=(Math.random()-.5)*4;b.y+=(Math.random()-.5)*4;b.x=Math.max(20,Math.min(w-20,b.x));b.y=Math.max(20,Math.min(h-20,b.y));
+  b.tr.push([b.x,b.y]);if(b.tr.length>160)b.tr.shift();c.strokeStyle="rgba(255,180,84,.55)";c.lineWidth=1.3;c.beginPath();b.tr.forEach(function(p,i){i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])});c.stroke();dot(c,b.x,b.y,8,"#ffb454",10)},
+ gas:function(c,w,h,t,S,dt){bg(c,w,h);c.strokeStyle="#93a0b8";c.lineWidth=2;c.strokeRect(w*.08,h*.1,w*.56,h*.8);boxGas(c,S,w*.08+4,h*.1+4,w*.56-8,h*.8-8,40,.8,"#ff7a6b",11,dt);
+  axes(c,w*.7,h*.86,w*.97,h*.18,"v","f");c.strokeStyle="#ffb454";c.lineWidth=2;c.beginPath();for(var i=0;i<=40;i++){var v=i/40*3.2,f=v*v*Math.exp(-v*v);var xx=w*.7+i/40*w*.25,yy=h*.86-f*h*1.5;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke();
+  txt(c,"p = ⅓nm₀v²",w-8,18,"#e9edf6",11,"right")},
+ piston:function(c,w,h,t,S,dt){bg(c,w,h);var py=h*.25+(.5+.5*Math.sin(t*.9))*h*.3,x=w*.1,W=w*.36;c.strokeStyle="#93a0b8";c.lineWidth=2;c.beginPath();c.moveTo(x,h*.08);c.lineTo(x,h*.9);c.lineTo(x+W,h*.9);c.lineTo(x+W,h*.08);c.stroke();
+  c.fillStyle="#3b4768";c.fillRect(x+2,py-10,W-4,10);ln(c,x+W/2,py-10,x+W/2,h*.02,"#93a0b8",3);boxGas(c,S,x+4,py+2,W-8,h*.9-py-6,26,.9,"#6ea8ff",13,dt);
+  axes(c,w*.58,h*.86,w*.97,h*.12,"V","p");c.strokeStyle="#7be0a0";c.lineWidth=2;c.beginPath();for(var i=0;i<=40;i++){var V=.3+i/40*.7;var xx=w*.58+V*w*.36,yy=h*.86-(.25/V)*h*.6;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke();
+  var V0=(h*.9-py)/(h*.62);var xv=w*.58+Math.min(1,Math.max(.3,V0))*w*.36;dot(c,xv,h*.86-(.25/Math.min(1,Math.max(.3,V0)))*h*.6,5,"#ffb454",10);txt(c,"pV = νRT",w*.6,20,"#e9edf6",12)},
+ heat:function(c,w,h,t){bg(c,w,h);var g=c.createLinearGradient(w*.05,0,w*.35,0);var k=.5+.5*Math.sin(t*1.2);g.addColorStop(0,"#ff7a6b");g.addColorStop(k*.8+.1,"#ffb454");g.addColorStop(1,"#3b4768");c.fillStyle=g;c.fillRect(w*.05,h*.45,w*.3,12);
+  dot(c,w*.05,h*.45+6,10,"#ff7a6b",16);txt(c,"өткізгіштік",w*.2,h*.38,"#93a0b8",10,"center");
+  c.strokeStyle="#93a0b8";c.lineWidth=1.5;c.strokeRect(w*.42,h*.2,w*.22,h*.6);for(var i=0;i<14;i++){var a=t*1.2+i/14*TAU;dot(c,w*.53+Math.cos(a)*w*.07,h*.5+Math.sin(a)*h*.2,2.4,Math.sin(a)>0?"#ff7a6b":"#6ea8ff")}txt(c,"конвекция",w*.53,h*.15,"#93a0b8",10,"center");
+  dot(c,w*.82,h*.5,12,"#ffb454",22);for(var j=0;j<8;j++){var aa=j/8*TAU,r1=16+((t*30+j*5)%34);ln(c,w*.82+Math.cos(aa)*r1,h*.5+Math.sin(aa)*r1,w*.82+Math.cos(aa)*(r1+6),h*.5+Math.sin(aa)*(r1+6),"rgba(255,180,84,.8)",2)}txt(c,"сәуле шығару",w*.82,h*.15,"#93a0b8",10,"center")},
+ calor:function(c,w,h,t){bg(c,w,h);var T=5,k=(t%T)/T,x=w*.18,W=w*.36;c.strokeStyle="#93a0b8";c.lineWidth=2;c.strokeRect(x,h*.25,W,h*.65);c.strokeRect(x-8,h*.2,W+16,h*.74);
+  var mix=Math.min(1,k*1.6);c.fillStyle="rgba("+(110+mix*80|0)+","+(168-mix*20|0)+","+(255-mix*120|0)+",.4)";c.fillRect(x+2,h*.4,W-4,h*.48);
+  var by=h*.08+Math.min(1,k*3)*h*.42;c.fillStyle="#ff7a6b";c.fillRect(x+W*.38,by,W*.24,22);
+  var tx=w*.68;c.strokeStyle="#93a0b8";rr(c,tx,h*.12,14,h*.66,7);c.stroke();dot(c,tx+7,h*.8,10,"#ff7a6b");var lv=.25+mix*.35;c.fillStyle="#ff7a6b";c.fillRect(tx+4,h*.78-h*.6*lv,6,h*.6*lv);
+  txt(c,"Q₁ = Q₂",w*.76,h*.3,"#e9edf6",12);txt(c,"cm₁Δt₁ = cm₂Δt₂",w*.76,h*.3+18,"#93a0b8",10)},
+ boil:function(c,w,h,t,S){bg(c,w,h);var x=w*.22,W=w*.56;c.fillStyle="rgba(110,168,255,.3)";c.fillRect(x,h*.35,W,h*.45);c.strokeStyle="#93a0b8";c.lineWidth=2.5;c.beginPath();c.moveTo(x,h*.22);c.lineTo(x,h*.8);c.lineTo(x+W,h*.8);c.lineTo(x+W,h*.22);c.stroke();
+  for(var f=0;f<6;f++){var fx=x+W*(.1+f*.16),fl=10+Math.sin(t*9+f)*5;c.fillStyle="rgba(255,122,107,.8)";c.beginPath();c.moveTo(fx-6,h*.92);c.quadraticCurveTo(fx,h*.92-fl*2,fx+6,h*.92);c.fill();c.fillStyle="rgba(255,180,84,.9)";c.beginPath();c.moveTo(fx-3,h*.92);c.quadraticCurveTo(fx,h*.92-fl,fx+3,h*.92);c.fill()}
+  var p=parts(S,26,21,function(r){return{x:r(),y:r(),s:r()}});p.forEach(function(q){q.y-=.006+q.s*.008;if(q.y<0)q.y=1,q.x=Math.random();c.strokeStyle="rgba(233,237,246,.7)";c.lineWidth=1.2;c.beginPath();c.arc(x+8+q.x*(W-16),h*.36+q.y*h*.42,2+q.s*3*(1-q.y),0,TAU);c.stroke()});
+  for(var s=0;s<3;s++){var sy=((t*20+s*20)%50);c.strokeStyle="rgba(233,237,246,"+(.4-sy/130)+")";c.beginPath();c.moveTo(x+W*(.3+s*.2),h*.3-sy);c.quadraticCurveTo(x+W*(.35+s*.2),h*.25-sy,x+W*(.3+s*.2),h*.2-sy);c.stroke()}txt(c,"t = 100 °C",10,18,"#e9edf6",12)},
+ adiab:function(c,w,h,t){bg(c,w,h);grid(c,w,h);var x0=w*.12,y0=h*.86;axes(c,x0,y0,w*.95,h*.08,"V","p");
+  function cv(k,col,lw){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();for(var i=0;i<=50;i++){var V=.2+i/50*.8;var xx=x0+V*w*.78,yy=y0-Math.pow(.2/V,k)*h*.72;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}
+  cv(1,"rgba(110,168,255,.5)",1.5);cv(1.4,"#ff7a6b",2.4);var V=.2+(.5+.5*Math.sin(t*.9))*.8;var xx=x0+V*w*.78,yy=y0-Math.pow(.2/V,1.4)*h*.72;
+  c.fillStyle="rgba(255,122,107,.12)";c.beginPath();c.moveTo(x0+.2*w*.78,y0);for(var i=0;i<=30;i++){var v=.2+i/30*(V-.2);c.lineTo(x0+v*w*.78,y0-Math.pow(.2/v,1.4)*h*.72)}c.lineTo(xx,y0);c.fill();dot(c,xx,yy,5,"#ffb454",10);
+  txt(c,"Q = ΔU + A",w*.55,24,"#e9edf6",12);txt(c,"pV^γ = const",w*.55,42,"#ff7a6b",11)},
+ entropy:function(c,w,h,t,S,dt){bg(c,w,h);var T=6,k=(t%T)/T;c.strokeStyle="#93a0b8";c.lineWidth=2;c.strokeRect(w*.06,h*.1,w*.88,h*.72);
+  var p=parts(S,70,17,function(r){return{x:r()*.45,y:r(),vx:(r()-.5)*.5,vy:(r()-.5)*.5}});if(k<.02&&!S.rs){S.rs=1;p.forEach(function(q){q.x=Math.random()*.45})}if(k>.5)S.rs=0;
+  var wall=k<.15;if(wall)ln(c,w*.06+w*.88*.5,h*.1,w*.06+w*.88*.5,h*.82,"#ffb454",2.5);
+  p.forEach(function(q){q.x+=q.vx*dt;q.y+=q.vy*dt;var mx=wall?.48:1;if(q.x<0||q.x>mx)q.vx*=-1,q.x=Math.max(0,Math.min(mx,q.x));if(q.y<0||q.y>1)q.vy*=-1,q.y=Math.max(0,Math.min(1,q.y));dot(c,w*.06+4+q.x*(w*.88-8),h*.1+4+q.y*(h*.72-8),2.4,"#b892ff")});
+  var sp=p.filter(function(q){return q.x>.5}).length/p.length;c.fillStyle="#27304a";c.fillRect(w*.06,h*.88,w*.88,6);c.fillStyle="#7be0a0";c.fillRect(w*.06,h*.88,w*.88*Math.min(1,sp*2),6);txt(c,"ΔS > 0",w*.94,h*.08,"#7be0a0",11,"right")},
+ carnot:function(c,w,h,t){bg(c,w,h);grid(c,w,h);var x0=w*.12,y0=h*.88;axes(c,x0,y0,w*.95,h*.06,"V","p");
+  function P(i,s){var V,p;var A=[.2,.42,.8,.4];if(i===0){V=A[0]+s*(A[1]-A[0]);p=.2/V}else if(i===1){V=A[1]+s*(A[2]-A[1]);p=(.2/.42)*Math.pow(.42/V,1.4)}else if(i===2){V=A[2]-s*(A[2]-A[3]);var pc=(.2/.42)*Math.pow(.42/.8,1.4);p=pc*.8/V}else{V=A[3]-s*(A[3]-A[0]);var pd=(.2/.42)*Math.pow(.42/.8,1.4)*.8/.4;p=pd*Math.pow(.4/V,1.4)}return[x0+V*w*.78,y0-p*h*.72]}
+  var cols=["#ff7a6b","#ffb454","#6ea8ff","#b892ff"];c.fillStyle="rgba(255,180,84,.08)";c.beginPath();for(var i=0;i<4;i++)for(var j=0;j<=20;j++){var q=P(i,j/20);c.lineTo(q[0],q[1])}c.fill();
+  for(i=0;i<4;i++){c.strokeStyle=cols[i];c.lineWidth=2.2;c.beginPath();for(j=0;j<=20;j++){q=P(i,j/20);j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])}c.stroke()}
+  var u=(t*.35)%4,ii=Math.floor(u);q=P(ii,u-ii);dot(c,q[0],q[1],5,"#e9edf6",12);txt(c,"η = 1 − T₂/T₁",w*.55,24,"#e9edf6",12)},
+ thermo:function(c,w,h,t){bg(c,w,h);grid(c,w,h);var x0=w*.12,y0=h*.88;axes(c,x0,y0,w*.95,h*.06,"V","p");var X=function(V){return x0+V*w*.78},Y=function(p){return y0-p*h*.75};
+  ln(c,X(.25),Y(.8),X(.25),Y(.3),"#ff7a6b",2.2);ln(c,X(.25),Y(.8),X(.75),Y(.8),"#6ea8ff",2.2);c.strokeStyle="#7be0a0";c.lineWidth=2.2;c.beginPath();for(var i=0;i<=30;i++){var V=.25+i/30*.5;i?c.lineTo(X(V),Y(.2/V)):c.moveTo(X(V),Y(.2/V))}c.stroke();
+  var k=(t*.3)%3,s=k%1,pt;if(k<1)pt=[X(.25),Y(.8-s*.5)];else if(k<2)pt=[X(.25+s*.5),Y(.8)];else{var Vv=.25+s*.5;pt=[X(Vv),Y(.2/Vv)]}dot(c,pt[0],pt[1],5,"#ffb454",10);
+  txt(c,"V = const",X(.25)+6,Y(.3),"#ff7a6b",10);txt(c,"p = const",X(.5),Y(.8)-6,"#6ea8ff",10);txt(c,"T = const",X(.7),Y(.28)-6,"#7be0a0",10)},
+ phase:function(c,w,h,t){bg(c,w,h);var x0=w*.12,y0=h*.88;axes(c,x0,y0,w*.95,h*.06,"T","p");var tp=[x0+w*.3,y0-h*.3],cp=[w*.86,h*.16];
+  c.strokeStyle="#ffb454";c.lineWidth=2.2;c.beginPath();c.moveTo(x0+4,y0-4);c.quadraticCurveTo(x0+w*.22,y0-h*.06,tp[0],tp[1]);c.stroke();
+  c.strokeStyle="#6ea8ff";c.beginPath();c.moveTo(tp[0],tp[1]);c.quadraticCurveTo(w*.66,h*.6,cp[0],cp[1]);c.stroke();c.strokeStyle="#7be0a0";c.beginPath();c.moveTo(tp[0],tp[1]);c.lineTo(tp[0]+w*.04,h*.08);c.stroke();
+  dot(c,tp[0],tp[1],4,"#e9edf6");dot(c,cp[0],cp[1],4,"#ff7a6b",10);txt(c,"қатты",x0+w*.08,h*.3,"#93a0b8",11);txt(c,"сұйық",w*.5,h*.3,"#93a0b8",11);txt(c,"бу",w*.68,h*.78,"#93a0b8",11);
+  var px=x0+w*.1+(.5+.5*Math.sin(t*.7))*w*.7;dot(c,px,y0-h*.45,6,"#b892ff",12)},
+ capil:function(c,w,h,t){bg(c,w,h);var base=h*.7,set=Math.min(1,(t%5)/2.5);c.fillStyle="rgba(110,168,255,.28)";c.fillRect(w*.08,base,w*.84,h*.22);ln(c,w*.08,base,w*.92,base,"#6ea8ff",1.5);
+  [[.24,22,1],[.44,14,1.7],[.62,8,3],[.8,10,-1.2]].forEach(function(d){var x=w*d[0],r=d[1]/2,H=d[2]*h*.16*set;c.strokeStyle="#93a0b8";c.lineWidth=1.5;c.strokeRect(x-r-2,h*.12,2*r+4,h*.7);
+   c.fillStyle=d[2]>0?"rgba(110,168,255,.55)":"rgba(200,200,210,.55)";c.fillRect(x-r,base-H,2*r,h*.82-(base-H));c.strokeStyle=d[2]>0?"#6ea8ff":"#e9edf6";c.beginPath();c.moveTo(x-r,base-H);c.quadraticCurveTo(x,base-H+(d[2]>0?6:-6),x+r,base-H);c.stroke()});
+  txt(c,"h = 2σcosθ/(ρgr)",10,18,"#e9edf6",12)},
+ crystal:function(c,w,h,t){bg(c,w,h);for(var i=0;i<6;i++)for(var j=0;j<5;j++){var x=w*.07+i*w*.07,y=h*.18+j*h*.16;var dx=Math.sin(t*6+i*1.3+j)*1.8,dy=Math.cos(t*5+i+j*1.7)*1.8;
+   if(i<5)ln(c,x,y,x+w*.07,y,"rgba(110,168,255,.3)",1);if(j<4)ln(c,x,y,x,y+h*.16,"rgba(110,168,255,.3)",1);dot(c,x+dx,y+dy,5,"#6ea8ff")}
+  var r=rnd(4);for(i=0;i<26;i++){dot(c,w*.55+r()*w*.18+Math.sin(t*4+i)*1.5,h*.18+r()*h*.64,5,"#b892ff")}
+  var st=.5+.5*Math.sin(t);c.strokeStyle="#ffb454";c.lineWidth=2;c.beginPath();for(i=0;i<=10;i++){var yy=h*.15+i*(h*.55+st*h*.2)/10;c.lineTo(w*.86+(i%2?8:-8),yy)}c.stroke();
+  c.fillStyle="#ff7a6b";c.fillRect(w*.86-12,h*.7+st*h*.2,24,16);txt(c,"кристалл",w*.24,h-6,"#93a0b8",10,"center");txt(c,"аморфты",w*.64,h-6,"#93a0b8",10,"center");txt(c,"F = kΔl",w*.86,h-6,"#93a0b8",10,"center")},
+ coulomb:function(c,w,h,t){bg(c,w,h);var d=w*.18+Math.sin(t)*w*.08,cx=w/2,cy=h/2,x1=cx-d,x2=cx+d;
+  for(var i=0;i<12;i++){var a=i/12*TAU;c.strokeStyle="rgba(255,122,107,.35)";c.lineWidth=1.2;c.beginPath();c.moveTo(x1+Math.cos(a)*14,cy+Math.sin(a)*14);c.quadraticCurveTo(x1+Math.cos(a)*60,cy+Math.sin(a)*60,x1+Math.cos(a)*(90+20*Math.abs(Math.cos(a))),cy+Math.sin(a)*90);c.stroke();
+   c.strokeStyle="rgba(110,168,255,.35)";c.beginPath();c.moveTo(x2+Math.cos(a)*14,cy+Math.sin(a)*14);c.lineTo(x2+Math.cos(a)*80,cy+Math.sin(a)*80);c.stroke()}
+  dot(c,x1,cy,13,"#ff7a6b",14);dot(c,x2,cy,13,"#ff7a6b",14);txt(c,"+",x1,cy+5,"#0a0d14",15,"center");txt(c,"+",x2,cy+5,"#0a0d14",15,"center");var F=22*Math.pow(w*.18/d,2);
+  arrow(c,x1-16,cy,x1-16-F,cy,"#ffb454",2.4);arrow(c,x2+16,cy,x2+16+F,cy,"#ffb454",2.4);txt(c,"F = kq₁q₂/r²",10,18,"#e9edf6",12)},
+ gauss:function(c,w,h,t){bg(c,w,h);var cx=w*.3,cy=h/2;for(var i=0;i<16;i++){var a=i/16*TAU;arrow(c,cx+Math.cos(a)*14,cy+Math.sin(a)*14,cx+Math.cos(a)*h*.42,cy+Math.sin(a)*h*.42,"rgba(255,122,107,.55)",1.2)}
+  var R=h*.18+Math.sin(t*1.5)*h*.08;c.strokeStyle="#7be0a0";c.setLineDash([5,4]);c.lineWidth=1.8;c.beginPath();c.arc(cx,cy,R,0,TAU);c.stroke();c.setLineDash([]);dot(c,cx,cy,11,"#ff7a6b",12);txt(c,"+",cx,cy+5,"#0a0d14",14,"center");
+  var x0=w*.6,x1=w*.94;ln(c,x0,h*.15,x0,h*.85,"#ff7a6b",4);ln(c,x1,h*.15,x1,h*.85,"#6ea8ff",4);for(var j=0;j<5;j++){var y=h*.22+j*h*.14;arrow(c,x0+6,y,x1-8,y,"rgba(255,180,84,.6)",1.3)}
+  for(var k=1;k<4;k++){var xx=x0+k*(x1-x0)/4;c.strokeStyle="rgba(184,146,255,.5)";c.setLineDash([2,4]);ln(c,xx,h*.15,xx,h*.85,"rgba(184,146,255,.5)",1);c.setLineDash([])}
+  var px=x0+((t*.4)%1)*(x1-x0);dot(c,px,h*.5,4,"#e9edf6",8);txt(c,"Φ = q/ε₀",10,18,"#e9edf6",12)},
+ cap:function(c,w,h,t){bg(c,w,h);var k=.5-.5*Math.cos(t*.9),x1=w*.38,x2=w*.62;ln(c,x1,h*.15,x1,h*.85,"#ff7a6b",5);ln(c,x2,h*.15,x2,h*.85,"#6ea8ff",5);
+  var n=Math.round(k*7);for(var i=0;i<7;i++){var y=h*.2+i*h*.1;if(i<n){txt(c,"+",x1-12,y+4,"#ff7a6b",13,"center");txt(c,"−",x2+12,y+4,"#6ea8ff",13,"center");arrow(c,x1+6,y,x2-8,y,"rgba(255,180,84,"+(.3+k*.5)+")",1.3)}}
+  c.fillStyle="rgba(184,146,255,"+(.12+.1*Math.sin(t*.5))+")";c.fillRect(x1+8,h*.3,x2-x1-16,h*.4);
+  ln(c,x1,h*.5,w*.15,h*.5,"#93a0b8",1.5);ln(c,x2,h*.5,w*.85,h*.5,"#93a0b8",1.5);ln(c,w*.15,h*.5,w*.15,h*.92,"#93a0b8",1.5);ln(c,w*.85,h*.5,w*.85,h*.92,"#93a0b8",1.5);ln(c,w*.15,h*.92,w*.85,h*.92,"#93a0b8",1.5);
+  ln(c,w*.47,h*.86,w*.47,h*.98,"#e9edf6",2);ln(c,w*.53,h*.89,w*.53,h*.95,"#e9edf6",3);txt(c,"C = εε₀S/d",10,18,"#e9edf6",12)},
+ ohm:function(c,w,h,t){bg(c,w,h);var x0=w*.12,y0=h*.18,x1=w*.88,y1=h*.82,P=2*(x1-x0)+2*(y1-y0);c.strokeStyle="#93a0b8";c.lineWidth=2;c.strokeRect(x0,y0,x1-x0,y1-y0);
+  function at(s){s=((s%P)+P)%P;var a=x1-x0,b=y1-y0;if(s<a)return[x0+s,y0];s-=a;if(s<b)return[x1,y0+s];s-=b;if(s<a)return[x1-s,y1];s-=a;return[x0,y1-s]}
+  for(var i=0;i<26;i++){var p=at(i*P/26+t*40);dot(c,p[0],p[1],3,"#6ea8ff",6)}
+  c.fillStyle="#121722";c.fillRect(w*.42,y0-10,w*.16,20);c.strokeStyle="#ffb454";c.lineWidth=2;c.beginPath();for(i=0;i<=8;i++)c.lineTo(w*.42+i*w*.02,y0+(i%2?-8:8)*(i&&i<8?1:0));c.stroke();
+  c.fillStyle="#121722";c.fillRect(x0-12,h*.42,24,h*.16);ln(c,x0-12,h*.46,x0+12,h*.46,"#e9edf6",2);ln(c,x0-7,h*.54,x0+7,h*.54,"#e9edf6",4);
+  dot(c,x1,h*.5,14,"#121722");c.strokeStyle="#7be0a0";c.beginPath();c.arc(x1,h*.5,14,0,TAU);c.stroke();txt(c,"A",x1,h*.5+4,"#7be0a0",12,"center");txt(c,"I = U/R",w*.5,h*.55,"#e9edf6",14,"center")},
+ para:function(c,w,h,t){bg(c,w,h);var xa=w*.18,xb=w*.82,ym=h*.5,yt=h*.25,yb=h*.75;c.strokeStyle="#93a0b8";c.lineWidth=2;
+  [[xa,ym,w*.3,ym],[w*.3,yt,w*.3,yb],[w*.7,yt,w*.7,yb],[w*.7,ym,xb,ym],[w*.3,yt,w*.7,yt],[w*.3,yb,w*.7,yb],[xa,ym,xa,h*.92],[xb,ym,xb,h*.92],[xa,h*.92,xb,h*.92]].forEach(function(s){ln(c,s[0],s[1],s[2],s[3],"#93a0b8",2)});
+  [[yt,1.6],[yb,.8]].forEach(function(b){for(var i=0;i<6;i++){var s=((i/6+t*.25*b[1])%1);dot(c,w*.3+s*w*.4,b[0],3,"#6ea8ff",6)}c.fillStyle="#121722";c.fillRect(w*.44,b[0]-9,w*.12,18);c.strokeStyle="#ffb454";c.strokeRect(w*.44,b[0]-9,w*.12,18)});
+  txt(c,"R₁",w*.5,yt-14,"#ffb454",11,"center");txt(c,"R₂",w*.5,yb-14,"#ffb454",11,"center");dot(c,w*.3,ym,4,"#e9edf6");dot(c,w*.7,ym,4,"#e9edf6");
+  txt(c,"I = I₁ + I₂",10,18,"#e9edf6",12);txt(c,"1/R = 1/R₁ + 1/R₂",10,34,"#93a0b8",11)},
+ emf:function(c,w,h,t){bg(c,w,h);var x0=w*.15,x1=w*.85,y0=h*.2,y1=h*.8;c.strokeStyle="#93a0b8";c.lineWidth=2;c.strokeRect(x0,y0,x1-x0,y1-y0);var br=.55+.45*Math.sin(t*1.4);
+  var g=c.createRadialGradient(w*.5,y0,2,w*.5,y0,60*br+10);g.addColorStop(0,"rgba(255,220,130,"+br+")");g.addColorStop(1,"rgba(255,180,84,0)");c.fillStyle=g;c.beginPath();c.arc(w*.5,y0,70,0,TAU);c.fill();
+  dot(c,w*.5,y0,13,"rgb(255,"+(170+br*60|0)+",84)",20*br);c.fillStyle="#121722";c.fillRect(w*.4,y1-12,w*.2,24);ln(c,w*.47,y1-12,w*.47,y1+12,"#e9edf6",2);ln(c,w*.53,y1-7,w*.53,y1+7,"#e9edf6",4);
+  c.strokeStyle="#ff7a6b";c.strokeRect(w*.56,y1-6,w*.03,12);txt(c,"ε, r",w*.5,y1+28,"#93a0b8",11,"center");txt(c,"I = ε/(R + r)",10,18,"#e9edf6",12);txt(c,"Q = I²Rt",10,34,"#ffb454",11)},
+ metal:function(c,w,h,t,S){bg(c,w,h);var cold=Math.sin(t*.4)>0;for(var i=0;i<9;i++)for(var j=0;j<4;j++){var x=w*.08+i*w*.105,y=h*.2+j*h*.2,a=cold?.4:2.2;dot(c,x+Math.sin(t*7+i+j)*a,y+Math.cos(t*6+i*2+j)*a,6,"#ffb454")}
+  var p=parts(S,30,31,function(r){return{x:r(),y:r()}});p.forEach(function(q){q.x+=(cold?.012:.004)+(cold?0:(Math.random()-.5)*.01);q.y+=cold?0:(Math.random()-.5)*.02;if(q.x>1)q.x=0;q.y=Math.max(0,Math.min(1,q.y));dot(c,q.x*w,h*.12+q.y*h*.76,2.4,"#6ea8ff",6)});
+  txt(c,cold?"T < Tc · R = 0":"T ↑ · R ↑",10,18,cold?"#7be0a0":"#ff7a6b",12)},
+ pn:function(c,w,h,t,S){bg(c,w,h);c.fillStyle="rgba(255,122,107,.12)";c.fillRect(0,h*.15,w/2,h*.7);c.fillStyle="rgba(110,168,255,.12)";c.fillRect(w/2,h*.15,w/2,h*.7);c.fillStyle="rgba(147,160,184,.15)";c.fillRect(w*.45,h*.15,w*.1,h*.7);
+  var p=parts(S,40,41,function(r,i){return{x:r(),y:r(),n:i%2}});p.forEach(function(q){var dir=q.n?-1:1;q.x+=dir*.004;q.y+=(Math.random()-.5)*.01;if(q.n&&q.x<.5)q.x=1;if(!q.n&&q.x>.5)q.x=0;q.y=Math.max(0,Math.min(1,q.y));
+   var x=q.n?w*.5+(q.x-.5)*2*w*.5:q.x*2*w*.5,y=h*.17+q.y*h*.66;if(q.n)dot(c,x,y,3,"#6ea8ff",6);else{c.strokeStyle="#ff7a6b";c.lineWidth=1.5;c.beginPath();c.arc(x,y,3,0,TAU);c.stroke()}});
+  txt(c,"p",w*.25,h*.12,"#ff7a6b",14,"center");txt(c,"n",w*.75,h*.12,"#6ea8ff",14,"center");txt(c,"I = I₀(e^(eU/kT) − 1)",w-8,h-8,"#e9edf6",11,"right")},
+ electro:function(c,w,h,t,S){bg(c,w,h);var x=w*.15,W=w*.7;c.fillStyle="rgba(110,168,255,.18)";c.fillRect(x,h*.3,W,h*.6);c.strokeStyle="#93a0b8";c.lineWidth=2;c.beginPath();c.moveTo(x,h*.2);c.lineTo(x,h*.9);c.lineTo(x+W,h*.9);c.lineTo(x+W,h*.2);c.stroke();
+  c.fillStyle="#ffb454";c.fillRect(x+W*.15,h*.12,12,h*.65);c.fillStyle="#93a0b8";c.fillRect(x+W*.85-12,h*.12,12,h*.65);var dep=Math.min(1,(t%8)/8);c.fillStyle="#ff9a6b";c.fillRect(x+W*.85-12-dep*5,h*.32,dep*5,h*.45);
+  var p=parts(S,28,51,function(r,i){return{x:r(),y:r(),s:i%2}});p.forEach(function(q){q.x+=q.s?.004:-.004;if(q.x>1)q.x=0;if(q.x<0)q.x=1;var xx=x+W*.2+q.x*W*.6,yy=h*.35+q.y*h*.5;
+   dot(c,xx,yy,4,q.s?"#ff7a6b":"#7be0a0");txt(c,q.s?"+":"−",xx,yy+3,"#0a0d14",9,"center")});txt(c,"анод",x+W*.15+6,h*.1,"#ffb454",10,"center");txt(c,"катод",x+W*.85-6,h*.1,"#93a0b8",10,"center");txt(c,"m = kIt",10,18,"#e9edf6",12)},
+ tube:function(c,w,h,t){bg(c,w,h,"#05070f","#0a0d14");var cy=h*.5;c.strokeStyle="#93a0b8";c.lineWidth=1.5;c.beginPath();c.ellipse(w*.18,cy,w*.08,h*.12,0,0,TAU);c.stroke();
+  c.beginPath();c.moveTo(w*.24,cy-h*.12);c.lineTo(w*.92,cy-h*.38);c.lineTo(w*.92,cy+h*.38);c.lineTo(w*.24,cy+h*.12);c.stroke();
+  ln(c,w*.44,cy-h*.16,w*.56,cy-h*.16,"#ff7a6b",3);ln(c,w*.44,cy+h*.16,w*.56,cy+h*.16,"#6ea8ff",3);var defl=Math.sin(t*1.6)*h*.26;
+  c.strokeStyle="rgba(123,224,160,.8)";c.lineWidth=2;c.shadowColor="#7be0a0";c.shadowBlur=10;c.beginPath();c.moveTo(w*.18,cy);c.lineTo(w*.44,cy);c.quadraticCurveTo(w*.56,cy,w*.6,cy+defl*.25);c.lineTo(w*.92,cy+defl);c.stroke();c.shadowBlur=0;
+  dot(c,w*.92,cy+defl,6,"#7be0a0",18);for(var i=0;i<5;i++){var s=((t*1.4+i/5)%1);var xx=w*.18+s*(w*.74),yy=xx<w*.44?cy:xx<w*.6?cy+defl*.25*(xx-w*.44)/(w*.16):cy+defl*.25+(defl*.75)*(xx-w*.6)/(w*.32);dot(c,xx,yy,2.5,"#e9edf6",8)}
+  txt(c,"ЭСТ",10,18,"#e9edf6",12)},
+ ruth:function(c,w,h,t){bg(c,w,h,"#05070f","#0a0d14");var cx=w*.6,cy=h*.5;for(var y=0;y<h;y+=14){dot(c,cx,y+7,4,"rgba(255,180,84,.25)")}dot(c,cx,cy,6,"#ffb454",18);
+  for(var i=0;i<9;i++){var b=(i-4)*h*.1,k=((t*.35+i*.13)%1);var x=k*w*1.1,yy=cy+b;var dx=x-cx,db=Math.max(4,Math.abs(b));var defl=1200/db/db*(b===0?-1:Math.sign(b));
+   var pts=[];for(var s=0;s<=k;s+=.02){var X=s*w*1.1;var y2=cy+b;if(X>cx-20){var e=(X-(cx-20));y2+=defl*e*(b===0?.0:1);if(b===0)X=cx-20-e}pts.push([X,y2])}
+   c.strokeStyle="rgba(255,122,107,.45)";c.lineWidth=1.3;c.beginPath();pts.forEach(function(p,j){j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])});c.stroke();var L=pts[pts.length-1];if(L)dot(c,L[0],L[1],3,"#ff7a6b",8)}
+  txt(c,"α →  Au",10,18,"#e9edf6",12)},
+ bohr:function(c,w,h,t,S){bg(c,w,h,"#05070f","#0a0d14");var cx=w*.36,cy=h*.52;dot(c,cx,cy,7,"#ff7a6b",14);var R=[h*.13,h*.25,h*.38];R.forEach(function(r){c.strokeStyle="rgba(110,168,255,.35)";c.lineWidth=1.2;c.beginPath();c.arc(cx,cy,r,0,TAU);c.stroke()});
+  var T=4,k=(t%T)/T,lv=k<.5?2:k<.55?2-(k-.5)/.05*1:1,r=h*.13+(lv)*h*.12*(lv>1?1:1);r=lv>=2?R[2]:lv<=1?R[1]:R[1]+(R[2]-R[1])*(lv-1);var a=t*(lv>1.5?1.2:2.2);dot(c,cx+r*Math.cos(a),cy+r*Math.sin(a),5,"#6ea8ff",10);
+  if(k>.55){var px=cx+R[1]+(k-.55)/.45*w*.55;c.strokeStyle="#ff4f4f";c.lineWidth=2;c.beginPath();for(var i=0;i<40;i++){var xx=px-i*2;c.lineTo(xx,cy-h*.25+Math.sin(xx*.25)*6)}c.stroke()}
+  var sx=w*.7;[["#ff4f4f",.84],["#47c4ff",.6],["#6a5cff",.53],["#8a4bff",.5]].forEach(function(l){c.fillStyle=l[0];c.fillRect(sx+(l[1]-.45)*w*.6,h*.82,3,h*.12)});txt(c,"hν = E₃ − E₂",10,18,"#e9edf6",12)},
+ fh:function(c,w,h,t){bg(c,w,h);grid(c,w,h);var x0=w*.1,y0=h*.86;axes(c,x0,y0,w*.95,h*.08,"U","I");var k=Math.min(1,(t%6)/4.5);c.strokeStyle="#7be0a0";c.lineWidth=2.2;c.beginPath();
+  for(var i=0;i<=200*k;i++){var u=i/200*30,ph=(u%4.9)/4.9,I=(u/30)*.55+.35*Math.pow(ph,2)*(u>4.9?1:ph);I=u/30*.4+(u<1?0:.4*(ph<.85?ph/.85:1-(ph-.85)/.15*.9))*(.4+u/40);var xx=x0+u/30*w*.82,yy=y0-I*h*.65;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke();
+  for(var j=1;j<6;j++){var xp=x0+(j*4.9)/30*w*.82;c.setLineDash([2,4]);ln(c,xp,y0,xp,h*.12,"rgba(255,180,84,.35)",1);c.setLineDash([])}txt(c,"ΔU = 4,9 В",w*.6,24,"#ffb454",12)},
+ photo:function(c,w,h,t,S){bg(c,w,h,"#05070f","#0a0d14");var px=w*.62;c.fillStyle="#93a0b8";c.fillRect(px,h*.15,12,h*.7);
+  for(var r=0;r<3;r++){var y=h*.3+r*h*.2;c.strokeStyle="#8a6bff";c.lineWidth=2;c.beginPath();for(var x=w*.05;x<px;x+=2){var yy=y-(px-x)*.25+Math.sin((x-t*120)*.18)*5;x===w*.05?c.moveTo(x,yy):c.lineTo(x,yy)}c.stroke()}
+  var p=parts(S,12,61,function(r){return{l:r(),a:r()*1.4-.7}});p.forEach(function(q){q.l+=.012;if(q.l>1)q.l=0,q.a=Math.random()*1.4-.7;var d=q.l*w*.35;dot(c,px+14+d*Math.cos(q.a),h*.5+d*Math.sin(q.a)*.8,3,"#6ea8ff",8)});
+  txt(c,"hν = A + mv²/2",10,18,"#e9edf6",12)},
+ cube:function(c,w,h,t){bg(c,w,h,"#0f1a30","#0a0d14");var cx=w/2,cy=h/2,s=Math.min(w,h)*.26,ay=t*.6,ax=.5+Math.sin(t*.3)*.2;
+  var V=[];for(var i=0;i<8;i++){var x=(i&1?1:-1),y=(i&2?1:-1),z=(i&4?1:-1);var x1=x*Math.cos(ay)-z*Math.sin(ay),z1=x*Math.sin(ay)+z*Math.cos(ay);var y1=y*Math.cos(ax)-z1*Math.sin(ax),z2=y*Math.sin(ax)+z1*Math.cos(ax);var f=3/(4+z2);V.push([cx+x1*s*f,cy+y1*s*f])}
+  [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]].forEach(function(e,k){ln(c,V[e[0]][0],V[e[0]][1],V[e[1]][0],V[e[1]][1],["#6ea8ff","#b892ff","#7be0a0","#ffb454"][k%4],2)});
+  V.forEach(function(v){dot(c,v[0],v[1],3.5,"#e9edf6",8)});txt(c,"3D",10,20,"#e9edf6",14)}
+};
+
+/* Карточка канвастары: тек көрінетіндері анимацияланады */
+var visible=new Set(),states=new WeakMap();
+var io="IntersectionObserver" in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)})},{rootMargin:"80px"}):null;
+function sizeCv(cv){var r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),W=Math.max(1,Math.round(r.width*d)),H=Math.max(1,Math.round(r.height*d));
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}return[r.width,r.height,d]}
+function drawCv(cv,t,dt){var fn=A[cv.dataset.anim];if(!fn)return;var s=sizeCv(cv);if(s[0]<2)return;var c=cv.getContext("2d");c.setTransform(s[2],0,0,s[2],0,0);
+ var S=states.get(cv);if(!S){S={};states.set(cv,S)}try{fn(c,s[0],s[1],t+(+cv.dataset.i||0)*.37,S,dt)}catch(e){}}
+function observeCanvases(){visible.clear();document.querySelectorAll("canvas[data-anim]").forEach(function(cv){if(io)io.observe(cv);else visible.add(cv);if(RM)drawCv(cv,1.2,0)})}
+
+/* Hero және ФизЛаб 3D фондары */
+$("heroCv").dataset.anim="hero";$("featCv").dataset.anim="cube";$("featCv").dataset.i="0";
+A.hero=function(c,w,h,t,S){bg(c,w,h,"#121b30","#0a0d14");grid(c,w,h);
+ var cx=w*.5,cy=h*.5,s=Math.min(w,h);dot(c,cx,cy,s*.04,"#ffb454",30);
+ [[.36,.32,0,"#6ea8ff",1],[.36,.32,Math.PI/3,"#b892ff",-1.3],[.36,.32,2*Math.PI/3,"#7be0a0",.8]].forEach(function(o,i){c.save();c.translate(cx,cy);c.rotate(o[2]);c.strokeStyle=o[3];c.globalAlpha=.55;c.lineWidth=2;c.beginPath();c.ellipse(0,0,s*o[0],s*o[1]*.36,0,0,TAU);c.stroke();c.globalAlpha=1;
+  var a=t*o[4]+i;dot(c,s*o[0]*Math.cos(a),s*o[1]*.36*Math.sin(a),s*.018,o[3],16);c.restore()});
+ var labels=["F = ma","pV = νRT","I = U/R","E = mc²","η = 1 − T₂/T₁","F = kq₁q₂/r²"];
+ labels.forEach(function(L,i){var a=i/labels.length*TAU+t*.08,r=s*.46;txt(c,L,cx+Math.cos(a)*r*1.15,cy+Math.sin(a)*r*.82,"rgba(233,237,246,.55)",Math.max(11,s*.03),"center")})};
+if(io){io.observe($("heroCv"));io.observe($("featCv"))}else{visible.add($("heroCv"));visible.add($("featCv"))}
+
+var last=0,acc=0;
+function loop(ts){requestAnimationFrame(loop);if(!$("viewer").hidden||document.hidden)return;var t=ts/1000,dt=Math.min(.05,t-(last||t));last=t;acc+=dt;if(acc<1/40)return;var d=acc;acc=0;
+ visible.forEach(function(cv){drawCv(cv,t,d)})}
+if(RM){setTimeout(function(){drawCv($("heroCv"),1.2,0);drawCv($("featCv"),1.2,0)},50);window.addEventListener("resize",function(){document.querySelectorAll("canvas[data-anim]").forEach(function(cv){drawCv(cv,1.2,0)})})}
+else requestAnimationFrame(loop);
+
+/* Бастау */
+$("sLabs").textContent=LABS.length;
+buildMap();buildFilters();render();updateSeen();fromHash();
+})();
+</script>
+</body>
+</html>
