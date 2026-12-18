@@ -281,6 +281,7 @@ async function makeLab(o){
   function pulse(){gpulse=2.6}
   const api={renderer,scene,camera,controls,sun,spot,room,BOX,setHint,flyTo,toast,modal,tour,drawBoard,setWorld,setDark,
     onUpdate:fn=>updates.push(fn),
+    _grabs:grabs,_pickAt(x,y){gRay({clientX:x,clientY:y});const h=gPick();return h?grabs.indexOf(h.g):-1},
     grab(obj,opt){const g=Object.assign({obj},opt);grabs.push(g);handB.hidden=false;return g},
     clickable(obj,fn,tip,enabled){const g={obj,click:fn,tip,enabled};grabs.push(g);handB.hidden=false;return g},
     pulse,

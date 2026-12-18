@@ -170,6 +170,9 @@ summary{cursor:pointer;padding:6px 0;font-weight:800}
 @media (max-width:560px){header{padding:14px 14px 12px;border-width:6px}.hud{font-size:11px;padding:4px 7px;min-width:0}.hint{display:none}.cams button{font-size:11px;padding:3px 6px;min-height:26px}.cams button kbd{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+/* Сахна үстіндегі қараңғы белгілер */
+.stage .frame,.stage .flabel{color:#eef2f8}
+
 .read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
 .read span{display:block;font-size:11px;color:var(--mute)}
@@ -544,6 +547,7 @@ async function makeLab(o){
   function pulse(){gpulse=2.6}
   const api={renderer,scene,camera,controls,sun,spot,room,BOX,setHint,flyTo,toast,modal,tour,drawBoard,setWorld,setDark,
     onUpdate:fn=>updates.push(fn),
+    _grabs:grabs,_pickAt(x,y){gRay({clientX:x,clientY:y});const h=gPick();return h?grabs.indexOf(h.g):-1},
     grab(obj,opt){const g=Object.assign({obj},opt);grabs.push(g);handB.hidden=false;return g},
     clickable(obj,fn,tip,enabled){const g={obj,click:fn,tip,enabled};grabs.push(g);handB.hidden=false;return g},
     pulse,
@@ -565,9 +569,9 @@ const ct={x:CX0,v:0,n:NB,run:false,t:0,vmax:0,log:[],marks:[]};
 const balls=[];const rows=[];window.__bl=bl;window.__ct=ct;
 
 const lab=await makeLab({stage:$("stage"),id:"4.2",focus:V(-.2,1.4,.8),
-  cam:[V(-.4,2.2,3.6),V(-.2,1.5,.6)],
-  cams:[{name:"Жалпы көрініс",p:V(-.4,2.2,3.6),t:V(-.2,1.5,.6)},{name:"Шармен бірге",follow:()=>({t:V(bl.x,SY-.12,SZ),p:V(bl.x-.5,SY+.1,SZ+1.1)})},{name:"Старт",p:V(-1.9,1.9,1.4),t:V(-2.6,1.75,.4)},
-    {name:"Арбамен бірге",follow:()=>({t:V(ct.x,.2,CZ),p:V(ct.x+.4,.75,CZ+1.4)})},{name:"Арба жолы",p:V(-.3,1.8,4.4),t:V(-.3,.2,1.6)}],
+  cam:[V(-1.05,2.3,4.6),V(-1.15,1.2,.8)],
+  cams:[{name:"Жалпы көрініс",p:V(-1.05,2.3,4.6),t:V(-1.15,1.2,.8)},{name:"Шармен бірге",follow:()=>({t:V(bl.x,SY-.12,SZ),p:V(bl.x-.5,SY+.1,SZ+1.1)})},{name:"Старт",p:V(-1.9,1.9,1.4),t:V(-2.6,1.75,.4)},
+    {name:"Арбамен бірге",follow:()=>({t:V(ct.x,.2,CZ),p:V(ct.x+.4,.75,CZ+1.4)})},{name:"Арба жолы",p:V(-1.35,1.9,4.9),t:V(-1.4,.15,1.5)}],
   board:(x,w,h)=>{x.font="600 60px 'IBM Plex Mono',monospace";x.fillText("F = μu",60,110);x.fillText("Δv = mu / M",60,200);x.fillText("v = u·ln(M₀/M)",60,290);
     x.lineWidth=6;x.beginPath();x.ellipse(1000,250,120,70,0,0,7);x.stroke();x.beginPath();x.moveTo(880,250);x.lineTo(820,230);x.lineTo(820,270);x.closePath();x.stroke();
     for(let i=0;i<4;i++){x.beginPath();x.moveTo(800-i*30,250+(i%2?12:-12));x.lineTo(760-i*30,250+(i%2?16:-16));x.stroke()}x.beginPath();x.moveTo(1150,250);x.lineTo(1260,250);x.lineTo(1235,232);x.moveTo(1260,250);x.lineTo(1235,268);x.stroke()},
@@ -628,7 +632,7 @@ document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");
 const dP=V0=>Math.max(0,bl.V-.0003)>0?1800*Math.pow(Math.min(1,bl.V/.004),.25)*(1-Math.exp(-(bl.V-.0003)/.0004)):0;
 function bReset(){bl.x=SX0;bl.v=0;bl.V=st.pumps*.0008;bl.run=false;bl.t=0;bl.vmax=0;bl.F=0;bl.log=[];bl.imp=0;bl.dm=0;bl.m0=MR+RHO*bl.V;jet.count=0;jp.length=0;placeBalloon();$("bGo").disabled=false;
   $("calc").innerHTML=`Шар ${st.pumps} рет үрленді: көлемі ${fmt(bl.V*1000,1)} л. «Жіберу» басыңыз.`}
-function bGo(){if(bl.run)return;if(bl.x>SX0+.01)bReset();bl.run=true;bl.t=0;$("bGo").disabled=true;noiseBurst(.25,2500,.12,"highpass")}
+function bGo(){if(bl.run)return;if(bl.x>SX0+.01)bReset();bl.run=true;bl.t=0;$("bGo").disabled=true;lab.cam(1);noiseBurst(.25,2500,.12,"highpass")}
 $("bGo").onclick=bGo;$("bReset").onclick=bReset;
 function bStep(h){if(!bl.run)return;bl.t+=h;const A=Math.PI*(NOZ[st.ni][0]/2)**2;const p=dP();const ve=Math.sqrt(2*p/RHO);const q=A*ve;const mdot=RHO*q;
   let dV=Math.min(bl.V-.00015,q*h);if(dV<0)dV=0;bl.V-=dV;const F=p>0?mdot*ve:0;bl.F=F;bl.imp+=F*h;bl.dm+=RHO*dV;
@@ -648,7 +652,7 @@ function throwN(k){if(ct.n<=0){lab.toast("Доп қалмады. «Орнына�
   if(ct.n===0){const r={n:rows.length+1,kind:"арба",par:`${st.how==="one"?"бір-бірлеп":"бірден"}, u = ${fmt(st.u,1)}`,vmax:vNew,res:"ΣΔv = "+fmt(ct.sum,3),th:st.how==="one"?`Σ mu/Mᵢ = ${fmt(seqTh(),3)}`:`Nmu/M₀ = ${fmt(NB*MB*st.u/(MC+NB*MB),3)}`,how:st.how,v:ct.sum,u:st.u};rows.push(r);renderTable();checkC(r)}
   if(k===1&&ct.n===NB-1&&Math.abs(dv/th-1)<.02)M.done("one")}
 function seqTh(){let s=0;for(let i=NB;i>=1;i--)s+=MB*st.u/(MC+i*MB);return s}
-function cGo(){if(ct.n===0)cReset();throwN(st.how==="one"?1:NB)}
+function cGo(){if(ct.n===0)cReset();if(!ct.run)lab.cam(3);throwN(st.how==="one"?1:NB)}
 $("cGo").onclick=cGo;$("cReset").onclick=cReset;
 function cStep(h){ct.t+=h;if(ct.v!==0){const dv=.002*G0*h;ct.v=Math.abs(ct.v)<=dv?0:ct.v-Math.sign(ct.v)*dv}ct.x+=ct.v*h;ct.vmax=Math.max(ct.vmax,ct.v);if(ct.x>CX1){ct.x=CX1;ct.v=-ct.v*.3;thud()}
   balls.forEach(b=>{if(b.rest)return;b.vy-=G0*h;b.x+=b.vx*h;b.y+=b.vy*h;if(b.y<.026){b.y=.026;b.vy=-b.vy*.45;b.vx*=.8;if(Math.abs(b.vy)<.2){b.vy=0;if(Math.abs(b.vx)<.05)b.rest=true}}if(b.x<-3.3){b.x=-3.3;b.vx=-b.vx*.3}b.vx*=1-.3*h*(b.y<=.027?1:0)})}
@@ -699,8 +703,8 @@ lab.after=()=>{if(st.mode==="b"){$("o1").textContent=fmt(bl.v,2);$("o2").textCon
     $("hud").textContent=`Лақтырғыш арба\nM = ${fmt(MC+ct.n*MB,1)} кг   доп: ${ct.n}\nv = ${fmt(ct.v,3)} м/с`}};
 
 /* --- Қолмен басқару (kit.grab) --- */
-{lab.clickable(balloon,()=>bGo(),"Шарды босату",()=>!bl.run);
-lab.clickable(cart,()=>cGo(),"Арбадан шар лақтыру",()=>!ct.run||ct.n>0);}
+{lab.clickable(balloon,()=>bGo(),"Шарды босату",()=>st.mode==="b"&&!bl.run);
+lab.clickable(cart,()=>cGo(),"Арбадан доп лақтыру",()=>st.mode==="c"&&(!ct.run||ct.n>0));}
 /* --- /Қолмен басқару --- */
 sync();bReset();cReset();drawSpeedo();renderTable();lab.cam(0);lab.start();
 lab.setHint("Шарды үрлеп, «Жіберу» басыңыз",6000);

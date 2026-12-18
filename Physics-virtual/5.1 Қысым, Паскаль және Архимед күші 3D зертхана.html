@@ -170,6 +170,9 @@ summary{cursor:pointer;padding:6px 0;font-weight:800}
 @media (max-width:560px){header{padding:14px 14px 12px;border-width:6px}.hud{font-size:11px;padding:4px 7px;min-width:0}.hint{display:none}.cams button{font-size:11px;padding:3px 6px;min-height:26px}.cams button kbd{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+/* Сахна үстіндегі қараңғы белгілер */
+.stage .frame,.stage .flabel{color:#eef2f8}
+
 .read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
 .read span{display:block;font-size:11px;color:var(--mute)}
@@ -554,6 +557,7 @@ async function makeLab(o){
   function pulse(){gpulse=2.6}
   const api={renderer,scene,camera,controls,sun,spot,room,BOX,setHint,flyTo,toast,modal,tour,drawBoard,setWorld,setDark,
     onUpdate:fn=>updates.push(fn),
+    _grabs:grabs,_pickAt(x,y){gRay({clientX:x,clientY:y});const h=gPick();return h?grabs.indexOf(h.g):-1},
     grab(obj,opt){const g=Object.assign({obj},opt);grabs.push(g);handB.hidden=false;return g},
     clickable(obj,fn,tip,enabled){const g={obj,click:fn,tip,enabled};grabs.push(g);handB.hidden=false;return g},
     pulse,
@@ -574,13 +578,13 @@ let xRho=+localStorage.getItem("fizlab-5.1-x");if(!(xRho>1500))xRho=Math.round(2
 const MAT=[["Алюминий",2700,0xc9ced6],["Темір",7800,0x585d66],["Ағаш",600,0xc89a5a],["Пластик",920,0x2e9b5f],["X дене",xRho,0x8a5cc8]];
 const MS=[[5,"5 кг"],[10,"10 кг"],[20,"20 кг"]];
 const st={mode:"p",speed:1,li:1,dir:0,ph:8,mi:0,dn:0,k:10,Mi:1};
-const B={y:0,v:0,sub:0,P:0,P0:null,ext:0,touch:false,yc:1.66,S:FL+L0,L:L0,float:false};
+const B={y:null,v:0,sub:0,P:0,P0:null,ext:0,touch:false,yc:1.66,S:FL+L0,L:L0,float:false};
 const Pr={yc:1.4,dm:0,m1:0,x1:.12,x2:.01,v:0,V:0,refill:false,lift0:.01};
 const rows=[],trace=[];window.__B=B;window.__Pr=Pr;window.__st=st;
 
 const lab=await makeLab({stage:$("stage"),id:"5.1",focus:V(-.1,1.05,0),
   cam:[V(.05,1.45,1.25),V(-.1,1.05,0)],
-  cams:[{name:"Жалпы көрініс",p:V(.05,1.45,1.25),t:V(-.1,1.05,0)},{name:"Ыдыс",p:V(-.3,1.22,.66),t:V(-.35,1.1,0)},{name:"Манометр",p:V(-.05,1.13,.4),t:V(-.07,1.1,-.05)},
+  cams:[{name:"Жалпы көрініс",p:V(.05,1.45,1.25),t:V(-.1,1.05,0)},{name:"Ыдыс",p:V(-.28,1.5,1.12),t:V(-.35,1.3,0)},{name:"Манометр",p:V(-.05,1.13,.4),t:V(-.07,1.1,-.05)},
     {name:"Динамометр",p:V(-.18,1.42,.5),t:V(-.35,1.3,0)},{name:"Пресс",p:V(.45,1.18,.62),t:V(.42,1.0,0)},{name:"Бүкіл кабинет",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
   board:(x,w,h)=>{x.font="600 60px 'IBM Plex Mono',monospace";x.fillText("p = ρgh",60,110);x.fillText("Fₐ = ρgV",60,210);x.fillText("F₁/S₁ = F₂/S₂",60,310);x.fillText("Vбат/V = ρд/ρс",60,410);
     x.lineWidth=6;x.strokeRect(900,120,300,260);x.beginPath();x.moveTo(900,180);x.lineTo(1200,180);x.stroke();for(let i=0;i<4;i++){x.beginPath();x.moveTo(1050,230+i*35);x.lineTo(1050,260+i*35);x.stroke()}},
@@ -673,7 +677,7 @@ $("ph").oninput=e=>{st.ph=+e.target.value;sync()};$("dn").oninput=e=>{st.dn=+e.t
 $("k").oninput=e=>{st.k=+e.target.value;hReset();sync()};
 $("w1").onclick=e=>{const b=e.target.closest("button");if(!b)return;const w=+b.dataset.w;if(w){if(Pr.m1+w>5){toast("Платформаға 5 кг-нан артық сыймайды");return}w1L.push(w);thud()}else w1L.length=0;buildW1()};
 $("pump").onclick=pump;$("hReset").onclick=()=>{hReset();buildLoad()};
-$("mode").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.mode=b.dataset.m;trace.length=0;sync();lab.cam(st.mode==="p"?2:st.mode==="a"?1:4);renderTable();drawGraph()};
+$("mode").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.mode=b.dataset.m;trace.length=0;sync();lab.cam(st.mode==="p"?0:st.mode==="a"?1:4);renderTable();drawGraph()};
 document.querySelector(".speed").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.speed=+b.dataset.sp;document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))};
 const LBL={p:["h, см","p, Па","Δh манометр, см","ρ, кг/м³","ρgh, Па","бағыт"],a:["P, Н","P₀ (ауада), Н","Fₐ = P₀ − P, Н","Vбат / V","ρсgVбат, Н","деңгей ↑, мм"],h:["F₁ = m₁g, Н","F₂ = Mg, Н","F₁·k, Н","p, кПа","көтерілу, мм","S₂/S₁"]};
 const press=(el,i)=>el.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));
@@ -792,8 +796,8 @@ lab.after=()=>{const q=pAt();
 /* --- Қолмен басқару (kit.grab) --- */
 {const kgP=lab.grab(fun,{tip:"Зондты суға батыру / көтеру",slider:"ph",enabled:()=>st.mode==="p",
   start(){const p=fun.getWorldPosition(V()),t=(st.ph+2)/21;kgP.line=[p.clone().add(V(0,t*.21,0)),p.clone().add(V(0,(t-1)*.21,0))]}});
-const kgD=lab.grab(dyn,{tip:"Динамометрдегі денені суға түсіру",slider:"dn",enabled:()=>st.mode==="a",
-  start(){const p=dyn.getWorldPosition(V()),t=st.dn/44;kgD.line=[p.clone().add(V(0,t*.44,0)),p.clone().add(V(0,(t-1)*.44,0))]}});
+[dyn,body].forEach(o=>{const g=lab.grab(o,{tip:"Денені суға түсіру / көтеру",slider:"dn",enabled:()=>st.mode==="a",
+  start(){const p=o.getWorldPosition(V()),t=st.dn/44;g.line=[p.clone().add(V(0,t*.44,0)),p.clone().add(V(0,(t-1)*.44,0))]}})});
 lab.clickable(loadG,()=>pump(),"Сорғымен майды айдау (бір жүріс)",()=>st.mode==="h");}
 /* --- /Қолмен басқару --- */
 sync();hReset();buildLoad();setTube();drawSensor(0);renderTable();lab.cam(0);lab.start();

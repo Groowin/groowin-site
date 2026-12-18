@@ -170,6 +170,9 @@ summary{cursor:pointer;padding:6px 0;font-weight:800}
 @media (max-width:560px){header{padding:14px 14px 12px;border-width:6px}.hud{font-size:11px;padding:4px 7px;min-width:0}.hint{display:none}.cams button{font-size:11px;padding:3px 6px;min-height:26px}.cams button kbd{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+/* Сахна үстіндегі қараңғы белгілер */
+.stage .frame,.stage .flabel{color:#eef2f8}
+
 .read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .read div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px}
 .read span{display:block;font-size:11px;color:var(--mute)}
@@ -555,6 +558,7 @@ async function makeLab(o){
   function pulse(){gpulse=2.6}
   const api={renderer,scene,camera,controls,sun,spot,room,BOX,setHint,flyTo,toast,modal,tour,drawBoard,setWorld,setDark,
     onUpdate:fn=>updates.push(fn),
+    _grabs:grabs,_pickAt(x,y){gRay({clientX:x,clientY:y});const h=gPick();return h?grabs.indexOf(h.g):-1},
     grab(obj,opt){const g=Object.assign({obj},opt);grabs.push(g);handB.hidden=false;return g},
     clickable(obj,fn,tip,enabled){const g={obj,click:fn,tip,enabled};grabs.push(g);handB.hidden=false;return g},
     pulse,
@@ -761,7 +765,9 @@ lab.after=()=>{if(st.mode==="v"){const h=piezo.map(p=>p.h),Hd=heads(Qnow(),st.r)
 
 /* --- Қолмен басқару (kit.grab) --- */
 {lab.grab(wingG,{tip:"Қанаттың шабуыл бұрышын өзгерту",slider:"al",angle:{c:V(WX,WY,WZ),n:V(0,0,1),ref:V(1,0,0),a0:8*Math.PI/180,a1:-22*Math.PI/180},enabled:()=>st.mode==="w"});
-lab.clickable(tapJet,()=>$("tap").click(),()=>st.tap?"Кранды жабу":"Кранды ашу",()=>st.mode==="t");}
+plugs.forEach((pl,i)=>lab.clickable(pl,()=>{const b=$("holes").querySelector(`button[data-i="${i}"]`);if(b)b.click()},()=>"Тесікті ашу: y = "+Math.round(HOLES[i]*100)+" см",()=>st.mode==="t"&&st.hi!==i));
+const kTap=lab.zone(V(VX,VB+.24,VZ),V(VR*2+.01,.48,VR*2+.01));
+[kTap,tapJet].forEach(o=>lab.clickable(o,()=>$("tap").click(),()=>st.tap?"Ыдыс: кранды жабу (деңгей түседі)":"Ыдыс: кранды ашу (деңгей тұрақты)",()=>st.mode==="t"));}
 /* --- /Қолмен басқару --- */
 buildPipe();sync();renderTable();lab.cam(0);lab.start();
 lab.setHint("Режимді таңдап, қондырғыны зерттеңіз",6000);
