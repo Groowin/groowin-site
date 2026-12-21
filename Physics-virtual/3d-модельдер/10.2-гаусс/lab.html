@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Гаусс теоремасы, потенциал және біртекті өріс · 3D зертхана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+/*KIT_CSS*/
+/* ===== Тақырып «Неон»: қараңғы күлгін, маджента мен көгілдір жарқыл ===== */
+:root{color-scheme:dark;--paper:#12061f;--grid:rgba(255,46,151,.07);--bg:#12061f;--panel:#1c0b33;--panel2:#2a1050;--line:#5b2a8c;--fg:#f1e6ff;--mute:#b9a0e0;
+ --subj:#2ef2ff;--subj2:rgba(46,242,255,.16);--shadow:0 0 24px -8px rgba(255,46,151,.5);--sans:"Exo 2","Nunito",system-ui,sans-serif;--mono:"Share Tech Mono",ui-monospace,monospace}
+body,body[data-subj]{--subj:#2ef2ff;--subj2:rgba(46,242,255,.16)}
+body{background-size:28px 28px}
+h2{color:#fff;letter-spacing:.04em}
+.tour{background:#1c0b33;color:#f1e6ff;border:2px solid #ff2e97;border-radius:14px;box-shadow:0 0 30px -6px #ff2e97}
+.tour .tn{color:#2ef2ff}
+.para b{background:#ff2e97;color:#fff;border-radius:6px}.para span{background:#2a1050;color:#2ef2ff;border:1px solid #2ef2ff}
+header{background:linear-gradient(100deg,#2a0b4d 0%,#5b1a8f 55%,#c2218a 100%);border:1px solid #ff2e97;border-radius:16px;color:#fff;box-shadow:0 0 0 1px #12061f,0 0 36px -10px #ff2e97}
+header::after{display:none}
+header h1{color:#fff;text-shadow:0 0 18px rgba(255,46,151,.8)}
+header .sub{color:#ffd0ec}
+.by{background:#12061f;color:#2ef2ff;border:1px solid #2ef2ff;top:-13px;box-shadow:0 0 12px -2px #2ef2ff}
+header a.btn{background:rgba(18,6,31,.55);color:#fff;border:1px solid #ff8cc8;box-shadow:none}
+header a.btn:hover{background:rgba(18,6,31,.85)}
+.stage{border:1px solid #ff2e97;box-shadow:0 0 0 4px #12061f,0 0 46px -14px #ff2e97}
+.card{background:var(--panel);border:1px solid #5b2a8c}
+.side .card:first-child{border-top:3px solid #ff2e97}
+button{background:var(--panel2);color:var(--fg);border:1px solid #7a3fc0;box-shadow:none}
+button:hover:not(:disabled){background:#3b1a6e;border-color:#2ef2ff}
+button[aria-pressed="true"]{background:#2ef2ff;color:#10052a;border-color:#2ef2ff;box-shadow:0 0 14px -2px #2ef2ff}
+.go{background:#ff2e97;border-color:#ff2e97;color:#fff;box-shadow:0 0 16px -4px #ff2e97}
+.go:hover:not(:disabled){background:#ff5cae;border-color:#ff5cae}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#2ef2ff,#2ef2ff) 0/var(--p,50%) 100% no-repeat,#3b1f66}
+input[type=range]::-moz-range-track{background:#3b1f66}
+input[type=range]::-webkit-slider-thumb{background:#ff2e97;border:2px solid #fff;box-shadow:0 0 10px #ff2e97}
+.lbl b{background:#0d0319;color:#2ef2ff;border:1px solid #3b1f66}
+.mis li{background:var(--panel2)}.mis li i{background:#0d0319;color:#fff}.mis li.done{background:#0b3a46}.mis li.done b{color:#2ef2ff}.mis li.done i{background:#2ef2ff;color:#10052a}
+.toast{background:#1c0b33;color:#f1e6ff;border-color:#ff2e97}
+details p,details li{color:#d3bff2}
+.eq{background:#0d0319;border-color:#3b1f66;color:#f1e6ff}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.big div{background:#0d0319;border:1px solid #3b1f66;border-radius:12px;padding:8px 10px;box-shadow:inset 0 0 18px rgba(46,242,255,.08)}
+.big span{display:block;font:600 12px var(--sans);color:#b9a0e0}
+.big b{display:block;font:400 clamp(14px,1vw + 7px,19px)/1.25 var(--mono);color:#2ef2ff;text-shadow:0 0 10px rgba(46,242,255,.55);overflow-wrap:anywhere}
+.big b small{font-size:11px;color:#8d72b8}
+.say{margin-top:14px;padding:11px 14px;border-radius:12px;background:#0d0319;border:1px solid #3b1f66;border-left:4px solid #ff2e97;font:600 15px/1.45 var(--sans);color:#fff}
+.todo{margin-top:10px;font:600 14px/1.4 var(--sans);color:var(--mute)}.todo b{color:#ff8cc8}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mini button{padding:6px 10px;font-size:12.5px;min-height:34px}
+#mode button{font-size:13px;padding-left:6px;padding-right:6px}
+.card canvas{background:#0d0319;border-radius:10px}
+.gtip{background:#1c0b33;color:#fff;border:1px solid #ff2e97;border-radius:8px}.gtip i{color:#2ef2ff}
+.below{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <span class="by">Askerov Almas</span>
+  <div><h1>Гаусс теоремасы және потенциал</h1><p class="sub">Неон · 10.2 · Φ = q / ε₀, φ, біртекті өріс</p></div>
+  <div class="hb"><a class="btn" href="10.1%20Кулон%20заңы%20және%20электр%20өрісі%203D%20зертхана.html">← 10.1</a><a class="btn" href="Физика%20зертханасы.html">Зертханалар</a></div>
+</header>
+
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="hud" id="hud">жүктелуде…</div>
+    <div class="loading" id="loading"><div>Неон стенд жүктелуде…<div class="bar"><i></i></div></div></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tabs" id="mode"><button data-m="a" aria-pressed="true">Гаусс</button><button data-m="b" aria-pressed="false">Потенциал</button><button data-m="c" aria-pressed="false">Біртекті өріс</button></div>
+      <div class="mini" id="pre"></div>
+
+      <div id="aBox">
+        <div class="lbl">Іштегі заряд q <b id="gqV"></b></div><input type="range" id="gq" min="-10" max="10" step="1" aria-label="Іштегі заряд">
+        <div class="lbl">Сфера радиусы R <b id="gRV"></b></div><input type="range" id="gR" min="2" max="8" step="0.5" aria-label="Сфера радиусы">
+        <div class="lbl">Зарядтың орны x <b id="gcV"></b></div><input type="range" id="gc" min="-6" max="6" step="0.5" aria-label="Зарядтың орны">
+        <div class="lbl">Сыртқы заряд q′ <b id="goV"></b></div><input type="range" id="go" min="-10" max="10" step="1" aria-label="Сыртқы заряд">
+      </div>
+      <div id="bBox" hidden>
+        <div class="lbl">Заряд q₁ <b id="p1V"></b></div><input type="range" id="p1" min="-10" max="10" step="1" aria-label="Заряд q1">
+        <div class="lbl">Заряд q₂ <b id="p2V"></b></div><input type="range" id="p2" min="-10" max="10" step="1" aria-label="Заряд q2">
+        <div class="lbl">Зонд x <b id="pxV"></b></div><input type="range" id="px" min="-8" max="8" step="0.5" aria-label="Зонд x">
+        <div class="lbl">Зонд y <b id="pyV"></b></div><input type="range" id="py" min="-6" max="6" step="0.5" aria-label="Зонд y">
+      </div>
+      <div id="cBox" hidden>
+        <div class="lbl">Пластина кернеуі U <b id="cUV"></b></div><input type="range" id="cU" min="0" max="500" step="10" aria-label="Кернеу">
+        <div class="lbl">Аралық d <b id="cdV"></b></div><input type="range" id="cd" min="2" max="8" step="0.5" aria-label="Аралық">
+        <div class="lbl">Жылдамдатушы U₀ <b id="cWV"></b></div><input type="range" id="cW" min="50" max="500" step="10" aria-label="Жылдамдатушы кернеу">
+        <div class="row2"><button class="go" id="cGo">▶ Бөлшекті жіберу</button></div>
+      </div>
+
+      <div class="big"><div><span id="l1"></span><b id="o1">—</b></div><div><span id="l2"></span><b id="o2">—</b></div><div><span id="l3"></span><b id="o3">—</b></div></div>
+      <p class="say" id="say"></p>
+      <p class="todo" id="todo"></p>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="card graph">
+    <div class="gh"><h2 id="gTitle">График</h2></div>
+    <canvas id="graph" aria-label="График"></canvas>
+    <div class="fit" id="fit"></div>
+  </div>
+  <div class="card" id="misCard"><h2>Тапсырмалар <span class="sub" id="misCount"></span></h2><ul class="mis" id="mis"></ul>
+    <details><summary>Формулалар</summary>
+      <div class="eq">Φ = q / ε₀<small>Гаусс теоремасы: ішіндегі заряд</small></div>
+      <div class="eq">φ = k q / r, E = −Δφ / Δl<small>потенциал және өріс</small></div>
+      <div class="eq">y = U L² / (4 d U₀)<small>біртекті өрістегі ауытқу</small></div>
+    </details>
+  </div>
+</div>
+</main>
+
+<script>setTimeout(function(){if(!window.__lab3d){var l=document.getElementById("loading");if(l)l.innerHTML="3D кітапхана (three.js) жүктелмеді.<br>Интернетке қосылып, бетті қайта ашыңыз."}},20000);</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const GLB_ROOM="__GLB_ROOM__";
+//KIT_JS
+
+/* ===================== 10.2 Гаусс теоремасы, потенциал және біртекті өріс ===================== */
+const GLB_APP="__GLB_APP__";
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const KC=8.9875e9,E0=8.854e-12,QE=1.602e-19,XO=10,LP=10,LG=3,LS=4,TV=3,DC=6;
+const KA=.0125,KB=.025,AX=-.6,AY=.96,BX=0,CX=.6,CY=.9,YB=.822;
+const S={m:"a",q:5,R:5,c:0,qo:0,p1:5,p2:-5,px:1,py:3,U:80,d:4,U0:300,pt:0};
+const PT=[{n:"Электрон",q:-QE,m:9.109e-31,s:"e⁻",col:0x4f9bff},{n:"Протон",q:QE,m:1.6726e-27,s:"p⁺",col:0xff5a4a},{n:"α-бөлшек",q:2*QE,m:6.6447e-27,s:"α",col:0xffd166}];
+const Z={run:false,t:0,x:-LG,y:0,vy:0,hit:false,done:false,rel:0};
+window.__S=S;window.__Z=Z;
+const sg=(v,n)=>fmt(v,n).replace("-","−");
+const COLP=0xff5a8a,COLN=0x2ef2ff,COL0=0xb9a0e0;
+const colQ=q=>Math.abs(q)<.5?COL0:q>0?COLP:COLN;
+const hex=c=>"#"+c.toString(16).padStart(6,"0");
+function zReset(){Z.run=false;Z.t=0;Z.x=-LG;Z.y=0;Z.vy=0;Z.hit=false;Z.done=false;Z.rel=0}
+/* ---- физика ---- */
+function pot(px,py,ch){let v=0;ch.forEach(a=>{const r=Math.hypot(px-a[0],py-a[1]);if(r>.15)v+=KC*a[2]*1e-9/(r*.01)});return v}
+const chB=()=>[[-DC/2,0,S.p1],[DC/2,0,S.p2]];
+function e2(px,py){const o=[];let ex=0,ey=0,bad=false;
+  chB().forEach(a=>{const dx=px-a[0],dy=py-a[1],r=Math.hypot(dx,dy);if(r<.25){bad=true;o.push({x:0,y:0,r,m:0});return}const k=KC*a[2]*1e-9/Math.pow(r*.01,2)/1000;ex+=k*dx/r;ey+=k*dy/r;o.push({r})});
+  return{ex,ey,m:Math.hypot(ex,ey),al:Math.atan2(ey,ex)*180/Math.PI,bad}}
+const fluxCache={};
+function flux(q,c,qo,R){const key=[q,c,qo,R].join("|");if(fluxCache[key]!==undefined)return fluxCache[key];
+  const NT=48,NF=96,Rm=R*.01;let sum=0;const ch=[[c*.01,q*1e-9],[XO*.01,qo*1e-9]];
+  for(let i=0;i<NT;i++){const th=(i+.5)/NT*Math.PI,st=Math.sin(th),ct=Math.cos(th),dA=Rm*Rm*st*(Math.PI/NT)*(2*Math.PI/NF);
+    for(let j=0;j<NF;j++){const ph=(j+.5)/NF*2*Math.PI,nx=st*Math.cos(ph),ny=st*Math.sin(ph),nz=ct,px=Rm*nx,py=Rm*ny,pz=Rm*nz;let en=0;
+      for(const a of ch){if(!a[1])continue;const dx=px-a[0],r2=dx*dx+py*py+pz*pz,r=Math.sqrt(r2);en+=KC*a[1]/r2*(dx*nx+py*ny+pz*nz)/r}sum+=en*dA}}
+  if(Object.keys(fluxCache).length>400)for(const k in fluxCache)delete fluxCache[k];
+  return fluxCache[key]=sum}
+const qIn=()=>(Math.abs(S.c)<S.R?S.q:0)+(XO<S.R?S.qo:0);
+const fth=()=>qIn()*1e-9/E0;
+const part=()=>PT[S.pt];
+const v0f=()=>Math.sqrt(2*Math.abs(part().q)*S.U0/part().m);
+const Ef=()=>S.U/(S.d*.01);
+const ayf=()=>-part().q*Ef()/part().m;
+const Ttot=()=>(LP+LG+LS)*.01/v0f();
+function pose(t){const v0=v0f(),ay=ayf(),L=LP*.01,x=-LG*.01+v0*t;let y=0,vy=0,hit=false;
+  if(x>0){const tt=Math.min(x,L)/v0;y=.5*ay*tt*tt;vy=ay*tt;if(Math.abs(y)>=S.d*.005)hit=true;if(x>L)y+=vy*(x-L)/v0}
+  return{x,y,vy,hit}}
+function step(dt){if(S.m==="c"&&Z.run){const T=Ttot(),half=S.d*.005;Z.rel+=dt/TV;Z.t=Math.min(Z.rel*T,T);let p=pose(Z.t);
+  if(p.hit){const ay=ayf(),th=Math.sqrt(2*half/Math.abs(ay));Z.t=th;p=pose(th);p.y=Math.sign(ay)*half;Z.hit=true;Z.run=false;Z.done=true;beep(180,.2,.07,"sawtooth")}
+  else if(Z.rel>=1){Z.run=false;Z.done=true;beep(700,.08,.05)}
+  Z.x=p.x*100;Z.y=p.y*100;Z.vy=p.vy}}
+/* y(x) жолы, см */
+function pathPts(){const T=Ttot(),half=S.d*.005,pts=[];for(let i=0;i<=80;i++){const t=T*i/80,p=pose(t);if(p.hit){const th=Math.sqrt(2*half/Math.max(1e-30,Math.abs(ayf())));const q=pose(th);pts.push([q.x*100,Math.sign(ayf())*half*100]);break}pts.push([p.x*100,p.y*100])}return pts}
+
+const lab=await makeLab({stage:$("stage"),id:"10.2",focus:V(0,.92,0),
+  cam:[V(0,1.5,1.9),V(0,.92,0)],
+  cams:[{name:"Жалпы көрініс",p:V(0,1.5,1.9),t:V(0,.92,0)},{name:"Гаусс сферасы",p:V(AX,1.04,.6),t:V(AX,.95,0)},{name:"Потенциал тақтасы",p:V(BX,1.16,.4),t:V(BX,.82,-.01)},{name:"Конденсатор",p:V(CX,.98,.62),t:V(CX,.9,0)},{name:"Бүкіл үстел",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
+  board:(x,w,h)=>{x.font="600 62px 'Share Tech Mono',monospace";x.fillText("Φ = q / ε₀",50,130);x.fillText("φ = k q / r",50,250);x.fillText("E = U / d",50,370);
+    x.lineWidth=7;x.beginPath();x.arc(1180,260,90,0,7);x.moveTo(1180,260);x.lineTo(1250,200);x.stroke()},
+  help:`<p class="sub">Сол жақта — Гаусс сферасы: зарядты сүйреңіз. Ортада — потенциал картасы: зондты жылжытыңыз. Оң жақта — конденсатор: бөлшекті жіберіңіз.</p>`,
+  keys:[["1–3","тәжірибе"],["Space","бөлшекті жіберу"]],
+  tour:[{sel:"#stage",text:"Үш тәжірибе: Гаусс теоремасы, потенциал, біртекті өріс. Нысандарды тінтуірмен басуға немесе сүйреуге болады."},{sel:"#mode",text:"Тәжірибені осы жерден таңдаңыз."},{sel:".say",text:"Мұнда не болып жатқаны қарапайым тілмен жазылады."}]});
+const {scene}=lab;
+const gA=await parseGLB(GLB_APP);scene.add(shadowAll(gA.scene));
+const bas=(c,o={})=>new THREE.MeshBasicMaterial(Object.assign({color:c,toneMapped:false},o));
+const std=(c,r=.35,m=.2,e=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:c,emissiveIntensity:e});
+const mesh=(geo,mat,x,y,z,par=scene)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m};
+function lcdTex(w,h,pos,size){const T=canvasTex(w,h,null);const m=new THREE.Mesh(new THREE.PlaneGeometry(size[0],size[1]),new THREE.MeshBasicMaterial({map:T.tex,toneMapped:false}));m.position.copy(pos);scene.add(m);return T}
+function lcdDraw(T,lines){const x=T.ctx,w=x.canvas.width,h=x.canvas.height;x.fillStyle="#0a0316";x.fillRect(0,0,w,h);const n=lines.length,lh=h/n;lines.forEach((l,i)=>{x.fillStyle="#a67fe0";x.font=`${Math.round(lh*.3)}px 'Share Tech Mono'`;x.textAlign="left";x.fillText(l[0],12,i*lh+lh*.62);x.fillStyle="#2ef2ff";x.font=`${Math.round(lh*.54)}px 'Share Tech Mono'`;x.textAlign="right";x.fillText(l[1],w-12,i*lh+lh*.76)});T.tex.needsUpdate=true}
+const lcdA=lcdTex(512,160,V(AX,.835,.2005),[.16,.05]),lcdB=lcdTex(512,160,V(BX,.835,.2205),[.16,.05]),lcdC=lcdTex(512,160,V(CX,.835,.2005),[.16,.05]);
+function mkLabel(hh=.026){const c=document.createElement("canvas");c.width=320;c.height=96;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,toneMapped:false}));s.scale.set(hh*320/96,hh,1);s.renderOrder=20;scene.add(s);
+  let key="";return{spr:s,set(text,col){const k=text+col;if(k===key)return;key=k;const x=c.getContext("2d");x.clearRect(0,0,320,96);x.fillStyle="rgba(13,3,25,.88)";x.fillRect(4,8,312,80);x.strokeStyle=col;x.lineWidth=3;x.strokeRect(4,8,312,80);x.fillStyle=col;x.font="44px 'Share Tech Mono',monospace";x.textAlign="center";x.textBaseline="middle";x.fillText(text,160,50);t.needsUpdate=true}}}
+function mkArrow(col,rad=.0028){const g=new THREE.Group(),m=bas(col);
+  const sh=new THREE.CylinderGeometry(rad,rad,1,10);sh.rotateZ(-Math.PI/2);sh.translate(.5,0,0);const hd=new THREE.ConeGeometry(rad*3.2,rad*8,14);hd.rotateZ(-Math.PI/2);
+  const a=new THREE.Mesh(sh,m),b=new THREE.Mesh(hd,m);g.add(a,b);g.userData={a,b,hl:rad*8};g.visible=false;scene.add(g);return g}
+function setArrow(g,x,y,z,dx,dz,len){const n=Math.hypot(dx,dz);if(len<.006||n<1e-9){g.visible=false;return}g.visible=true;g.position.set(x,y,z);g.rotation.y=Math.atan2(-dz,dx);
+  const hl=g.userData.hl,sl=Math.max(.001,len-hl);g.userData.a.scale.x=sl;g.userData.b.position.x=sl+hl/2}
+
+/* ---------- А: Гаусс сферасы ---------- */
+const gsG=new THREE.SphereGeometry(1,28,18);
+const gsM=mesh(gsG,new THREE.MeshPhysicalMaterial({color:0x2ef2ff,transparent:true,opacity:.1,roughness:.1,depthWrite:false,side:THREE.DoubleSide}),AX,AY,0);gsM.castShadow=false;
+const gsW=new THREE.Mesh(gsG,new THREE.MeshBasicMaterial({color:0x2ef2ff,wireframe:true,transparent:true,opacity:.28,toneMapped:false}));gsM.add(gsW);
+const chIn=mesh(new THREE.SphereGeometry(.013,22,14),std(COLP,.3,.2,.5),AX,AY,0);
+const chOut=mesh(new THREE.SphereGeometry(.013,22,14),std(COLP,.3,.2,.5),AX+XO*KA,AY,0);
+const lbIn=mkLabel(),lbOut=mkLabel(),lbPhi=mkLabel(.03);
+const NP=150,nrm=[];for(let i=0;i<NP;i++){const y=1-2*(i+.5)/NP,r=Math.sqrt(1-y*y),th=i*Math.PI*(3-Math.sqrt(5));nrm.push(V(Math.cos(th)*r,y,Math.sin(th)*r))}
+const coneG=new THREE.ConeGeometry(.0028,.02,10);coneG.translate(0,.01,0);
+const arrI=new THREE.InstancedMesh(coneG,new THREE.MeshBasicMaterial({toneMapped:false}),NP);arrI.frustumCulled=false;arrI.visible=true;scene.add(arrI);
+const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_p=new THREE.Vector3(),_c=new THREE.Color(),UP=V(0,1,0);
+let aKey="";
+function updGauss(){const k=[S.q,S.R,S.c,S.qo].join("|");if(k===aKey)return;aKey=k;
+  const R=S.R,ens=[];let mx=1e-9;
+  nrm.forEach(n=>{let en=0;[[S.c,S.q],[XO,S.qo]].forEach(a=>{if(!a[1])return;const dx=R*n.x-a[0],dy=R*n.y,dz=R*n.z,r2=dx*dx+dy*dy+dz*dz,r=Math.sqrt(r2);en+=a[1]*(dx*n.x+dy*n.y+dz*n.z)/(r2*r)});ens.push(en);mx=Math.max(mx,Math.abs(en))});
+  nrm.forEach((n,i)=>{const en=ens[i],sgn=en>=0?1:-1,rel=Math.abs(en)/mx,sc=en===0?.0001:.35+.75*Math.sqrt(rel);
+    _p.set(AX+R*KA*n.x,AY+R*KA*n.y,R*KA*n.z);_q.setFromUnitVectors(UP,n.clone().multiplyScalar(sgn));_s.set(1,sc,1);
+    if(sgn<0)_p.addScaledVector(n,.012*0);_m.compose(_p,_q,_s);arrI.setMatrixAt(i,_m);arrI.setColorAt(i,_c.setHex(en>=0?0x66e0a0:0xff7a5a))});
+  arrI.instanceMatrix.needsUpdate=true;if(arrI.instanceColor)arrI.instanceColor.needsUpdate=true}
+/* ---------- Б: потенциал картасы ---------- */
+const PW=400,PH=256,PXC=20;
+const pc=document.createElement("canvas");pc.width=PW;pc.height=PH;const pctx=pc.getContext("2d"),pimg=pctx.createImageData(PW,PH);
+const pTex=new THREE.CanvasTexture(pc);pTex.colorSpace=THREE.SRGBColorSpace;
+const pPlane=new THREE.Mesh(new THREE.PlaneGeometry(.5,.32),new THREE.MeshBasicMaterial({map:pTex,toneMapped:false}));pPlane.rotation.x=-Math.PI/2;pPlane.position.set(BX,.8225,0);scene.add(pPlane);
+let pKey="";
+function drawPot(){const k=[S.p1,S.p2,S.px,S.py].join("|");if(k===pKey)return;pKey=k;
+  const ch=chB(),d=pimg.data,phiP=pot(S.px,S.py,ch),DL=150,pxm=1/PXC*.01;
+  for(let j=0;j<PH;j++){const y=PH/2/PXC-(j+.5)/PXC;for(let i=0;i<PW;i++){const x=(i+.5)/PXC-PW/2/PXC;let phi=0,ex=0,ey=0;
+    for(const a of ch){const dx=x-a[0],dy=y-a[1],r=Math.max(.3,Math.hypot(dx,dy)),k2=KC*a[2]*1e-9;phi+=k2/(r*.01);const e=k2/((r*.01)*(r*.01));ex+=e*dx/r;ey+=e*dy/r}
+    const E=Math.hypot(ex,ey)+1e-6,t=Math.tanh(phi/1100),bgR=22,bgG=10,bgB=48;
+    let R=bgR,G=bgG,B=bgB;const m=Math.abs(t)*.85;if(t>0){R+=(255-bgR)*m;G+=(46-bgG)*m;B+=(151-bgB)*m}else{R+=(46-bgR)*m;G+=(242-bgG)*m;B+=(255-bgB)*m}
+    const u=phi/DL,dd=Math.abs(u-Math.round(u))/(E*pxm/DL),la=clamp(1-dd/1.1,0,1)*.5;R+=(255-R)*la;G+=(255-G)*la;B+=(255-B)*la;
+    const d2=Math.abs(phi-phiP)/(E*pxm),pa=clamp(1-d2/2.2,0,1);R+=(255-R)*pa;G+=(226-G)*pa;B+=(122-B)*pa;
+    const o=(j*PW+i)*4;d[o]=R;d[o+1]=G;d[o+2]=B;d[o+3]=255}}
+  pctx.putImageData(pimg,0,0);pTex.needsUpdate=true}
+const sB1=mesh(new THREE.SphereGeometry(.0175,28,18),std(COLP,.3,.2,.5),BX-DC/2*KB,YB+.0175,0),sB2=mesh(new THREE.SphereGeometry(.0175,28,18),std(COLN,.3,.2,.5),BX+DC/2*KB,YB+.0175,0);
+const lbB1=mkLabel(),lbB2=mkLabel(),lbPp=mkLabel(.024);
+const probe=mesh(new THREE.SphereGeometry(.009,20,14),std(0xffe27a,.3,.1,.6),BX,YB+.012,0);
+const arE=mkArrow(0xffffff,.0042);
+/* ---------- В: конденсатор ---------- */
+const plM=[std(0x888,.4,.6,0),std(0x888,.4,.6,0)];
+const plT=mesh(new THREE.BoxGeometry(LP*KA,.004,.08),plM[0],CX,CY,0),plB=mesh(new THREE.BoxGeometry(LP*KA,.004,.08),plM[1],CX,CY,0);
+const lbPl1=mkLabel(.024),lbPl2=mkLabel(.024),lbPart=mkLabel(.022);
+const fcones=[];for(let i=0;i<6;i++){const g=new THREE.ConeGeometry(.005,.02,10);g.rotateX(Math.PI);fcones.push(mesh(g,bas(0xff8cc8),CX+(i-2.5)*.018,CY,0))}
+const prt=mesh(new THREE.SphereGeometry(.008,22,14),std(0x4f9bff,.3,.1,.8),CX,CY,0);
+const trailPos=new Float32Array(100*3),trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute("position",new THREE.BufferAttribute(trailPos,3));trailGeo.setDrawRange(0,0);
+const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0xffe27a,toneMapped:false}));trail.frustumCulled=false;scene.add(trail);
+const predGeo=new THREE.BufferGeometry();const pred=new THREE.Line(predGeo,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.35,toneMapped:false}));pred.frustumCulled=false;scene.add(pred);
+let trN=0,cKey="";
+const cw=(x,y)=>V(CX+(x-LP/2)*KA,CY+y*KA,0);
+function updCap(){const k=[S.U,S.d,S.U0,S.pt].join("|");if(k===cKey)return;cKey=k;
+  const h=S.d/2*KA;plT.position.y=CY+h+.002;plB.position.y=CY-h-.002;
+  plM[0].color.setHex(S.U>0?0xff5a8a:0x888888);plM[1].color.setHex(S.U>0?0x2ef2ff:0x888888);plM[0].emissive.setHex(S.U>0?0xff5a8a:0);plM[1].emissive.setHex(S.U>0?0x2ef2ff:0);plM[0].emissiveIntensity=plM[1].emissiveIntensity=S.U>0?.5:0;
+  fcones.forEach(c=>{c.visible=S.U>0;c.scale.setScalar(clamp(.5+S.U/500*1,.5,1.5));c.scale.y=Math.min(c.scale.y,S.d/2*.8)});
+  const pts=pathPts().map(p=>cw(p[0],p[1]));pred.geometry.dispose();pred.geometry=new THREE.BufferGeometry().setFromPoints(pts);prt.material.color.setHex(part().col);prt.material.emissive.setHex(part().col);
+  zReset();trN=0;trailGeo.setDrawRange(0,0)}
+/* ---------- кіріс ---------- */
+const PRE={a:[["Заряд ішінде",[5,5,0,0]],["Сыртта тағы заряд",[5,5,0,5]],["Іште заряд жоқ",[0,5,0,8]]],b:[["Диполь",[5,-5]],["Бірдей (+ +)",[5,5]],["+8 / −3",[8,-3]]],c:[["Электрон",0],["Протон",1],["α-бөлшек",2]]};
+const MAPK={gq:"q",gR:"R",gc:"c",go:"qo",p1:"p1",p2:"p2",px:"px",py:"py",cU:"U",cd:"d",cW:"U0"};
+const FMT={gq:v=>sg(v,0)+" нКл",gR:v=>fmt(v,1)+" см",gc:v=>sg(v,1)+" см",go:v=>sg(v,0)+" нКл",p1:v=>sg(v,0)+" нКл",p2:v=>sg(v,0)+" нКл",px:v=>sg(v,1)+" см",py:v=>sg(v,1)+" см",cU:v=>v+" В",cd:v=>fmt(v,1)+" см",cW:v=>v+" В"};
+const st={moved:0,mxPx0:S.px};
+function onSlider(id){S[MAPK[id]]=+$(id).value;if(S.m==="c")zReset();ui()}
+Object.keys(MAPK).forEach(id=>{$(id).oninput=()=>onSlider(id)});
+function buildPre(){$("pre").innerHTML=PRE[S.m].map((p,i)=>`<button data-i="${i}" aria-pressed="${S.m==="c"&&S.pt===i}">${p[0]}</button>`).join("")}
+$("pre").onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=PRE[S.m][+b.dataset.i][1];
+  if(S.m==="a"){[S.q,S.R,S.c,S.qo]=p}else if(S.m==="b"){S.p1=p[0];S.p2=p[1]}else{S.pt=p;zReset()}
+  buildPre();ui();beep(500,.04,.04)};
+function setMode(m){S.m=m;$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));$("aBox").hidden=m!=="a";$("bBox").hidden=m!=="b";$("cBox").hidden=m!=="c";buildPre();zReset();lab.cam({a:1,b:2,c:3}[m]);ui()}
+$("mode").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};
+const doGo=()=>{if(Z.run){Z.run=false}else{zReset();trN=0;Z.run=true}beep(Z.run?520:320,.06,.04);ui()};
+$("cGo").onclick=doGo;
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const k={Digit1:"a",Digit2:"b",Digit3:"c"}[e.code];if(k)setMode(k);if(e.code==="Space"&&S.m==="c"){e.preventDefault();doGo()}});
+/* ---------- 3D басқару ---------- */
+const gQ=lab.grab(chIn,{tip:"Зарядты x осі бойымен жылжыту",slider:"gc",enabled:()=>S.m==="a"});
+Object.defineProperty(gQ,"line",{get:()=>[V(AX-6*KA,AY,0),V(AX+6*KA,AY,0)]});
+lab.clickable(chOut,()=>{S.qo=S.qo===0?5:-S.qo;ui()},"Сыртқы заряд таңбасын ауыстыру",()=>S.m==="a");
+const gP=lab.grab(probe,{tip:"Зондты x осі бойымен жылжыту",slider:"px",enabled:()=>S.m==="b"});
+Object.defineProperty(gP,"line",{get:()=>[V(BX-8*KB,YB+.012,-S.py*KB),V(BX+8*KB,YB+.012,-S.py*KB)]});
+lab.clickable(sB1,()=>{S.p1=S.p1===0?5:-S.p1;ui()},"q₁ таңбасын ауыстыру",()=>S.m==="b");
+lab.clickable(sB2,()=>{S.p2=S.p2===0?5:-S.p2;ui()},"q₂ таңбасын ауыстыру",()=>S.m==="b");
+const gPl=lab.grab(plT,{tip:"Жоғарғы пластинаны жылжыту (d)",slider:"cd",enabled:()=>S.m==="c"&&!Z.run});
+Object.defineProperty(gPl,"line",{get:()=>[V(CX,CY+1*KA,0),V(CX,CY+4*KA,0)]});
+const goC=new THREE.Group();scene.add(goC);mesh(new THREE.CylinderGeometry(.022,.025,.008,28),std(0x1a0a30,.5,.4),CX-.22,.8215,.1,goC);
+const capC=mesh(new THREE.CylinderGeometry(.015,.016,.012,24),std(0xff2e97,.35,.1,.4),CX-.22,.83,.1,goC);
+lab.clickable(goC,doGo,"Бөлшекті жіберу",()=>S.m==="c");
+/* ---------- UI ---------- */
+const LB={a:["Ағын Φ","Теория q/ε₀","Іштегі заряд"],b:["Потенциал φ","Өріс E","Бағыт α"],c:["Ауытқу y","Өріс E","Энергия"]};
+function eng(v){const a=Math.abs(v);return a>=1e6?fmt(v/1e6,2)+" МэВ":a>=1e3?fmt(v/1e3,2)+" кэВ":fmt(v,0)+" эВ"}
+function ui(){Object.keys(MAPK).forEach(id=>{const v=S[MAPK[id]];if(document.activeElement!==$(id))$(id).value=v;$(id+"V").textContent=FMT[id](v)});
+  $("l1").textContent=LB[S.m][0];$("l2").textContent=LB[S.m][1];$("l3").textContent=LB[S.m][2];$("cGo").textContent=Z.run?"⏸ Тоқтату":"▶ Бөлшекті жіберу";
+  $("gTitle").textContent={a:"Ағын Φ сфера радиусына байланысты",b:"Потенциал φ(x) зонд сызығында",c:"Бөлшектің жолы y(x)"}[S.m]}
+const MIS=[{id:"in",t:"Заряд ішінде",d:"Ішкі зарядпен қатар сыртқы заряд қосыңыз: Φ өзгермейді."},
+  {id:"out",t:"Заряд сыртта",d:"Сфераны кішірейтіп (немесе зарядты сүйреп) зарядты сыртқа шығарыңыз: Φ = 0."},
+  {id:"mv",t:"Зонд",d:"Потенциал картасында зондты 3 см-ден артық жылжытыңыз."},
+  {id:"zero",t:"φ = 0",d:"Диполь кезінде φ = 0 нүктесін табыңыз (екі заряд ортасы)."},
+  {id:"par",t:"Парабола",d:"Бөлшекті пластиналардан өткізіңіз (түспесін)."},
+  {id:"hit",t:"Пластинаға түсу",d:"Кернеуді көтеріп, бөлшекті пластинаға түсіріңіз."}];
+const M_=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-10.2-mis"});
+function checkMis(){
+  if(S.m==="a"){if(S.q!==0&&S.qo!==0&&Math.abs(S.c)<S.R)M_.done("in");if(S.q!==0&&Math.abs(S.c)>=S.R-.001)M_.done("out")}
+  if(S.m==="b"){if(Math.abs(S.px-st.mxPx0)>=3)M_.done("mv");if(S.p1===-S.p2&&S.p1!==0&&Math.abs(pot(S.px,S.py,chB()))<5&&e2(S.px,S.py).m>0)M_.done("zero")}
+  if(S.m==="c"&&Z.done){if(Z.hit)M_.done("hit");else M_.done("par")}}
+const gc=$("graph");
+function drawGraph(){const G=graphCtx(gc);if(!G)return;const c=G.c;c.font="12px 'Share Tech Mono'";
+  if(S.m==="a"){const mx=Math.max(1,Math.abs(S.q)+Math.abs(S.qo))*1e-9/E0,ym=nice(mx*1.2,1);G.axes(8,2*ym,"R, см","Φ, В·м",0,-ym);const pts=[];for(let R=2;R<=8.01;R+=.05){const f=((Math.abs(S.c)<R?S.q:0)+(XO<R?S.qo:0))*1e-9/E0;pts.push([G.X(R,8,0),G.Y(f,2*ym,-ym)])}
+    G.line(pts,"#2ef2ff",2.5);G.dot(G.X(S.R,8,0),G.Y(flux(S.q,S.c,S.qo,S.R),2*ym,-ym),"#ff2e97",7);
+    $("fit").textContent="Сфера зарядты қамтығанда ғана Φ нөлден өзгеше. Сыртқы заряд Φ-ге әсер етпейді.";}
+  else if(S.m==="b"){const ch=chB(),xs=[];for(let x=-8;x<=8.01;x+=.2)xs.push([x,pot(x,S.py,ch)]);const ym=nice(2200,1);G.axes(16,2*ym,"x, см","φ, В",-8,-ym);G.line(xs.map(a=>[G.X(a[0],16,-8),G.Y(clamp(a[1],-ym,ym),2*ym,-ym)]),"#2ef2ff",2.5);
+    G.dot(G.X(S.px,16,-8),G.Y(clamp(pot(S.px,S.py,ch),-ym,ym),2*ym,-ym),"#ffe27a",7);$("fit").textContent="Оң заряд жанында φ үлкен оң, теріс заряд жанында теріс. Ортада диполь φ = 0.";}
+  else{const pts=pathPts(),hd=S.d/2,ym=Math.max(hd*1.6,1);G.axes(17,2*ym,"x, см","y, см",-LG,-ym);G.line(pts.map(p=>[G.X(p[0],17,-LG),G.Y(clamp(p[1],-ym,ym),2*ym,-ym)]),"#ffffff55",1.5,[5,4]);
+    if(Z.t>0){const cur=pts.filter(p=>p[0]<=Z.x+1e-6);G.line([...cur.map(p=>[G.X(p[0],17,-LG),G.Y(clamp(p[1],-ym,ym),2*ym,-ym)]),[G.X(Z.x,17,-LG),G.Y(clamp(Z.y,-ym,ym),2*ym,-ym)]],"#ffe27a",2.8)}
+    [-hd,hd].forEach(y=>G.line([[G.X(0,17,-LG),G.Y(y,2*ym,-ym)],[G.X(LP,17,-LG),G.Y(y,2*ym,-ym)]],"#ff2e97",3));
+    $("fit").textContent="Пластиналар арасында жол — парабола. Әр бөлшек үшін ауытқу бағыты өз зарядына байланысты.";}}
+new ResizeObserver(()=>drawGraph()).observe(gc);
+/* ---------- кадр ---------- */
+let lAcc=0,mAcc=0,gAcc=0;
+lab.onUpdate(dt0=>{const d=Math.min(.05,dt0);step(d);
+  updGauss();gsM.scale.setScalar(S.R*KA);chIn.position.x=AX+S.c*KA;chOut.position.x=AX+XO*KA;chIn.material.color.setHex(colQ(S.q));chIn.material.emissive.setHex(colQ(S.q));chOut.material.color.setHex(colQ(S.qo));chOut.material.emissive.setHex(colQ(S.qo));chIn.visible=S.q!==0;chOut.visible=S.qo!==0;
+  lbIn.set("q = "+sg(S.q,0),hex(colQ(S.q)));lbIn.spr.position.set(AX+S.c*KA,AY-S.R*KA-.03,.02);lbIn.spr.visible=S.q!==0;lbOut.set("q′ = "+sg(S.qo,0),hex(colQ(S.qo)));lbOut.spr.position.set(AX+XO*KA,AY+.04,0);lbOut.spr.visible=S.qo!==0;
+  drawPot();sB1.material.color.setHex(colQ(S.p1));sB1.material.emissive.setHex(colQ(S.p1));sB2.material.color.setHex(colQ(S.p2));sB2.material.emissive.setHex(colQ(S.p2));
+  lbB1.set(sg(S.p1,0)+" нКл",hex(colQ(S.p1)));lbB1.spr.position.set(BX-DC/2*KB,YB+.012,.085);lbB2.set(sg(S.p2,0)+" нКл",hex(colQ(S.p2)));lbB2.spr.position.set(BX+DC/2*KB,YB+.012,.085);
+  probe.position.set(BX+S.px*KB,YB+.012,-S.py*KB);
+  {const E=e2(S.px,S.py);if(E.bad)arE.visible=false;else setArrow(arE,BX+S.px*KB,YB+.019,-S.py*KB,E.ex,-E.ey,clamp(.03+.05*Math.log10(1+E.m/5),0,.17))}
+  updCap();
+  {const pp=Z.t>0?cw(Z.x,Z.y):cw(-LG,0);prt.position.copy(pp);
+    if(Z.run&&Z.t>0){if(trN<99){trailPos.set([pp.x,pp.y,0],trN*3);trN++;trailGeo.setDrawRange(0,trN);trailGeo.attributes.position.needsUpdate=true}}
+    lbPart.set(part().n,hex(part().col));lbPart.spr.position.set(CX-(LP/2+LG)*KA+.0,CY+.045,0);
+    lbPl1.set(S.U>0?"+":"0",S.U>0?"#ff5a8a":"#b9a0e0");lbPl1.spr.position.set(CX+LP/2*KA+.02,CY+S.d/2*KA+.02,0);lbPl2.set(S.U>0?"−":"0",S.U>0?"#2ef2ff":"#b9a0e0");lbPl2.spr.position.set(CX+LP/2*KA+.02,CY-S.d/2*KA-.02,0);capC.position.y=Z.run?.826:.83}
+  lAcc+=d;if(lAcc>.15){lAcc=0;ui();const E=e2(S.px,S.py),ph=pot(S.px,S.py,chB());
+    lcdDraw(lcdA,[["Φ",fmt(flux(S.q,S.c,S.qo,S.R),0)+" В·м"],["q ішінде",sg(qIn(),0)+" нКл"]]);
+    lcdDraw(lcdB,[["φ",E.bad?"—":fmt(ph,0)+" В"],["E",E.bad?"—":fmt(E.m,1)+" кВ/м"]]);
+    lcdDraw(lcdC,[["y",fmt(Z.y,2)+" см"],["E",fmt(Ef()/1000,1)+" кВ/м"]])}
+  mAcc+=d;if(mAcc>.3){mAcc=0;checkMis()}
+  gAcc+=d;if(gAcc>.25){gAcc=0;drawGraph()}});
+lab.after=()=>{const o=(i,v)=>$("o"+i).innerHTML=v;
+  if(S.m==="a"){const f=flux(S.q,S.c,S.qo,S.R);o(1,fmt(f,0)+" <small>В·м</small>");o(2,fmt(fth(),0)+" <small>В·м</small>");o(3,sg(qIn(),0)+" <small>нКл</small>");
+    $("say").textContent=Math.abs(S.c)>=S.R?"Заряд сфераның сыртында: ағын нөл, өйткені ішінен өткен сызықтар сыртқа қайта шығады.":S.qo!==0?"Сыртқы заряд ағынды өзгертпейді: Φ тек ішкі зарядқа байланысты.":"Ағын Φ = q / ε₀ — тек сфера ішіндегі зарядқа байланысты.";
+    $("todo").innerHTML="<b>Істеңіз:</b> зарядты сүйреп сфера сыртына шығарыңыз, R-ді өзгертіңіз.";
+    $("hud").textContent=`Гаусс · q = ${sg(S.q,0)} нКл · q′ = ${sg(S.qo,0)} нКл\nΦ = ${fmt(f,0)} В·м`}
+  else if(S.m==="b"){const E=e2(S.px,S.py),ph=pot(S.px,S.py,chB());o(1,E.bad?"—":fmt(ph,0)+" <small>В</small>");o(2,E.bad?"—":fmt(E.m,1)+" <small>кВ/м</small>");o(3,E.bad?"—":sg(E.al,0)+"°");
+    $("say").textContent=E.bad?"Зонд зарядтың үстінде: бұл нүктеде өріс анықталмаған.":"Сары сызық — зондтан өтетін эквипотенциал: онда φ бірдей. Өріс E соған перпендикуляр.";
+    $("todo").innerHTML="<b>Істеңіз:</b> сары зондты сүйреңіз, зарядты басып таңбасын ауыстырыңыз.";
+    $("hud").textContent=`Потенциал · q₁ = ${sg(S.p1,0)} нКл · q₂ = ${sg(S.p2,0)} нКл\nφ = ${E.bad?"—":fmt(ph,0)+" В"} · E = ${E.bad?"—":fmt(E.m,1)+" кВ/м"}`}
+  else{const L=LP*.01,ye=.5*ayf()*Math.pow(L/v0f(),2)*100,E=Ef();o(1,fmt(Z.done||Z.t>0?Z.y:Math.max(-S.d/2,Math.min(S.d/2,ye)),2)+" <small>см</small>");o(2,fmt(E/1000,1)+" <small>кВ/м</small>");o(3,eng(Math.abs(part().q)/QE*S.U0));
+    $("say").textContent=Z.hit?"Бөлшек пластинаға түсті. Кернеуді азайтыңыз немесе d-ны үлкейтіңіз.":Z.run?"Бөлшек біртекті өрісте параболамен ауытқып жатыр.":S.U===0?"Кернеу жоқ: бөлшек түзу ұшады.":"Бөлшек зарядына қарай ауытқиды: электрон оң пластинаға, протон теріске қарай.";
+    $("todo").innerHTML="<b>Істеңіз:</b> «Бөлшекті жіберу» түймесін басыңыз.";
+    $("hud").textContent=`Біртекті өріс · ${part().n} · U = ${S.U} В · d = ${fmt(S.d,1)} см\nE = ${fmt(E/1000,1)} кВ/м`}};
+setMode("a");lab.cam(1);lab.start();
+lab.setHint("Зарядты сүйреңіз: сфера ішінде/сыртында Φ қалай өзгереді",6000);
+</script>
+</body>
+</html>
