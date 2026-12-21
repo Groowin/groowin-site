@@ -136,7 +136,7 @@ const flux=x=>Math.pow(1+(x/AC)**2,-1.5);
 const dflux=x=>-3*x/(AC*AC)*Math.pow(1+(x/AC)**2,-2.5);
 const lab=await makeLab({stage:$("stage"),id:"14.1",focus:V(0,.92,0),
   cam:[V(0,1.5,1.9),V(0,.92,0)],
-  cams:[{name:"Жалпы көрініс",p:V(0,1.5,1.9),t:V(0,.92,0)},{name:"Магнит пен орама",p:V(AX,1.13,.5),t:V(AX,.91,0)},{name:"Стержень",p:V(BX,1.2,.48),t:V(BX,.89,0)},{name:"Жарыс",p:V(CX,1.07,.66),t:V(CX,.95,0)},{name:"Бүкіл үстел",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
+  cams:[{name:"Жалпы көрініс",p:V(0,1.5,1.9),t:V(0,.92,0)},{name:"Магнит пен орама",p:V(AX,1.13,.5),t:V(AX,.91,0)},{name:"Стержень",p:V(BX,1.34,.66),t:V(BX,.94,0)},{name:"Жарыс",p:V(CX-.04,1.09,.72),t:V(CX-.05,.945,0)},{name:"Бүкіл үстел",p:V(3.2,2.4,3.8),t:V(0,1.1,0)}],
   board:(x,w,h)=>{x.font="900 62px 'Noto Serif Display',serif";x.fillText("ε = −N ΔΦ/Δt",50,130);x.fillText("ε = B L v",50,250);x.fillText("Ленц: өзгеріске қарсы",50,370)},
   help:`<p class="sub">Сол жақта — магнитті орамаға енгізіп-шығарыңыз. Ортада — стержень өрісте рельспен жүреді. Оң жақта — бірдей үш магнит үш түрлі түтікпен құлайды.</p>`,
   keys:[["1–3","тәжірибе"]],
@@ -187,13 +187,13 @@ mesh(new THREE.BoxGeometry(.0022,.043,.001),bas(0xc33a22),0,.0215,0,needle).cast
 const NE=40,imE=new THREE.InstancedMesh(new THREE.SphereGeometry(.0042,10,8),bas(0xffd23c),NE);imE.frustumCulled=false;scene.add(imE);
 const kAN=knob(AX-.25,0xc33a22);lab.grab(kAN,{tip:"Орам саны N",slider:"aN",line:kLine(AX-.25),enabled:()=>S.m==="a"});
 const lbKA=mkLabel(.02,230);
-let target=null,px=-.1,still=0,eph=0,needleA=0;const hist=[];
+let target=null,px=-.1,still=0,eph=0,needleA=0,moving=0;const hist=[];
 function push(to){target=to;S.peak=0;still=0}
 function updA(d){
   if(target!==null){const stp=S.V*d;S.x=Math.abs(target-S.x)<=stp?target:S.x+Math.sign(target-S.x)*stp}
   /* нақты орын: сүйрегенде жұмсақ ереді, «Итеру» кезінде дәл қозғалады */
   const xm=S.x/100;let nx=target!==null?xm:px+(xm-px)*Math.min(1,d*10);if(Math.abs(xm-nx)<2e-4)nx=xm;
-  const vel=(nx-px)/d,mid=(nx+px)/2;px=nx;if(target!==null&&S.x===target)target=null;
+  const vel=(nx-px)/d,mid=(nx+px)/2;moving=Math.abs(vel)>1e-3?.25:Math.max(0,moving-d);px=nx;if(target!==null&&S.x===target)target=null;
   S.eps=Math.abs(vel)<1e-6?0:-S.N*S.pol*PHI0*dflux(mid)*vel;
   if(Math.abs(S.eps)<.005){still+=d}else{if(still>1.2)S.peak=0;still=0;if(Math.abs(S.eps)>Math.abs(S.peak))S.peak=S.eps}
   S.face=Math.abs(S.eps)<.03?"":S.eps<0?"N":"S";
@@ -202,7 +202,7 @@ function updA(d){
   lbFL.spr.visible=lbFR.spr.visible=!!S.face;
   if(S.face){const L=S.face,R=L==="N"?"S":"N";lbFL.set(L,"#fff",L==="N"?RED:BLUE);lbFR.set(R,"#fff",R==="N"?RED:BLUE);
     lbFL.spr.position.set(AX-.055,.972,ZC);lbFR.spr.position.set(AX+.055,.972,ZC)}
-  lbArr.set(!S.face?"ток жоқ":S.eps>0?"ток →  ↻":"ток ←  ↺");lbArr.spr.position.set(AX,1.003,ZC);
+  lbArr.set(!S.face?(moving>0?"ток әлсіз":"ток жоқ"):S.eps>0?"ток →  ↻":"ток ←  ↺");lbArr.spr.position.set(AX,1.003,ZC);
   needleA+=(-clamp(S.eps/3,-1,1)*1.15-needleA)*Math.min(1,d*14);needle.rotation.z=needleA;
   eph+=clamp(S.eps,-3,3)*d*5;const vis=!!S.face,m=new THREE.Matrix4();
   for(let i=0;i<NE;i++){const u=i/NE*5,a=(u%1)*Math.PI*2+eph,c=AX-.035+Math.floor(u)*.0175;m.makeScale(vis?1:0,vis?1:0,vis?1:0);m.setPosition(c,.91+.0395*Math.sin(a),ZC+.0395*Math.cos(a));imE.setMatrixAt(i,m)}
@@ -298,13 +298,12 @@ function ui(){Object.keys(MAPK).forEach(id=>{const v=S[MAPK[id]];if(document.act
   [1,2,3].forEach(i=>$("l"+i).textContent=LBLS[S.m][i-1]);
   $("go").textContent=S.m==="a"?(Math.abs(S.x)<5?"← Суырып алу":"→ Орамаға енгізу"):S.m==="b"?(runB?"⏸ Тоқтату":"▶ Жүргізу"):"▶ Үшеуін тастау";
   $("gTitle").textContent={a:"ЭҚК уақыт бойынша",b:"Жылдамдық пен ЭҚК",c:"Қай магнит бірінші жетеді?"}[S.m]}
-const MIS=[{id:"cur",t:"Ток туғызу",d:"Магнитті орамаға қозғаңыз: ең үлкен ε 0,1 В-тан асsын."},
+const MIS=[{id:"cur",t:"Ток туғызу",d:"Магнитті орамаға қозғаңыз: ең үлкен ε 0,1 В-тан асып түссін."},
   {id:"fast",t:"Күштірек ток",d:"Жылдамдық пен орам санын арттырып, ε мәнін 1,5 В-қа жеткізіңіз."},
   {id:"lenz",t:"Ленц ережесі",d:"Полюсті аударып, S полюсін жақындатыңыз: ораманың сол жағында да S пайда болсын."},
   {id:"one",t:"Дәл 1 вольт",d:"Стержень тәжірибесінде ε = 1,00 В болсын."},
   {id:"race",t:"Жарыс",d:"Үш магнитті тастап, үшеуінің де жеткенін күтіңіз."},
   {id:"slow",t:"Баяу құлау",d:"Тұтас мыс түтікте магнит 10 секундтан ұзақ құласын."}];
-MIS[0].d="Магнитті орамаға қозғаңыз: ең үлкен ε 0,1 В-тан асып түссін.";
 const M_=makeMissions({list:$("mis"),count:$("misCount"),items:MIS,key:"fizlab-14.1-mis"});M_.render();
 function checkMis(){
   if(S.m==="a"){const p=Math.abs(S.peak);if(p>=.1)M_.done("cur");if(p>=1.5)M_.done("fast");if(S.pol<0&&S.face==="S"&&S.x<-1&&Math.abs(S.eps)>.05)M_.done("lenz")}
@@ -323,8 +322,8 @@ lab.onUpdate(dt0=>{const d=Math.max(.001,Math.min(.05,dt0));S.t+=d;
   gAcc+=d;if(gAcc>.1){gAcc=0;drawGraph()}});
 lab.after=()=>{const o=(i,v)=>$("o"+i).innerHTML=v;let say,todo,hud;
   if(S.m==="a"){o(1,sg(S.eps,2)+" <small>В</small>");o(2,sg(S.peak,2)+" <small>В</small>");o(3,S.face?S.face+" <small>полюс</small>":"—");
-    const coming=S.face===(S.pol>0?"N":"S")&&px<0||S.face===(S.pol>0?"S":"N")&&px>0;
-    say=S.face?(coming?`Магнит жақындап келеді: орама өзін ${S.face} полюс етіп, оны итереді.`:`Магнит алыстап барады: орама оны тартып, ұстап қалғысы келеді.`):Math.abs(S.x)<1?"Магнит орама ішінде тыныш тұр: өріс бар, бірақ өзгермейді, сондықтан ток жоқ.":"Магнит қозғалмай тұр: ток жоқ.";
+    const coming=S.face===(S.pol>0?"N":"S"),near=px<0?S.face:S.face==="N"?"S":"N";
+    say=S.face?(coming?`Магнит жақындап келеді: ораманың магнит жақ беті ${near} полюс болып, оны итереді.`:`Магнит алыстап барады: орама оны тартып, ұстап қалғысы келеді.`):moving>0?"Магнит қозғалып тұр, бірақ ток өте әлсіз: тезірек қозғаңыз немесе орам санын көбейтіңіз.":Math.abs(S.x)<1?"Магнит орама ішінде тыныш тұр: өріс бар, бірақ өзгермейді, сондықтан ток жоқ.":"Магнит қозғалмай тұр: ток жоқ.";
     todo="<b>Істеңіз:</b> магнитті ұстап, орамаға алдымен баяу, кейін тез енгізіңіз.";
     hud=`Магнит пен орама\nε = ${sg(S.eps,2)} В\nN = ${S.N}`}
   else if(S.m==="b"){const q=rod_();o(1,fmt(q.e,2)+" <small>В</small>");o(2,fmt(q.I,2)+" <small>А</small>");o(3,fmt(q.F*1000,0)+" <small>мН</small>");
