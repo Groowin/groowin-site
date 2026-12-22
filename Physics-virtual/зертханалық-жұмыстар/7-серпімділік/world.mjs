@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { SPRINGS, elastic, leftover, stretch, swing, weight } from "./model.mjs";
+import { PUSH_MAX, SPRINGS, elastic, leftover, stretch, swing, weight } from "./model.mjs";
 import { seeded, paint, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
 /* Көкбазардағы дүңгіршек. 1 см ұзару — CM бірлік; ZERO — созылмаған серіппенің ұшы. */
@@ -40,7 +40,7 @@ export function createWorld(canvas) {
       for (const [k, s] of Object.entries(made)) { const i = kinds.indexOf(k); s.g.visible = i >= 0; if (i >= 0) { s.g.position.x = xs()[i]; s.flag.rotation.y = 0; s.flag.scale.x = i === 1 ? -1 : 1; } } blob.visible = clip.visible = mode === "clay";
     },
     tick(dt, render = true) {
-      W.springs.forEach((s) => { if (s.to !== null) { s.x += (s.to - s.x) * Math.min(1, dt * 20); if (Math.abs(s.to - s.x) < 0.04) s.x = s.to; s.v = 0; s.peak = Math.max(s.peak, s.x > 28 ? s.x : 0); } else if (s.x !== goalOf(s) || s.v) Object.assign(s, swing(s, goalOf(s), dt)); const m = made[s.kind], len = HANG - endY(s.x); m.draw(len); m.end.position.y = -len; });
+      W.springs.forEach((s) => { if (s.to !== null) { s.x += (s.to - s.x) * Math.min(1, dt * 20); if (Math.abs(s.to - s.x) < 0.04) s.x = s.to; s.v = 0; s.peak = Math.max(s.peak, s.x > 28 ? s.x : 0); } else if (s.x !== goalOf(s) || s.v) { Object.assign(s, swing(s, goalOf(s), dt)); if (s.x < PUSH_MAX) Object.assign(s, { x: PUSH_MAX, v: Math.abs(s.v) * 0.3 }); } const m = made[s.kind], len = HANG - endY(s.x); m.draw(len); m.end.position.y = -len; });
       const y = endY(W.springs[0].x) - 0.3; bags.forEach((b, i) => { const p = W.spare[i], on = i < W.hung; b.visible = Boolean(p) || on; if (on) b.position.set(HOLD[i][0], y + 0.05 - (i > 1 ? 0.06 : 0), HOLD[i][1]); else if (p) b.position.set(p.x, p.y, 0.1); }); fruit.visible = Boolean(W.fruitAt) || W.fruitOn; if (W.fruitOn) fruit.position.set(0, y, 0); else if (W.fruitAt) fruit.position.set(W.fruitAt.x, W.fruitAt.y, 0.1);
       if (blob.visible) { if (W.doughTo !== null) W.dough += (Math.max(W.dough, W.doughTo) - W.dough) * Math.min(1, dt * 14); const h = 0.34 * (1 + W.dough * CM / 0.68), r = Math.sqrt(1 / (h / 0.34)), low = ZERO - W.dough * CM; blob.position.set(xs()[1], 0, 0); clay.scale.set(r, h / 0.34, r); clay.position.y = low + h; clip.position.set(xs()[1], (HANG + low + 2 * h) / 2, 0); clip.scale.y = HANG - low - 2 * h + 0.08; blob.getObjectByName("ring").position.y = low - 0.06; }
       st.draw(dt, render);

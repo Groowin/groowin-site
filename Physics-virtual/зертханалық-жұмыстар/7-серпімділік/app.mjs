@@ -8,13 +8,13 @@ import { createLesson, orbit, startLab } from "../ортақ/lesson-ui.mjs";
 import { createGrips } from "../ортақ/grips.mjs";
 
 const S = {}, sound = createSound(), SPOTS = [1.75, 2.3, 2.85].map((x) => ({ x, y: 1.27 })), LINE_X = 20, DOUGH_MAX = 22, COLORS = { thin: "#c77410", mid: "#5d6b77", thick: "#2c6fb3" };
-const CHART = { mx: 25, mf: 60, sx: 5, sf: 10 }, CLEAN = { chart: CHART, lines: [], pts: [], trail: [], back: null, guess: 0, marks: [], mark: null, secret: false, follow: false }, V = { ...CLEAN };
+const CHART = { mx: 25, mf: 60, sx: 5, sf: 10 }, CLEAN = { chart: CHART, lines: [], pts: [], trail: [], back: null, guess: 0, marks: [], mark: null, snap: 0, secret: false, follow: false }, V = { ...CLEAN };
 let world, ui, overlay, chart, onHang = null, onLetGo = null, onLine = null, onMark = null, tick = null;
 const ruler = (kind, to) => ({ k: SPRINGS[kind].k, color: COLORS[kind], to }), unit = () => { const a = world.screen(0, 0), b = world.screen(0, 1); return Math.abs(b[1] - a[1]); }, first = () => world.W.springs[0], thing = () => world.W.fruitAt || world.W.spare.find(Boolean);
 /* Серіппенің ілмегі: қолмен созғанда ұзару бүтін сантиметрмен жүреді */
 const hookGrip = (i) => ({
   name: i ? "Оң жақ серіппенің ілмегі" : "Серіппенің ілмегі", drop: true, at() { const s = world.W.springs[i]; return s ? world.screen(world.xs()[i], world.endY(s.x) - 0.28) : [-99, -99]; },
-  start() { const s = world.W.springs[i]; ui.say("", ""); s.to = Math.round(s.x); return s.to; }, move(from, dx, dy) { const s = world.W.springs[i]; if (s?.to === null || !s) return; const to = Math.round(bound(from + dy / unit() / world.CM, PUSH_MAX, PULL_MAX)); if (to !== s.to) { s.to = to; sound.creak(Math.max(0, to), s.k); } },
+  start() { const s = world.W.springs[i]; ui.say("", ""); s.to = Math.round(s.x); return s.to; }, move(from, dx, dy) { const s = world.W.springs[i]; if (s?.to === null || !s) return; const near = Math.round(bound(from + dy / unit() / world.CM, PUSH_MAX, PULL_MAX)), to = V.snap && Math.abs(near - V.snap) <= 1 ? V.snap : near; if (to !== s.to) { s.to = to; sound.creak(Math.max(0, to), s.k); } },
   nudge(dir) { const s = world.W.springs[i]; if (s.to !== null) s.to = bound(s.to - dir * 5, PUSH_MAX, PULL_MAX); }, up() { const s = world.W.springs[i]; if (!s || s.to === null) return; const at = s.to; Object.assign(s, { x: at, to: null, peak: at > LIMIT ? Math.max(at, s.peak) : s.peak }); if (Math.abs(at) > 2) sound.boing(Math.abs(at)); onLetGo?.(i, at); }, say: () => `${world.W.springs[i]?.to ?? 0} сантиметр`,
 });
 const grips = createGrips(byId("hands"), {
@@ -34,7 +34,7 @@ function reset() { onHang = onLetGo = onLine = onMark = tick = null; Object.assi
 function question(t, api, kind = t.check ? "number" : "choice") { arm(); api.head(t.ask, ""); api.builtin[kind](t, api); if (kind === "number" && matchMedia("(hover:hover)").matches) api.body.querySelector("input").focus({ preventScroll: true }); }
 /* Созу жолы: серпімділік шегіне дейін түзу, одан әрі жатыңқы */
 const stretchPath = (k, x) => [[0, 0], [Math.min(x, LIMIT), loading(k, Math.min(x, LIMIT))], ...(x > LIMIT ? [[x, loading(k, x)]] : [])];
-const allMarks = () => Array.from({ length: 13 }, (_, i) => ({ cm: stretch(SPRINGS.mid.k, i * 5), text: i % 2 ? "" : i ? `${i * 5} Н` : "0" })).filter((q) => q.cm <= 30);
+const allMarks = () => Array.from({ length: 13 }, (_, i) => ({ cm: stretch(SPRINGS.mid.k, i * 5), text: i % 2 ? "" : i ? `${i * 5} Н` : "0" })).filter((q) => q.cm <= 25);
 const types = {
   both(t, api) { world.set({ mode: "clay" }); arm("end0", "dough"); const done = new Set(); onLetGo = (i, at) => { if (at < 6) { api.fail("Батыл тарт: 6 см-ден асыр."); return; } done.add(i); if (done.size < 2) { api.say("good", i ? "Енді серіппені тарт." : "Енді қамырды тарт."); return; } arm(); api.say("", ""); run(api, async (id) => { await settle(api, id); await api.waiter.pause(500, id); question(t, api); }); }; },
   push(t, api) {
@@ -49,7 +49,7 @@ const types = {
   guess(t, api) { world.set({ hung: 3 }); V.pts = [[5, 10], [10, 20], [15, 30]]; V.lines = [ruler("mid", 15)]; api.builtin.number(t, api); },
   stiff(t, api) { world.set({ hung: 2 }); V.lines = [ruler("mid")]; V.follow = true; api.builtin.number(t, api); },
   pair(t, api) {
-    world.set({ mode: "two", kinds: ["thin", "thick"] }); arm("end0", "end1"); V.chart = { mx: 10, mf: 40, sx: 1, sf: 5 }; V.follow = true; const done = new Set(); onLetGo = (i, at) => {
+    world.set({ mode: "two", kinds: ["thin", "thick"] }); arm("end0", "end1"); V.chart = { mx: 10, mf: 40, sx: 1, sf: 5 }; V.follow = true; V.snap = 5; const done = new Set(); onLetGo = (i, at) => {
       if (at !== 5) { api.fail(`${at} см болды. Дәл 5 см керек.`); return; } const s = world.W.springs[i], f = loading(s.k, 5); if (!done.has(i)) { done.add(i); V.pts = [...V.pts, [5, f]]; V.lines = [...V.lines, ruler(s.kind)]; sound.dot(); } api.say("good", `${i ? "Жуан" : "Жіңішке"} серіппеге ${f} Н кетті.`); if (done.size === 2) { arm(); run(api, async (id) => { await settle(api, id); await api.waiter.pause(1100, id); V.follow = false; api.say("", ""); question(t, api); }); }
     };
   },
@@ -60,8 +60,8 @@ const types = {
   marks(t, api) {
     world.set({ paper: true, spare: [{ ...SPOTS[0] }] }); V.secret = true; V.marks = [{ cm: 0, text: "0" }]; arm("load"); onHang = () => { arm(); run(api, async (id) => {
       await settle(api, id); api.head(t.then, t.thenHint); V.mark = { cm: 10, text: "10 Н" }; arm("mark"); onMark = (cm) => {
-        if (!close(cm, 5, 0.8)) { api.fail("Белгі қызыл тілшенің дәл тұсында тұрсын."); return; } sound.pencil(); V.marks = [...V.marks, { cm: 5, text: "10 Н" }]; V.mark = null; onMark = null; arm();
-        run(api, async (at) => { Object.assign(world.W, { hung: 0 }); first().load = 0; sound.rustle(); await settle(api, at); api.head(t.last, t.lastHint); V.mark = { cm: 25, text: "30 Н" }; arm("mark"); onMark = (c) => { if (!close(c, 15, 1)) { api.fail(close(c, 10, 1) ? "Бұл — 20 Н-ның орны. Тағы бір аралық қос." : "0 мен 10 Н арасын үш рет өлшеп сал."); return; } sound.pencil(); V.marks = [...V.marks, { cm: 15, text: "30 Н" }]; V.mark = null; onMark = null; arm(); run(api, async (q) => { await api.waiter.pause(500, q); world.W.hung = 3; first().load = weight(3); sound.rustle(); await settle(api, q); api.solved(t.good); }); }; });
+        if (!close(cm, 5, 1.5)) { api.fail("Белгі қызыл тілшенің дәл тұсында тұрсын."); return; } sound.pencil(); V.marks = [...V.marks, { cm: 5, text: "10 Н" }]; V.mark = null; onMark = null; arm();
+        run(api, async (at) => { Object.assign(world.W, { hung: 0 }); first().load = 0; sound.rustle(); await settle(api, at); api.head(t.last, t.lastHint); V.mark = { cm: 25, text: "30 Н" }; arm("mark"); onMark = (c) => { if (!close(c, 15, 1.5)) { api.fail(close(c, 10, 1.5) ? "Бұл — 20 Н-ның орны. Тағы бір аралық қос." : "0 мен 10 Н арасын үш рет өлшеп сал."); return; } sound.pencil(); V.marks = [...V.marks, { cm: 15, text: "30 Н" }]; V.mark = null; onMark = null; arm(); run(api, async (q) => { await api.waiter.pause(500, q); world.W.hung = 3; first().load = weight(3); sound.rustle(); await settle(api, q); api.solved(t.good); }); }; });
       };
     }); };
   },
@@ -69,13 +69,13 @@ const types = {
 };
 function freeMode(api) {
   api.head(FREE.title, FREE.hint); const row = el("div", "opts"), seen = new Set(); let kind = ""; const go = (name) => { kind = name; seen.add(name); world.set({ kinds: [name] }); Object.assign(V, { chart: { mx: 40, mf: 160, sx: 10, sf: 40 }, lines: [...seen].map((n) => ({ ...ruler(n, LIMIT), name: SPRINGS[n].name })), trail: [], back: null, follow: true }); arm("end0"); api.say("", ""); api.refresh(); };
-  tick = () => { const s = first(), x = Math.max(0, s.x); if (s.to !== null && x > LIMIT && x > (V.trail.at(-1)?.[0] || 0) + 0.4) V.trail = stretchPath(s.k, x); }; onLetGo = (i, at) => { if (at > LIMIT) { V.back = [[at, loading(first().k, at)], [leftover(first().k, at), 0]]; api.say("bad", "Серпімділік шегінен астың: серіппе бүлінді. Жаңасын ал."); } };
+  tick = () => { const s = first(), x = Math.max(0, s.x); if (s.to !== null && x > LIMIT && x > (V.trail.at(-1)?.[0] || 0) + 0.4) V.trail = stretchPath(s.k, x); }; onLetGo = (i, at) => { if (at > LIMIT) { const { k, peak } = first(); V.back = [[peak, loading(k, peak)], [leftover(k, peak), 0]]; api.say("bad", "Серпімділік шегінен астың: серіппе бүлінді. Жаңасын ал."); } };
   for (const [id, s] of Object.entries(SPRINGS)) { const b = api.button("", s.name, () => { sound.click(); go(id); }); row.append(b); api.onRefresh(() => b.setAttribute("aria-pressed", String(kind === id))); } api.body.append(row); go("mid");
 }
 /* Жауап дұрыс болса, тәжірибе оны көзбен растайды */
 const PROOF = { guess(api, id) { world.W.hung = 4; first().load = weight(4); sound.rustle(); return settle(api, id).then(() => { dot(); V.lines = [ruler("mid")]; }); }, async pair(api, id) { const s = world.W.springs[1]; s.to = 8; V.follow = true; await api.waiter.until(() => s.x === 8, id); V.pts = [...V.pts, [8, 32]]; sound.dot(); } };
 ui = createLesson({ id: "spring", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree(api) { reset(); byId("scene").closest(".stage").classList.remove("wide"); freeMode(api); }, onTask(t) { reset(); byId("scene").closest(".stage").classList.toggle("wide", Boolean(t.wide)); }, onSolved(t) { if (t.type === "marks") V.marks = allMarks(); if (t.type === "weigh") V.secret = false; if (PROOF[t.type]) run(ui, (id) => PROOF[t.type](ui, id)); } });
-const picture = () => { const W = world.W, one = W.springs[0], xs = world.xs(); return { z: BOARD_Z, hide: V.secret, springs: W.springs.map((s, i) => ({ x: xs[i], y: world.endY(s.x), f: Math.round(world.force(s) * 2) / 2, pull: s.to !== null ? Math.round(world.force(s) * 2) / 2 : s.load, side: i ? 1 : -1 })), dx: W.mode === "one" && !V.marks.length ? { zero: ZERO, y: world.endY(one.x), cm: one.x, z: BOARD_Z } : null, marks: [...V.marks, ...(V.mark ? [{ ...V.mark, live: true }] : [])].map((q) => ({ y: world.endY(q.cm), text: q.text, live: q.live })) }; };
+const picture = () => { const W = world.W, one = W.springs[0], xs = world.xs(); return { z: BOARD_Z, hide: V.secret, per: V.chart.mf > 60 ? 1.5 / V.chart.mf : 0.034, springs: W.springs.map((s, i) => ({ x: xs[i], y: world.endY(s.x), f: Math.round(world.force(s) * 2) / 2, pull: s.to !== null ? Math.round(world.force(s) * 2) / 2 : s.load, side: i ? 1 : -1 })), dx: W.mode === "one" && !V.marks.length ? { zero: ZERO, y: world.endY(one.x), cm: one.x, z: BOARD_Z } : null, marks: [...V.marks, ...(V.mark ? [{ ...V.mark, live: true }] : [])].map((q) => ({ y: world.endY(q.cm), text: q.text, live: q.live })) }; };
 function sketch() { const s = world.W.springs.find((q) => q.to !== null) || first(), f = world.force(s), live = V.follow && s.x > 0.05 && f >= 0; return { ...V.chart, lines: V.lines, pts: V.pts, trail: V.trail, back: V.back, guess: V.guess ? [LINE_X, V.guess] : null, now: live ? [Math.round(s.x * 5) / 5, Math.round(f * 5) / 5] : null }; }
 startLab({
   font: ["400 30px Pangolin"], home: () => world.home(),
