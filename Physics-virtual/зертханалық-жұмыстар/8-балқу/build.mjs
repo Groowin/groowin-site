@@ -1,5 +1,7 @@
 /* Іске қосу: node build.mjs */
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { buildLab } from "../ортақ/build.mjs";
-buildLab(dirname(fileURLToPath(import.meta.url)), { title: "Балқу және қатаю", place: "Ұлытау ұстаханасы", about: "8-сынып физикасы: балқу, қатаю, балқу температурасы, меншікті балқу жылуы. Ұстаханада көрік басып мұз ерітіп, металдарды пешке салып, қалайыдан асық құятын 3D зертхана.", font: "Tektur:wght@800&family=Golos+Text:wght@400;600;700", stage: '<div id="over"></div><div id="hands"></div><div id="board"></div>' });
+const here = dirname(fileURLToPath(import.meta.url));
+buildLab(here, { title: "Балқу және қатаю", place: "Физика кабинеті", about: "8-сынып физикасы: балқу, қатаю, балқу температурасы, меншікті балқу жылуы. Мұзды, нафталинді және металдарды қыздырып, суытып көретін еркін 3D зертхана.", font: "Onest:wght@400;500;600;700", page: "free.html", stage: readFileSync(join(here, "panel.html"), "utf8") });
