@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const all = Object.entries(M.RIDES), R = M.RIDES;
+test("жол ешқашан кемімейді, секірмейді, арқаннан аспайды", () => { for (const [n, r] of all) { let last = 0; for (let t = 0; t <= M.duration(r); t += 0.5) { const s = M.pathAt(r, t); assert.ok(s >= last && s - last <= 3 + 1e-9, n); last = s; } assert.ok(last <= M.LENGTH, n); assert.ok(M.duration(r) <= M.TIME_MAX, n); } });
+test("графиктің еңістігі берілген жылдамдыққа тең", () => { for (const [n, r] of all) { let at = 0; for (const leg of r) { assert.ok(M.near((M.pathAt(r, at + leg.t) - M.pathAt(r, at)) / leg.t, leg.v), n); at += leg.t; } } });
+test("бірқалыпты сапар: әр 10 с сайын 40 м, 60 с ішінде 240 м", () => { const b = M.beats(R.even, 60); assert.equal(b.length, 7); b.slice(1).forEach(([, s], i) => assert.equal(s - b[i][1], 40)); assert.equal(M.path(R.even), 240); });
+test("бірқалыпсыз сапарда белгілер арасы әртүрлі", () => { const b = M.beats(R.uneven, 60).map((q) => q[1]); assert.deepEqual(b, [0, 20, 40, 80, 120, 180, 240]); });
+test("жауаптар бүтін: 180 м, 80 с, 5 м/с", () => { assert.equal(M.path(R.fast), 180); assert.equal(M.path(R.slow) / 3, 80); assert.equal(M.path(R.unknown), 200); assert.equal(M.averageSpeed(R.unknown), 5); });
+test("орташа жылдамдыққа тоқтаған уақыт кіреді, жай орта басқа сан береді", () => { assert.equal(M.path(R.stop), 240); assert.equal(M.duration(R.stop), 80); assert.equal(M.averageSpeed(R.stop), 3); assert.notEqual((6 + 2) / 2, 3); assert.notEqual((6 + 0 + 2) / 3, 3); assert.equal(240 / 60, 4); });
+test("бұрыштар: тоқтағанда жол өзгермейді", () => { assert.deepEqual(M.corners(R.stop), [[0, 0], [30, 180], [50, 180], [80, 240]]); assert.deepEqual(M.corners(R.stop, 40), [[0, 0], [30, 180], [40, 180]]); });
+test("берілген графиктерді батырмалармен құрауға болады", () => { for (const r of [R.first, R.second]) { assert.equal(r.length, 3); for (const leg of r) { assert.ok(M.SPEEDS.includes(leg.v)); assert.equal(leg.t, M.LEG_TIME); } } assert.ok(M.sameRide(R.first, M.byLegs([3, 0, 4]))); assert.ok(!M.sameRide(R.first, M.byLegs([3, 1, 4]))); });
+test("кез келген құрама сапар арқанға сыяды", () => { const top = Math.max(...M.SPEEDS); assert.ok(M.path(M.byLegs([top, top, top])) <= M.LENGTH); });
+test("нүктелер: 2 м/с үшін 40, 80, 120 м", () => { assert.ok(M.pointsFit([40, 80, 120])); assert.ok(!M.pointsFit([40, 80, 100])); });
