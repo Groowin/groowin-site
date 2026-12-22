@@ -232,7 +232,7 @@ function createStage(canvas, o = {}) {
 
 
 /* Сан мен бірлігі екі жолға бөлінбейді */
-const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|н|па|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г)\/(с|м)/g, "$1/\u2060$2");
+const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|н|па|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г|Н)\/(с|м|кг)/g, "$1/\u2060$2");
 function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, onFree, onSolved }) {
   const waiter = createWaiter(), reveal = createReveal(), log = new Map(), body = byId("task"), note = byId("note"), next = byId("next"), extra = byId("extra"); let list = [], frozen = false;
   Object.assign(S, { task: 0, free: false, busy: false });
@@ -335,7 +335,7 @@ const bolt = (x, y, dx, dy, t, color) => { const n = Math.hypot(dx, dy); if (n <
 function createMarks(box, ink = "#10353d") {
   let w = 0, h = 0, last = ""; const measure = () => { w = box.clientWidth; h = box.clientHeight; last = ""; }; new ResizeObserver(measure).observe(box); measure();
   return (v) => {
-    const id = JSON.stringify([v, w, h]); if (id === last || !w) return; last = id; const small = w < 480, f = small ? 14 : 19; let o = "";
+    const id = JSON.stringify([v, w, h]); if (id === last || !w) return; last = id; const small = w < 480, f = small ? 14 : w > 1050 && h > 700 ? 25 : 19; let o = "";
     const text = (x, y, s, color, anchor = "middle") => { const n = s.length * f * 0.57, l = anchor === "middle" ? n / 2 : anchor === "end" ? n : 0, X = Math.min(w - 5 - (n - l), Math.max(5 + l, x)); o += `<text x="${fx(X)}" y="${fx(Math.min(h - 6, Math.max(f + 2, y)))}" font-size="${f}" font-weight="700" fill="${color}" text-anchor="${anchor}" stroke="#fff" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${s}</text>`; };
     for (const [a, b, c, d] of v.lines || []) o += `<path d="M${a} ${b}L${c} ${d}" stroke="#fff" stroke-width="5"/><path d="M${a} ${b}L${c} ${d}" stroke="${ink}" stroke-width="2.5" stroke-dasharray="8 6"/>`;
     for (const s of v.spans || []) { const e = 7, p = `M${s.x - e} ${s.y1}H${s.x + e}M${s.x} ${s.y1}V${s.y2}M${s.x - e} ${s.y2}H${s.x + e}`; o += `<path d="${p}" stroke="#fff" stroke-width="7"/><path d="${p}" stroke="${s.color}" stroke-width="3"/>`; text(s.x + (s.left ? -11 : 11), (s.y1 + s.y2) / 2 + f * 0.35, s.s, s.color, s.left ? "end" : "start"); }
@@ -384,7 +384,7 @@ const TASKS = [
   { step: 3, type: "match", scene: true, title: "Қай аспап керек?", hint: "Барометр ауаның қысымын, манометр ыдыстағы газ бен сұйықтың қысымын өлшейді.", options: ["Барометр", "Манометр"], rows: [["Ауа райын болжау", 0], ["Дөңгелектің желі", 1], ["Газ баллоны", 1], ["Ұшақтың биіктігі", 0]], good: "Дұрыс! Ұшақтың биіктік өлшегіші де — барометр.", bad: "Белгіленгенін қайта ойла: ашық ауа ма, жабық ыдыс па?" },
 
   { step: 4, type: "well", title: "Шелекті суға толтыр", hint: "Сорғының тұтқасын жоғары-төмен жүргіз. Клапандарға қара.", good: "Поршень көтерілгенде астында бос орын қалады. Суды сол жаққа ауа итереді.", law: ["Сорғы суды тартпайды", "суды p₀ итереді", "ауа су бетін қысып тұр"] },
-  { step: 4, type: "deep", title: "Су неге шықпай қалды?", hint: "Сорғы енді судан 12 м биікте. Тұтқаны жүргізіп көр.", turn: "Сорғыны төмен түсір", stuck: "Су 10\u00a0м-де тоқтады: ауа одан әрі көтере алмайды. Түсірген соң тұтқаны қайта жүргіз.", good: "Су шықты! Сорғы судан 10\u00a0метрден биік тұрмауы керек.", save: () => ["Сорғының шегі", "10\u00a0м"], law: ["Ауа көтере алатын су", "h = p₀ / (ρ g) = 10 м", "одан тереңнен су асты сорғысы алады"] },
+  { step: 4, type: "deep", title: "Су неге шықпай қалды?", hint: "Сорғы енді судан 12 м биікте. Тұтқаны жүргізіп көр.", turn: "Сорғыны төмен түсір", stuck: "Су 10\u00a0м-де тоқтады: ауа одан әрі көтере алмайды. Түсірген соң тұтқаны қайта жүргіз.", good: "Су шықты! Поршень судан 10\u00a0метрден биік көтерілмеуі керек.", save: () => ["Сорғының шегі", "10\u00a0м"], law: ["Ауа көтере алатын су", "h = p₀ / (ρ g) = 10 м", "одан тереңнен су асты сорғысы алады"] },
 ];
 const FREE = { title: "Өзің зертте", hint: "Аспапты таңда да, қолыңмен істет.", modes: [["cup", "Стақан"], ["orb", "Шар"], ["peak", "Шың"], ["mano", "Манометр"], ["well", "Сорғы"]], paper: "Қағазды алып таста", again: "Қайта құй", air: "Шарға ауа жібер", empty: "Шелекті төк" };
 
@@ -512,7 +512,7 @@ const types = {
   peak(t, api) { world.set("peak"); grips.arm(["man"]); later(api, async (id) => { await api.waiter.until(() => W().way > 0.985, id); W().way = 1; V.held = false; grips.arm([]); await api.waiter.pause(900, id); question(t, api); }); },
   mano(t, api) { world.set("mano"); grips.arm(["bulb"]); onSqueeze = (cm) => { if (cm !== NEED_CM) { api.fail(cm ? `${cm} см болды. 20 см-де босат.` : "Шарды төмен қарай бас."); return; } V.hold = true; grips.arm([]); question(t, api); }; },
   well(t, api) { world.set("well", { pump: wellStart(6) }); grips.arm(["handle"]); onWell = (was, now) => { if (now.out < 1) return; onWell = null; V.held = false; grips.arm([]); api.solved(t.good); }; },
-  deep(t, api) { world.set("well", { pump: wellStart(12) }); grips.arm(["handle"]); let tries = 0; onWell = (was, now) => { if (now.out >= 0.6) { onWell = null; V.held = false; grips.arm([]); api.solved(t.good); return; } if (now.up && !was.up && was.level >= LIMIT) { tries += 1; if (tries === 1) { V.line = true; sound.knock(); api.head(t.turn, t.stuck); grips.arm(["handle", "rig"]); } } }; },
+  deep(t, api) { world.set("well", { pump: wellStart(12) }); grips.arm(["handle"]); let tries = 0; onWell = (was, now) => { if (now.out >= 0.6) { onWell = null; V.held = false; grips.arm([]); api.solved(t.good); return; } if (now.up && !was.up && !now.wet && !canPump(now.base) && was.level >= Math.min(now.base, LIMIT)) { tries += 1; if (tries === 1) { V.line = true; sound.knock(); api.head(t.turn, t.stuck); grips.arm(["handle", "rig"]); } else api.head(t.turn, `Көтерілгенде поршень судан ${String(now.base + STROKE_M).replace(".", ",")}\u00a0м биікте болады. 10\u00a0м-ден аспасын: сорғыны тағы түсір.`); } }; },
 };
 function freeMode(api) {
   const row = el("div", "opts wrap"), tools = el("div", "opts wrap"); let mode = "cup"; api.head(FREE.title, FREE.hint); const tool = (name, act) => tools.append(api.button("", name, () => { api.say("", ""); act(); }));

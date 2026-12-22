@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ROOF, TANK, TIGHT, WIDE, columnCm, comma, digits, dropCm, dropPa, flies, isNear, jetRange, jetSpeed, liftN, speedAt, windPa } from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("S·v барлық жерде бірдей", () => { for (let s = TIGHT; s <= WIDE; s += 0.5) near(s * speedAt(1, s), WIDE); });
+test("4 см² жерде 3 м/с, 4000 Па, 40 см", () => { near(speedAt(1, 4), 3); near(dropPa(1, 4), 4000); near(dropCm(1, 4), 40); near(columnCm(1, 4), 50); });
+test("су тұрса, бағандар тең", () => near(dropCm(0, 4), 0));
+test("ең тар жерде де баған түтіктен түспейді", () => assert.ok(columnCm(1, TIGHT) > 25));
+test("40 м/с жел шатырды көтереді, 35 м/с көтермейді", () => { near(windPa(40), 1000); near(liftN(40), 50000); assert.ok(flies(40) && !flies(35)); assert.equal(ROOF.weight, 45000); });
+test("тесіктен шыққан судың жылдамдығы", () => { near(jetSpeed(0.2), 2); near(jetSpeed(0.8), 4); near(jetSpeed(1.25), 5); });
+test("тесік тереңдеген сайын су алысқа түседі", () => { for (let h = TANK.min; h < TANK.max - 0.05; h += 0.05) assert.ok(jetRange(h + 0.05) > jetRange(h)); });
+test("сандар қазақша жазылады", () => { assert.equal(digits(50000), "50\u00a0000"); assert.equal(comma(2.44), "2,4"); assert.ok(isNear(4000, 4000) && !isNear(4100, 4000)); });
