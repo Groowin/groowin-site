@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { MATTER, OVEN, cooled, fusion, heatAt, stateAt, warmUp } from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("200 г мұзды балқытуға 68 кДж керек", () => near(fusion("ice"), 68000));
+test("мұз еріп жатқанда температура 0 °C-та тұрады", () => { const a = warmUp("ice"); for (const f of [0.01, 0.3, 0.99]) { const s = stateAt("ice", a + 68000 * f); assert.equal(s.t, 0); near(s.part, f); } });
+test("балқуға дейін қатты, кейін түгел сұйық", () => { assert.equal(stateAt("ice", 0).t, -20); assert.equal(stateAt("ice", 1000).part, 0); const s = stateAt("ice", heatAt("ice", 20)); near(s.t, 20); assert.equal(s.part, 1); });
+test("1000 °C пеште қалайы мен алюминий балқиды, темір балқымайды", () => { for (const [k, part] of [["tin", 1], ["aluminium", 1], ["iron", 0]]) assert.equal(stateAt(k, heatAt(k, OVEN)).part, part); });
+test("heatAt пен stateAt кері функциялар", () => { for (const k of Object.keys(MATTER)) for (const d of [-15, 40]) near(stateAt(k, heatAt(k, MATTER[k].melt + d)).t, MATTER[k].melt + d); });
+test("қалайы суығанда 232 °C-та кідіреді, сонда 11,8 кДж бөлінеді", () => { let q = heatAt("tin", 300), first = 0, last = 0; for (let i = 0; i < 4000; i++) { const s = stateAt("tin", q); if (s.part < 1 && s.part > 0) { first ||= q; last = q; assert.equal(s.t, 232); } q = cooled("tin", q, 0.05, 1); } near((first - last) / 11800, 1, 0.01); assert.ok(stateAt("tin", q).t < 60); });
