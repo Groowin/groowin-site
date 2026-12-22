@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ROPE_MAX, STIFF, SURFACES, contact, friction, press, same, tow, within } from "./model.mjs";
+test("ағаш үстіндегі 20, 30, 40 кг: 60, 90, 120 Н", () => { for (const [m, f] of [[20, 60], [30, 90], [40, 120]]) assert.ok(same(friction("wood", m), f)); });
+test("μ = F : N жүкке тәуелсіз", () => { for (const m of [20, 30, 50]) assert.ok(same(friction("steel", m) / press(m), 0.2)); });
+test("әлсіз тартқанда жәшік жылжымайды, үйкеліс тартуға тең", () => { const r = tow(0, 28 / STIFF, 60); assert.equal(r.crate, 0); assert.ok(same(r.force, 28)); });
+test("шектен асқанда жәшік жүреді, күш тұрақты", () => { const a = tow(0, 1, 60), b = tow(a.crate, 2.5, 60); assert.ok(same(a.force, 60) && same(b.force, 60)); assert.ok(same(a.crate, 1 - 60 / STIFF) && same(b.crate, 2.5 - 60 / STIFF)); });
+test("қол кері қайтса, жәшік артқа жүрмейді", () => { const r = tow(1, 0.5, 60); assert.equal(r.crate, 1); assert.equal(r.force, 0); });
+test("май 4 есе, арба 15 есе азайтады", () => { assert.ok(same(friction("steel", 20) / friction("oil", 20), 4)); assert.ok(same(friction("wood", 20) / friction("cart", 20), 15)); });
+test("90 Н арқан 50 кг-ды тек арбамен көтереді", () => { for (const k of ["wood", "rubber", "steel"]) assert.ok(friction(k, 50) > ROPE_MAX); assert.ok(friction("cart", 50) < ROPE_MAX); });
+test("үлкейткіштегі беттер бір-біріне кірмейді, бір жерде тиеді; май ажыратады", () => { for (const shift of [0, 7, 31]) { const c = contact(shift, 60); const gaps = c.us.map((_, i) => c.up[i] - c.low[i]); assert.ok(Math.min(...gaps) > -1e-9 && Math.min(...gaps) < 1e-9); const o = contact(shift, 60, 9); assert.ok(Math.min(...o.us.map((_, i) => o.up[i] - o.low[i])) > 8.9); assert.equal(o.touch, null); } });
+test("барлық μ оң, шектеу жұмыс істейді", () => { assert.ok(Object.values(SURFACES).every((s) => s.mu > 0)); assert.equal(within(9, 0, 3), 3); });
