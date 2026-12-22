@@ -12,6 +12,7 @@ if (window.parent !== window) document.documentElement.classList.add("framed");
 
 /* ── Кран қимылы ── */
 class Stopped extends Error {}
+const stopped = (e) => { if (!(e instanceof Stopped)) throw e; };
 const until = (test, id) => new Promise((ok, no) => waiting.push({ test, id, ok, no }));
 const arrived = (id) => until(() => Math.abs(W.goalX - W.trolleyX) < 0.02 && Math.abs(W.goalY - W.loadY) < 0.02, id);
 const go = async (id, x, y) => { if (y !== null) W.goalY = y; await arrived(id); if (x !== null) W.goalX = x; await arrived(id); };
@@ -19,6 +20,7 @@ async function bring(name, id, y) {
   if (loadName !== name || !W.held) {
     W.fast = 2.6; W.measure = false; await go(id, QUAY_X, TOP_Y); world.setLoad(name ? LOADS[name] : null); loadName = name; if (name) sound.clank(); world.drain(); await go(id, name ? HOME_X : null, null);
   }
+  if (name && Math.abs(W.trolleyX - HOME_X) > 0.02) { W.fast = 2.6; W.measure = false; await go(id, HOME_X, TOP_Y); }
   W.measure = true; if (y !== undefined && Math.abs(W.goalY - y) > 0.01) { if (y > 0) world.drain(); W.goalY = y; } await arrived(id); W.fast = 1;
 }
 
@@ -47,7 +49,7 @@ const VIEW = {
     f.onsubmit = async (e) => {
       e.preventDefault(); sound.start(); if (b.disabled) return; const v = parse(i.value); if (Number.isNaN(v)) return note("Мұнда сан жаз.", false);
       if (!near(v, t.target, t.tol)) return wrong(t.bad);
-      right(); b.disabled = i.readOnly = true; setLog(t.log, `${t.unit === "Н" ? num(t.target) : t.target} ${t.unit}`); note("Дұрыс!", true); const id = run; await wait(1000); if (id === run) open(index + 1);
+      right(); i.blur(); b.disabled = i.readOnly = true; setLog(t.log, `${t.unit === "Н" ? num(t.target) : t.target} ${t.unit}`); note("Дұрыс!", true); const id = run; await wait(1000); if (id === run) open(index + 1);
     };
   },
   dip() { $("down").classList.add("call"); },
@@ -64,10 +66,10 @@ const VIEW = {
     until(() => !locked && world.sunk() > 0.999 && (!t.depth || W.loadY < t.depth), id).then(() => { now.textContent = `Fᴀ = ${num(a)} − ${num(p)} = ${N(t.force)}`; list.hidden = false; W.showUp = true; $("down").classList.remove("call"); sound.click(); reveal(list); }, () => {});
   },
   fate(t, box) {
-    const load = LOADS[t.load], a = weight(load.mass), p = lift(1, load.volume), f = el("div", "force"); for (const [name, v] of [["Fа", a], ["Fᴀ", p]]) { const r = el("div"), i = el("i"); i.style.width = `${v / 27 * 100}%`; r.append(el("span", "", name), i, el("span", "", N(v))); f.append(r); }
-    box.append(el("p", "hint", "Fа — ауырлық күші, Fᴀ — Архимед күші."), f, picker(FATES, async (i, b, l) => {
-      if (!W.held || W.goalY !== W.loadY) return; freeze(l, b); const id = run, ok = i === t.answer; W.showUp = W.showDown = true; world.release(); sound.clank(); world.bubble(0.4, W.body.y, 0, 14); W.goalY = TOP_Y;
-      try { await wait(500); let calm = 0; await until(() => (calm = Math.abs(W.body.v) < 0.03 ? calm + 1 : 0) > 14, id); } catch { return; }
+    const load = LOADS[t.load], a = weight(load.mass), p = lift(1, load.volume), f = el("div", "force"); for (const [name, v] of [["Ауырлық күші", a], ["Архимед күші", p]]) { const r = el("div"), i = el("i"); i.style.width = `${v / 27 * 100}%`; r.append(el("span", "", name), i, el("span", "", N(v))); f.append(r); }
+    box.append(f, picker(FATES, async (i, b, l) => {
+      freeze(l, b); const id = run, ok = i === t.answer; W.showUp = W.showDown = true; world.release(); sound.clank(); world.bubble(0.4, W.body.y, 0, 14); W.goalY = TOP_Y;
+      try { await wait(500); if (id !== run) return; let calm = 0; await until(() => (calm = Math.abs(W.body.v) < 0.03 ? calm + 1 : 0) > 14, id); } catch (e) { return stopped(e); }
       if (!firstTry.has(index)) firstTry.set(index, ok); (ok ? sound.good : sound.bad)(); note(`${ok ? "Дәл болжадың." : "Болжам дәл келмеді."} ${t.note}`, ok); nextButton();
     }));
   },
@@ -81,7 +83,7 @@ const VIEW = {
         world.party(false); if (W.ship.mass > SHIP.mass) world.showShip(true); W.fast = 3.4;
         for (let i = 0; i < count; i++) { await go(id, QUAY_X, 2.85); world.pick(i); sound.clank(); const [x, y] = world.slotAt(i); W.goalX = x; await arrived(id); W.goalY = y; await until(() => { W.goalY = world.slotAt(i)[1]; return Math.abs(W.goalY - W.loadY) < 0.03; }, id); world.drop(i); sound.clank(); W.goalY = 2.85; await arrived(id); if (shipState(i + 1).state === "sunk") { world.sink(); sound.splash(1.4); break; } }
         W.goalX = QUAY_X; await until(() => Math.abs(W.ship.v) < 0.05, id); await wait(500); if (id !== run) return;
-      } catch { return; }
+      } catch (e) { return stopped(e); }
       W.fast = 1; const s = shipState(count).state;
       if (s === "full") { right(); world.party(true); world.night(1); document.body.classList.add("eve"); sound.horn(); note("Кеме дәл ақ сызықта. Жолға шығуға дайын!", true); setLog("Кемеге тиелген жүк", `${count} контейнер`); return nextButton("Қорытынды"); }
       wrong(s === "light" ? "Кеме жеңіл: сызық судан жоғары тұр. Тағы жүк сияды." : s === "over" ? "Сызық судың астында қалды. Жүк артық." : "Кеме батып кетті! Ығысқан су мұндай салмақты көтере алмайды."); [less, more, start].forEach((b) => { b.disabled = false; });
@@ -92,21 +94,21 @@ const VIEW = {
 /* Телефонда жаңа тапсырма әрқашан модельдің дәл астынан басталады */
 const toTop = () => { const top = document.querySelector(".top").offsetHeight; if (matchMedia("(max-width:860px)").matches && scrollY > top) scrollTo({ top, behavior: "smooth" }); };
 async function open(i) {
-  run++; const id = run; waiting.splice(0).forEach((w) => w.no(new Stopped())); index = i; misses = 0; const t = TASKS[i], box = $("task"); steps(); canMove(false); $("down").classList.remove("call"); W.showUp = !!t?.up; W.showDown = false; hold = 0; dragging = null;
+  run++; const id = run; waiting.splice(0).forEach((w) => w.no(new Stopped())); index = i; misses = 0; const t = TASKS[i], box = $("task"); steps(); canMove(false); $("down").classList.remove("call"); W.showUp = !!t?.up; W.showDown = false; hold = 0; dragging = null; document.body.classList.remove("typing");
   const prev = TASKS[i - 1]; if (prev && prev.s !== t?.s) { finished.add(prev.s); steps(); }
   if (!t) return finish();
   box.replaceChildren(el("h2", "", t.text)); if (t.hint) box.append(el("p", "hint", t.hint)); const slot = el("div"); slot.id = "note"; slot.className = "note"; slot.setAttribute("role", "status");
-  document.body.classList.toggle("still", !t.move); VIEW[t.kind](t, box); box.append(slot); $("dials").classList.toggle("hide", t.kind === "ship" || t.kind === "fate"); toTop();
+  document.body.classList.toggle("still", !t.move); VIEW[t.kind](t, box); box.append(slot); const late = t.kind === "fate" || t.kind === "ship", wait1 = el("p", "hint", "Кран дайындалып жатыр…"); if (late) { box.querySelectorAll("button").forEach((b) => { b.disabled = true; }); box.append(wait1); } $("dials").classList.toggle("hide", t.kind === "ship" || t.kind === "fate"); toTop();
   try {
     const ship = t.kind === "ship"; if (ship !== W.ship.on) { if (ship) { W.fast = 2.6; await bring(null, id); W.goalX = QUAY_X; } world.showShip(ship); world.look(ship ? "ship" : ""); } if (!ship) { world.night(0); world.party(false); document.body.classList.remove("eve"); }
     const want = t.liquid || "water"; if (want !== liquid) { W.goalY = TOP_Y; W.fast = 2.6; await arrived(id); liquid = want; world.liquid(want); world.drain(); }
-    if (!ship) await bring(t.load, id, t.wet && world.sunk() < 1 ? -1.4 : t.start); if (id !== run) return; W.fast = 1; canMove(!!t.move);
+    if (!ship) await bring(t.load, id, t.wet && world.sunk() < 1 ? -1.4 : t.start); if (id !== run) return; W.fast = 1; canMove(!!t.move); if (late) { box.querySelectorAll("button").forEach((b) => { b.disabled = false; }); wait1.remove(); }
     if (t.kind === "dip") { await until(() => world.sunk() > 0.999, id); $("down").classList.remove("call"); W.showUp = true; right(); note("Ал, батты! Таразыдағы санды байқа.", true); await wait(1300); if (id === run) open(index + 1); }
-  } catch (e) { if (!(e instanceof Stopped)) throw e; }
+  } catch (e) { stopped(e); }
 }
 function finish() {
   finished.add(4); steps(); const box = $("task"), answered = [...firstTry].filter(([i]) => TASKS[i].kind !== "dip"), all = answered.length, good = answered.filter(([, ok]) => ok).length, law = el("div", "law"); $("dials").classList.add("hide");
-  law.append(el("p", "", "Ығысқан сұйықтың салмағы қандай болса, Архимед күші сондай."), el("b", "", "Fᴀ = ρ·g·V")); const d = el("dl", "cmp"); for (const [a, b] of [["Fа > Fᴀ", "батады"], ["Fа = Fᴀ", "су ішінде қалады"], ["Fа < Fᴀ", "қалқып шығады"]]) d.append(el("dt", "", a), el("dd", "", b));
+  law.append(el("p", "", "Ығысқан сұйықтың салмағы қандай болса, Архимед күші сондай."), el("b", "", "Fᴀ = ρ·g·V")); const d = el("dl", "cmp"); for (const [a, b] of [["Ауырлық күші үлкен", "батады"], ["Екі күш тең", "су ішінде қалады"], ["Архимед күші үлкен", "қалқып шығады"]]) d.append(el("dt", "", a), el("dd", "", b));
   const again = el("button", "go", "Басынан бастау"); again.type = "button"; again.onclick = () => { log.clear(); firstTry.clear(); finished.clear(); $("log").replaceChildren(); open(0); };
   toTop(); box.replaceChildren(el("h2", "", "Кеме жолға шықты!"), el("p", "", `Бірінші реттен дұрыс жауап: ${good} / ${all}.`), law, d, again);
   try { const k = "alaqan-done", s = new Set(JSON.parse(localStorage.getItem(k) || "[]")); s.add("archimedes"); localStorage.setItem(k, JSON.stringify([...s])); } catch { /* жад жабық болса, белгі сақталмайды */ }
