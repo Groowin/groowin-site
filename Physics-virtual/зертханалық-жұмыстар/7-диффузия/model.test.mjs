@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BEANS, GRAIN, MILLET, createGrains, dye, evenness, filmThick, mixed, spreadRate, thickness } from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+const rnd = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+test("200 мл мен 100 мл қосылса, 300-ден аз болады", () => { near(mixed(MILLET), 240); near(mixed(30), BEANS); assert.ok(mixed(MILLET) < BEANS + MILLET); });
+test("судың тұтқырлығы 20 °C-та шамамен 1 мПа·с", () => near(thickness(20), 1, 0.02));
+test("ыстық суда диффузия 4–5 есе жылдам", () => { near(spreadRate(10), 1); assert.ok(spreadRate(80) > 4 && spreadRate(80) < 5); });
+test("бояу мөлшері сақталады және ақырында теңеседі", () => { for (const t of [0.02, 0.1, 0.5]) { let sum = 0; for (let i = 0; i < 200; i++) sum += dye((i + 0.5) / 200, t) / 200; near(sum, 1, 1e-3); } assert.ok(evenness(0.02) < 0.01); assert.ok(evenness(1) > 0.99); });
+test("қабықшаның қалыңдығы 2 нм", () => near(filmThick() * 1e6, 2));
+for (const kind of ["solid", "liquid", "gas"]) test(`${kind}: бөлшектер лупадан шықпайды`, () => { const g = createGrains(kind, rnd()); for (let i = 0; i < 1500; i++) g.step(1 / 60); for (const p of g.list) assert.ok(Math.hypot(p.x, p.y) <= 1 - GRAIN + 0.03 && Number.isFinite(p.x)); });
+test("қатты денеде бөлшек орнында, сұйықта орын ауыстырады", () => { const move = (kind) => { const g = createGrains(kind, rnd()), at = g.list.map(({ x, y }) => [x, y]); for (let i = 0; i < 1200; i++) g.step(1 / 60); return Math.max(...g.list.map((p, i) => Math.hypot(p.x - at[i][0], p.y - at[i][1]))); }; assert.ok(move("solid") < 0.08); assert.ok(move("liquid") > 0.4); });

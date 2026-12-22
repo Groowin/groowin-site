@@ -1,0 +1,2 @@
+/* Төменгі науа: [{ name, value, part (0…1), tone }] */
+export function createTray(box) { let last = ""; return (items) => { const id = JSON.stringify(items); if (id === last) return; last = id; box.innerHTML = items.map((t) => `<div class="cell ${t.tone}"><p><span>${t.name}</span><b>${t.value}</b></p><i aria-hidden="true"><u style="width:${(Math.min(1, t.part) * 100).toFixed(0)}%"></u></i></div>`).join(""); }; }
