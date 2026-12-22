@@ -157,12 +157,14 @@ function createStage(canvas, o = {}) {
 
 /* Сабақ қозғалтқышы: тапсырма, жауап тексеру, кезең, жазба. Мәтін мен 3D әр зертханада өз алдына. */
 
+/* Сан мен бірлігі екі жолға бөлінбейді */
+const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0");
 function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, onFree, onSolved }) {
   const waiter = createWaiter(), reveal = createReveal(), log = new Map(), body = byId("task"), note = byId("note"), next = byId("next"), extra = byId("extra"); let list = [], frozen = false;
   Object.assign(S, { task: 0, free: false, busy: false });
   const api = {
     S, waiter, body, get frozen() { return frozen; }, get task() { return S.free ? { type: "free" } : tasks[S.task]; }, get last() { return S.task === tasks.length - 1; },
-    say(kind, text) { note.className = `note ${kind}`; note.textContent = text || ""; if (text) reveal.show(next.hidden ? note : next); },
+    say(kind, text) { note.className = `note ${kind}`; note.textContent = tie(text || ""); if (text) reveal.show(next.hidden ? note : next); },
     button(cls, text, act) { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", act); return b; },
     refresh() { list.forEach((f) => f()); }, onRefresh(f) { list.push(f); f(); },
     lock(on) { S.busy = on; api.refresh(); },
@@ -181,7 +183,7 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
       waiter.next(); const t = tasks[i], first = i === tasks.findIndex((q) => q.step === t.step); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
     },
     free() { waiter.next(); Object.assign(S, { free: true, busy: false }); frozen = false; list = []; clear(); onFree(api); mark(); toTop(); },
-    head(title, hint) { body.replaceChildren(el("h2", "", title)); if (hint) body.append(el("p", "hint", hint)); },
+    head(title, hint) { body.replaceChildren(el("h2", "", tie(title))); if (hint) body.append(el("p", "hint", tie(hint))); },
   };
   const clear = () => { api.say("", ""); next.hidden = true; extra.replaceChildren(); };
   function show(t) { clear(); api.head(t.title, typeof t.hint === "function" ? t.hint(S) : t.hint); if (t.pic) { const p = el("div", "pic"); p.innerHTML = t.pic(S); body.append(p); } (types[t.type] || builtin[t.type])(t, api); }

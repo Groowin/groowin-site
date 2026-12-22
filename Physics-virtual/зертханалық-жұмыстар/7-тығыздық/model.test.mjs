@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+test("базальт кесегі: 120 г, 40 см³", () => { assert.equal(M.BLOCK.mass, 120); assert.equal(M.BLOCK.volume, 40); assert.equal(M.density(M.BLOCK.mass, M.BLOCK.volume), 3); });
+test("жылтыр тас: 150 г, 30 см³, тығыздығы пиритке тең", () => { assert.equal(M.STONE.mass, 150); assert.equal(M.density(150, 30), M.DENSITY.пирит); });
+test("алтын болса, 579 г болар еді", () => assert.ok(Math.abs(M.DENSITY.алтын * M.STONE.volume - 579) < 1e-9));
+test("ыдыс 80 г, тұзды сумен 140 г", () => { assert.equal(M.GLASS + M.BRINE.mass, 140); assert.equal(M.density(M.BRINE.mass, M.BRINE.volume), 1.2); });
+test("тапсырмадағы массалар бес үлкен гірмен дәл теңеседі", () => { for (const m of [M.BLOCK.mass, M.STONE.mass, M.GLASS, M.GLASS + M.BRINE.mass]) { const w = M.pickWeights(m); assert.equal(M.sum(w), m); assert.ok(w.every((i) => i < M.BIG)); } });
+test("еркін үлгілердің бәрін гірлер теңестіреді", () => { for (const s of M.SAMPLES) assert.equal(M.sum(M.pickWeights(s.mass)), s.mass, s.name); });
+test("мензуркадан су асып төгілмейді, деңгей 10 мл бөлікке түседі", () => { for (const s of [...M.SAMPLES, M.STONE]) { assert.ok(M.WATER + s.volume <= M.FULL); assert.equal((M.WATER + s.volume) % 10, 0); } });
+test("кестедегі тығыздықтар бір-бірінен анық бөлек", () => { const v = [M.DENSITY.алтын, M.DENSITY.мыс, M.DENSITY.пирит, M.DENSITY.кварц]; v.slice(1).forEach((q, i) => assert.ok(v[i] / q > 1.5)); });
+test("10 г айырма иінді көзге көрінетіндей еңкейтеді, тең болса түзу", () => { assert.equal(M.tilt(100, 100), 0); assert.ok(M.tilt(110, 100) > 0.05); assert.ok(M.tilt(0, 50) < -0.15); });
