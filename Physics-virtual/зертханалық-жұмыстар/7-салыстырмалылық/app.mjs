@@ -1,4 +1,4 @@
-import { RUNS, TRAIN_SPEED, makeRun, safeTime, WAGON } from "./model.mjs";
+import { RUNS, TRAIN_SPEED, makeRun, safeTime, WAGON, EDGE_GAP } from "./model.mjs";
 import { STEPS, TASKS, FREE } from "./lesson.mjs";
 import { createSound } from "./sound.mjs";
 import { createAxes } from "./gauge.mjs";
@@ -17,7 +17,7 @@ const types = {
 };
 function freeMode(api) {
   api.head(FREE.title, FREE.hint); see("platform"); const row = (name, values, k) => { const r = el("div", "speed"), o = el("div", "opts"); r.setAttribute("role", "group"); r.setAttribute("aria-label", name); for (const v of values) { const b = api.button("", v > 0 && k === "v" ? `+${v}` : String(v).replace("-", "−"), () => { S[k] = v; sound.click(); reset(); api.say("", ""); api.refresh(); }); o.append(b); api.onRefresh(() => { b.disabled = S.busy; b.setAttribute("aria-pressed", String(S[k] === v)); }); } r.append(el("span", "", name), o); api.body.append(r); };
-  const reset = () => world.set(makeRun({ V: S.V, v: S.v, from: S.v === 0 ? WAGON / 2 : S.v > 0 ? 0.6 : WAGON - 0.6, T: safeTime(S.v) })); row("Пойыз, м/с", [0, 1, 2], "V"); row("Жолаушы, м/с", [-3, -2, -1, 0, 1, 2, 3], "v"); reset();
+  const reset = () => world.set(makeRun({ V: S.V, v: S.v, from: S.v === 0 ? WAGON / 2 : S.v > 0 ? EDGE_GAP : WAGON - EDGE_GAP, T: safeTime(S.v) })); row("Пойыз, м/с", [0, 1, 2], "V"); row("Жолаушы, м/с", [-3, -2, -1, 0, 1, 2, 3], "v"); reset();
   launch("Жүргізу", api, () => { const sum = S.V + S.v, sign = S.v < 0 ? "−" : "+"; api.say("good", `Платформаға қатысты: ${S.V} ${sign} ${Math.abs(S.v)} = ${String(sum).replace("-", "−")} м/с.${sum < 0 ? " Минус — артқа қарай." : sum === 0 ? " Орнында тұр." : ""}`); }); api.refresh();
 }
 ui = createLesson({

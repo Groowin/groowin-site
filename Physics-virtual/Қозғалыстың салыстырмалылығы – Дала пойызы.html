@@ -241,7 +241,7 @@ async function startLab({ font, create, home }) {
 
 /* Екі санақ жүйесі: платформа (қозғалмайды) және вагон (V жылдамдықпен жүреді).
    Барлық орын — t уақытының функциясы. Ұзындық метрмен, уақыт секундпен. */
-const WAGON = 8, TRAIN_SPEED = 2, TIME = 4, G = 10, TOSS = 5, HAND = 1;
+const WAGON = 8, TRAIN_SPEED = 2, TIME = 4, G = 10, TOSS = 5, HAND = 1, EDGE_GAP = 0.6;
 /* run: { V — пойыз, v — жолаушының вагонға қатысты жылдамдығы, from — вагондағы бастапқы орны, T — ұзақтығы, start — вагонның бастапқы орны } */
 const makeRun = (r) => ({ V: TRAIN_SPEED, v: 0, from: 1, T: TIME, start: 0, ...r });
 const trainAt = (r, t) => r.start + r.V * t;
@@ -250,7 +250,7 @@ const onPlatform = (r, t) => trainAt(r, t) + inWagon(r, t);
 const shift = (r) => onPlatform(r, r.T) - onPlatform(r, 0);
 const speed = (r) => shift(r) / r.T;
 /* Жолаушы вагоннан шығып кетпейтін ең ұзақ уақыт (жарты секундқа дейін дәл) */
-const safeTime = (v) => (v === 0 ? TIME : Math.min(TIME, Math.floor((WAGON / 2 - 0.6) / Math.abs(v) * 2) / 2));
+const safeTime = (v) => (v === 0 ? TIME : Math.min(TIME, Math.floor((WAGON - 2 * EDGE_GAP) / Math.abs(v) * 2) / 2));
 const FLIGHT = 2 * TOSS / G;
 const ballHeight = (t) => HAND + TOSS * t - G * t * t / 2;
 const RUNS = { sit: makeRun({}), ahead: makeRun({ v: 1 }), back: makeRun({ v: -1, from: 5 }), still: makeRun({ v: -2, from: 7, T: 3 }), ball: makeRun({ from: 2.6, T: FLIGHT, start: 3.4 }) };
@@ -380,7 +380,7 @@ const types = {
 };
 function freeMode(api) {
   api.head(FREE.title, FREE.hint); see("platform"); const row = (name, values, k) => { const r = el("div", "speed"), o = el("div", "opts"); r.setAttribute("role", "group"); r.setAttribute("aria-label", name); for (const v of values) { const b = api.button("", v > 0 && k === "v" ? `+${v}` : String(v).replace("-", "−"), () => { S[k] = v; sound.click(); reset(); api.say("", ""); api.refresh(); }); o.append(b); api.onRefresh(() => { b.disabled = S.busy; b.setAttribute("aria-pressed", String(S[k] === v)); }); } r.append(el("span", "", name), o); api.body.append(r); };
-  const reset = () => world.set(makeRun({ V: S.V, v: S.v, from: S.v === 0 ? WAGON / 2 : S.v > 0 ? 0.6 : WAGON - 0.6, T: safeTime(S.v) })); row("Пойыз, м/с", [0, 1, 2], "V"); row("Жолаушы, м/с", [-3, -2, -1, 0, 1, 2, 3], "v"); reset();
+  const reset = () => world.set(makeRun({ V: S.V, v: S.v, from: S.v === 0 ? WAGON / 2 : S.v > 0 ? EDGE_GAP : WAGON - EDGE_GAP, T: safeTime(S.v) })); row("Пойыз, м/с", [0, 1, 2], "V"); row("Жолаушы, м/с", [-3, -2, -1, 0, 1, 2, 3], "v"); reset();
   launch("Жүргізу", api, () => { const sum = S.V + S.v, sign = S.v < 0 ? "−" : "+"; api.say("good", `Платформаға қатысты: ${S.V} ${sign} ${Math.abs(S.v)} = ${String(sum).replace("-", "−")} м/с.${sum < 0 ? " Минус — артқа қарай." : sum === 0 ? " Орнында тұр." : ""}`); }); api.refresh();
 }
 ui = createLesson({
