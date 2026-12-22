@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CART, END_X, START_X, comma, kinetic, launched, potential, roll, slope, speedOf, track } from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+const ride = (m, h1, h2, rough, seconds = 40, dt = 1 / 60) => { let c = launched(h1), fast = 0, worst = 0, t = 0; while (!c.done && t < seconds) { c = roll(c, m, h1, h2, rough, dt); t += dt; fast = Math.max(fast, Math.abs(c.v)); worst = Math.max(worst, Math.abs(potential(m, track(c.x, h1, h2)) + kinetic(m, c.v) + c.heat - potential(m, h1))); } return { ...c, fast, worst, t }; };
+test("5 м биіктікте 5000 Дж, ойпатта 10 м/с", () => { near(potential(CART, 5), 5000); near(speedOf(CART, 5000), 10); near(kinetic(CART, 10), 5000); near(ride(CART, 5, 3, false).fast, 10, 0.01); });
+test("рельс төбелер мен ойпаттан дәл өтеді, көлбеулігі туындымен сәйкес", () => { near(track(START_X, 5, 3), 5); near(track(1.5, 5, 3), 3); near(track(-3.5, 5, 3), 0); near(slope(-6, 5, 3), (track(-6 + 1e-5, 5, 3) - track(-6 - 1e-5, 5, 3)) / 2e-5, 1e-5); });
+test("үйкеліссіз толық энергия сақталады", () => { const r = ride(CART, 5, 4.8, false); assert.ok(r.worst < 70, String(r.worst)); assert.ok(r.passed && r.x >= END_X); });
+test("екінші төбе бастапқыдан биік болса, арба қайтады", () => { const r = ride(CART, 5, 5.5, false, 12); assert.ok(r.turned && !r.passed); });
+test("4,5 м төбеден үйкеліссіз өтеді, үйкеліспен өтпейді, ақыры тоқтайды", () => { assert.ok(ride(CART, 5, 4.5, false).passed); const r = ride(CART, 5, 4.5, true, 90); assert.ok(!r.passed && r.done && r.v === 0, JSON.stringify(r)); near(r.heat, 5000, 60); });
+test("масса екі есе артса, жылдамдық өзгермейді", () => near(ride(2 * CART, 5, 3, false).fast, ride(CART, 5, 3, false).fast, 0.01));
+test("кадр жиілігі нәтижені өзгертпейді", () => assert.equal(ride(CART, 5, 4.9, false, 40, 1 / 20).passed, ride(CART, 5, 4.9, false, 40, 1 / 144).passed));
+test("сандар", () => assert.equal(comma(4.75), "4,8"));

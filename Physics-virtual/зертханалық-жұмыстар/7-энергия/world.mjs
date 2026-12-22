@@ -1,0 +1,38 @@
+import * as THREE from "three";
+import { END_X, HILL_X, START_X, slope, track } from "./model.mjs";
+import { seeded, paint, rounded, placed, joined, addMesh } from "../ортақ/three-kit.mjs";
+import { createStage } from "../ортақ/stage.mjs";
+/* Алматы, Көктөбе саябағы: роликті тау, айналма дөңгелек, телемұнара, Алатау. 1 бірлік = 1 м */
+export const RAIL = 0.55, SEAT = 0.75, GUEST = { x: -6.1, y: 0.9, z: 2.2 }, AXIS = [11.5, 6.3, -20];
+const lot = seeded(67), M = { lawn: paint("#8fce7a", 0.95), path: paint("#ffe7b8", 0.95), peak: paint("#8fb0e6", 1), ice: paint("#ffffff", 1), green: paint("#4aa56a", 0.95), hillside: paint("#6fbf83", 1), rail: paint("#e0218a", 0.35, 0.15), tie: paint("#ffffff", 0.6), post: paint("#ffffff", 0.55), rim: paint("#ffb800", 0.45), blue: paint("#1b7fe0", 0.5), mint: paint("#17b8a6", 0.5), tower: paint("#e8ecf4", 0.5), red: paint("#ef4335", 0.5), dark: paint("#2a2540", 0.7), skin: paint("#f0c39b", 0.7), hair: paint("#3a2a22", 0.8), sun: paint("#ffb800", 0.45), sand: paint("#d99a4e", 1) };
+function fairground(scene) {
+  addMesh(new THREE.PlaneGeometry(190, 110).rotateX(-Math.PI / 2), M.lawn, scene, 0, 0, -30); addMesh(new THREE.PlaneGeometry(60, 3).rotateX(-Math.PI / 2), M.path, scene, 0, 0.01, 4.4);
+  for (const [x, z, w, h] of [[-36, -66, 22, 20], [-10, -74, 26, 26], [20, -68, 24, 22], [46, -64, 20, 17]]) { addMesh(new THREE.ConeGeometry(w, h, 6), M.peak, scene, x, h / 2 - 1, z, false); addMesh(new THREE.ConeGeometry(w * 0.36, h * 0.36, 6), M.ice, scene, x, h * 0.822 - 1, z, false); }
+  const crowns = [], trunks = []; for (let i = 0; i < 46; i++) { const x = -34 + lot() * 68, z = -11 - lot() * 16, s = 0.9 + lot() * 0.9; crowns.push(placed(new THREE.IcosahedronGeometry(1.25 * s, 1), x, 2.2 * s, z)); trunks.push(placed(new THREE.CylinderGeometry(0.13 * s, 0.17 * s, 1.6 * s, 6), x, 0.7 * s, z)); } addMesh(joined(crowns), M.green, scene); addMesh(joined(trunks), M.hair, scene);
+  addMesh(joined([placed(new THREE.CylinderGeometry(0.35, 1.1, 17, 14), 0, 8.5, 0), placed(new THREE.CylinderGeometry(1.5, 1.1, 1.4, 18), 0, 11.5, 0), placed(new THREE.CylinderGeometry(0.1, 0.2, 5, 8), 0, 19, 0)]), M.tower, scene, -9, 0, -34);
+  for (const [x, m] of [[-13.5, M.red], [12.8, M.blue]]) { addMesh(rounded(2.2, 1.9, 2, 0.08), M.tie, scene, x, 0.95, -4); addMesh(new THREE.ConeGeometry(1.95, 1.1, 8), m, scene, x, 2.45, -4); }
+  const wheel = new THREE.Group(), cabins = []; wheel.position.set(AXIS[0], AXIS[1], AXIS[2]); scene.add(wheel); addMesh(joined([placed(new THREE.TorusGeometry(5, 0.13, 8, 60), 0, 0, 0.5), placed(new THREE.TorusGeometry(5, 0.13, 8, 60), 0, 0, -0.5), ...Array.from({ length: 6 }, (_, i) => placed(new THREE.BoxGeometry(10, 0.1, 0.1), 0, 0, 0, 0, 0, i * Math.PI / 6))]), M.rim, wheel); addMesh(joined([-1, 1].map((a) => placed(new THREE.BoxGeometry(0.3, 7.2, 0.3), AXIS[0] + a * 1.55, 3.1, AXIS[2], 0, 0, a * 0.46))), M.post, scene);
+  for (let i = 0; i < 12; i++) { const c = addMesh(rounded(0.95, 0.9, 0.9, 0.2), [M.red, M.blue, M.mint, M.rail][i % 4], scene); cabins.push(c); } let a = 0; return (dt) => { a += dt * 0.12; wheel.rotation.z = a; cabins.forEach((c, i) => { const q = a + i * Math.PI / 6; c.position.set(AXIS[0] + Math.cos(q) * 5, AXIS[1] + Math.sin(q) * 5 - 0.5, AXIS[2]); }); };
+}
+function coaster(scene) {
+  const g = new THREE.Group(), rails = [addMesh(new THREE.BufferGeometry(), M.rail, g), addMesh(new THREE.BufferGeometry(), M.rail, g)], ties = addMesh(new THREE.BufferGeometry(), M.tie, g), xs = Array.from({ length: 14 }, (_, i) => START_X - 0.6 + i * 1.45), posts = xs.map((x) => addMesh(new THREE.CylinderGeometry(0.09, 0.11, 1, 10), M.post, g, x, 0, -0.05)); scene.add(g); let was = "";
+  const grit = addMesh(joined(Array.from({ length: 90 }, () => { const x = START_X + 0.8 + lot() * (END_X - START_X - 1); return placed(new THREE.SphereGeometry(0.07 + lot() * 0.05, 6, 5), x, 0, (lot() - 0.5) * 1.1); })), M.sand, g), base = Float32Array.from(grit.geometry.attributes.position.array);
+  return (W) => {
+    const id = `${W.h1.toFixed(2)} ${W.h2.toFixed(2)}`; grit.visible = W.rough; if (id === was) return; was = id; const at = (x) => track(x, W.h1, W.h2) + RAIL, line = (z) => new THREE.CatmullRomCurve3(Array.from({ length: 90 }, (_, i) => { const x = START_X - 1.2 + i * (END_X - START_X + 2) / 89; return new THREE.Vector3(x, at(x), z); }));
+    rails.forEach((r, i) => { r.geometry.dispose(); r.geometry = new THREE.TubeGeometry(line(i ? 0.5 : -0.5), 160, 0.085, 8); }); ties.geometry.dispose(); ties.geometry = joined(Array.from({ length: 36 }, (_, i) => { const x = START_X - 1 + i * 0.57; return placed(new THREE.BoxGeometry(0.13, 0.07, 1.15), x, at(x) - 0.07, 0, 0, 0, Math.atan(slope(x, W.h1, W.h2))); })); posts.forEach((p, i) => { const h = at(xs[i]) - 0.08; p.scale.y = h; p.position.y = h / 2; }); const pos = grit.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pos.setY(i, base[i * 3 + 1] + at(base[i * 3]) + 0.02); pos.needsUpdate = true;
+  };
+}
+function rider(parent, shirt) { const g = new THREE.Group(); parent.add(g); addMesh(new THREE.CapsuleGeometry(0.2, 0.34, 5, 14), shirt, g, 0, 0.32, 0); addMesh(new THREE.SphereGeometry(0.22, 20, 16), M.skin, g, 0, 0.88, 0); addMesh(new THREE.SphereGeometry(0.235, 20, 10, 0, 6.3, 0, 1.4), M.hair, g, 0, 0.91, 0); const arms = addMesh(joined([-1, 1].map((a) => placed(new THREE.CapsuleGeometry(0.06, 0.42, 4, 8), 0, 0.78, a * 0.3, a * 0.35))), shirt, g); return { g, arms }; }
+export function createWorld(canvas) {
+  const st = createStage(canvas, { fov: 20, exposure: 1.02, env: 0.45, key: { color: "#fff0cf", power: 2.7, at: [-8, 16, 13], box: 16 }, hemi: ["#d8f0ff", "#9fbf7a", 0.8], limits: { theta: 0.5, phi: [0.95, 1.5], zoom: [0.6, 1.2] } }), { scene } = st, spin = fairground(scene), build = coaster(scene), car = new THREE.Group(), wheels = []; scene.add(car);
+  addMesh(rounded(1.75, 0.5, 0.95, 0.16), M.sun, car, 0, 0.5, 0); addMesh(rounded(0.5, 0.36, 0.9, 0.14), M.blue, car, 0.72, 0.78, 0); addMesh(rounded(0.14, 0.62, 0.9, 0.06), M.dark, car, -0.78, 0.82, 0); for (const x of [-0.55, 0.55]) wheels.push(addMesh(new THREE.CylinderGeometry(0.17, 0.17, 1.12, 18).rotateX(Math.PI / 2), M.dark, car, x, 0.22, 0)); const first = rider(car, M.mint), guest = rider(scene, M.red); first.g.position.set(0.18, 0.55, 0);
+  const stool = addMesh(rounded(1, 0.5, 0.8, 0.08), M.post, scene, GUEST.x, 0.25, GUEST.z), VIEW = { theta: 0, phi: 1.43, target: [0.1, 3.65, 0], need: [8.6, 23.4] }, W = {}, spot = new THREE.Vector3(); Object.assign(st.view, { theta: 0, phi: VIEW.phi, need: [...VIEW.need] }); st.view.target.set(...VIEW.target); st.look(VIEW);
+  return {
+    W, stage: st, home: () => st.look(VIEW), screen: (x, y, z = 0) => st.screen(spot.set(x, y, z)),
+    set(more = {}) { Object.assign(W, { h1: 0, h2: 3, rough: false, guest: "none", gx: GUEST.x, gy: GUEST.y, car: { x: START_X, v: 0, heat: 0 }, run: false }, more); },
+    tick(dt, render = true) {
+      spin(dt); build(W); const { x, v } = W.car, a = Math.atan(slope(x, W.h1, W.h2)); car.position.set(x, track(x, W.h1, W.h2) + RAIL, 0); car.rotation.z = a; wheels.forEach((w) => { w.rotation.z = -x / 0.17; }); first.arms.visible = Math.abs(v) > 5; stool.visible = guest.g.visible = W.guest !== "none"; guest.arms.visible = first.arms.visible && W.guest === "on"; if (W.guest === "on") { if (guest.g.parent !== car) car.add(guest.g); guest.g.position.set(-0.4, 0.55, 0); } else { if (guest.g.parent !== scene) scene.add(guest.g); guest.g.position.set(W.gx, W.gy - 0.4, GUEST.z); } st.draw(dt, render);
+    },
+  };
+}
+export const carTop = (W) => track(W.car.x, W.h1, W.h2) + RAIL, hillTop = (W) => [HILL_X, W.h2 + RAIL];
