@@ -1,4 +1,4 @@
-import { clamp, LIFT_LOW, LIFT_TOP, MAN, PLANETS, SAT, V_TOP, launch, pullAt, scaleForce } from "./model.mjs";
+import { clamp, LIFT_LOW, LIFT_TOP, MAN, PLANETS, SAT, V_TOP, launch, outcome, pullAt, scaleForce } from "./model.mjs";
 import { STEPS, TASKS, FREE } from "./lesson.mjs";
 import { createSound } from "./sound.mjs";
 import { createOverlay, createDial } from "./gauge.mjs";
@@ -7,7 +7,7 @@ import { el, byId, fmt, ignoreStopped } from "../ортақ/flow.mjs";
 import { createLesson, orbit, startLab } from "../ортақ/lesson-ui.mjs";
 import { createGrips } from "../ортақ/grips.mjs";
 
-const S = {}, sound = createSound(), TABLE = [{ x: 1.42, y: 1.72 }, { x: 2.12, y: 1.72 }], TIP = 0.22, FULL = 0.62; let world, ui, overlay, dial, shown = 600, hide = false, exact = null, old = [], onHang = null, onRelease = null, tick = null, speed = 0;
+const S = {}, sound = createSound(), TABLE = [{ x: 1.42, y: 1.72 }, { x: 2.12, y: 1.72 }], TIP = 0.22, FULL = 0.62; let world, ui, overlay, dial, shown = 600, hide = false, old = [], onHang = null, onRelease = null, tick = null, speed = 0;
 const scale = () => { const [a, b] = [world.screen(0, 0), world.screen(1, 0)]; return Math.hypot(b[0] - a[0], b[1] - a[1]); }, next = () => world.W.spare.findIndex(Boolean);
 const setSpeed = (v) => { const n = clamp(Math.round(v), 1, V_TOP); if (n !== speed) { speed = n; world.W.speed = n; sound.tick(n); } }, setFar = (v) => { const n = clamp(Math.round(v), 1, 5); if (n !== world.W.n) { world.W.n = n; sound.tick(6 - n); } };
 const GRIPS = {
@@ -19,7 +19,7 @@ const GRIPS = {
 };
 const grips = createGrips(byId("hands"), GRIPS, () => S.busy);
 function hangUp() { const i = next(), W = world.W, p = W.spare[i]; if (!p) return; if (Math.abs(p.x) > FULL || p.y < world.hookY() - 1.5 || p.y > world.hookY() + 0.9) { Object.assign(p, TABLE[i]); ui.fail("Ілгекке жақындат та, жібер."); return; } W.spare[i] = null; W.mass += W.unit; sound.clank(); onHang?.(); }
-function reset() { onHang = onRelease = tick = null; hide = false; exact = null; old = []; }
+function reset() { onHang = onRelease = tick = null; hide = false; old = []; }
 function question(t, api, kind = t.check ? "number" : "choice") { grips.arm([]); api.head(t.ask, ""); api.builtin[kind](t, api); if (kind === "number" && matchMedia("(hover:hover)").matches) api.body.querySelector("input").focus({ preventScroll: true }); }
 const run = (api, job) => { const id = api.waiter.next(); job(id).catch(ignoreStopped); };
 /* Зеңбірек: жібергенде доп ұшады, бұрынғы іздері салыстыруға қалады */
@@ -27,6 +27,8 @@ function gun(api, done) {
   const aim = () => { world.set({ mode: "gun", speed }); grips.arm(["ball"]); }; speed = 3; aim();
   onRelease = () => run(api, async (id) => { grips.arm([]); Object.assign(world.W, { ball: launch(speed), trail: [] }); sound.fire(); await api.waiter.until(() => world.W.done, id); const how = world.W.done; if (how === "hit") sound.thud(); if (await done(how, id)) return; old = [...old.filter((q) => q.speed !== speed), { speed, path: world.W.trail, hit: how === "hit" }].slice(-6); aim(); });
 }
+/* Жауаптан кейін лифт сол үдеумен қайта-қайта көтеріледі: таразы 720 Н-ды шын қозғалыста көрсетеді */
+function replay() { const start = () => Object.assign(world.W, { y: LIFT_LOW, v: 0, drive: { a: 2 }, slow: 0.5 }); start(); tick = () => { if (world.W.y > 4.4) start(); }; }
 const places = (api, list, after) => { const box = el("div", "opts"), seen = new Set(); for (const p of list) { const b = api.button("", PLANETS[p].name, () => { if (S.busy) return; sound.warp(); world.set({ planet: p, mass: 2, unit: 2, keepLoad: true }); run(api, async (id) => { api.lock(true); await api.waiter.pause(1300, id); api.lock(false); seen.add(p); b.textContent = `${PLANETS[p].name}: ${fmt(2 * PLANETS[p].g, 1).replace(",0", "")} Н`; after?.(seen); }); api.refresh(); }); box.append(b); api.onRefresh(() => { b.disabled = S.busy; b.setAttribute("aria-pressed", String(world.W.planet === p)); }); } return box; };
 const types = {
   hang(t, api) { const n = t.loads, unit = t.unit2 || 1; world.set({ planet: t.planet || "earth", unit, spare: TABLE.slice(0, n).map((p) => ({ ...p })) }); grips.arm(["load"]); onHang = () => { const left = world.W.spare.filter(Boolean).length; if (left) { api.say("good", "1 кг — 10 Н. Екіншісін де іл."); return; } grips.arm([]); api.say("", ""); run(api, async (id) => { await api.waiter.pause(1100, id); question(t, api); }); }; },
@@ -38,7 +40,7 @@ const types = {
   drop(t, api) { world.set({ mode: "lift", y: LIFT_TOP, to: LIFT_TOP }); grips.arm(["pin"]); onRelease = () => { if (!world.W.cut && world.W.pin < 0.5) world.W.pin = 0; }; tick = () => { const W = world.W; if (W.pin < 0.5) return; tick = null; Object.assign(W, { cut: true, v: 0, slow: 0.45 }); sound.snap(); grips.arm([]); run(api, async (id) => { await api.waiter.until(() => W.y <= LIFT_LOW, id); sound.thud(); await api.waiter.pause(700, id); question(t, api); }); }; },
   raise(t, api) { hide = true; world.set({ mode: "lift" }); grips.arm(["cabin"]); tick = () => { const W = world.W; if (W.to < LIFT_LOW + 0.5) return; tick = null; grips.arm([]); Object.assign(W, { y: LIFT_LOW, v: 0, drive: { a: 2 } }); run(api, async (id) => { await api.waiter.until(() => W.y > 4.4, id); Object.assign(W, { v: 0, drive: { a: 0 } }); question(t, api); }); }; },
   far(t, api) { const seen = new Set(); world.set({ mode: "sat" }); grips.arm(["sat"]); hide = Boolean(t.hide); onRelease = () => { const n = world.W.n; if (!t.stops.includes(n)) { api.fail(`${t.stops.find((s) => !seen.has(s))}R сызығына апар.`); return; } seen.add(n); const left = t.stops.find((s) => !seen.has(s)); if (left) { api.say("good", `${n}R-де ${pullAt(n)} Н. Енді ${left}R-ге апар.`); return; } question(t, api); }; },
-  cannon(t, api) { gun(api, async (how, id) => { if (how === "orbit") { api.solved(`${speed} км/с! ${t.good}`); return true; } await api.waiter.pause(500, id); api.fail(how === "hit" ? `${speed} км/с аз: жерге құлады. Қаттырақ лақтыр.` : `${speed} км/с тым көп: алысқа кетіп қалды. Баяулат.`); return false; }); },
+  cannon(t, api) { gun(api, async (how, id) => { if (how === "orbit") { api.solved(`${speed} км/с! ${t.good}`); return true; } await api.waiter.pause(500, id); api.fail(how === "hit" ? `${speed} км/с аз: жерге құлады. Қаттырақ лақтыр.` : outcome(speed) === "away" ? `${speed} км/с: Жерден мүлде кетіп қалды. Баяулат.` : `${speed} км/с: сопақ жолмен алысқа кетті, кейін қайтып келеді. Жерге жақын айналуы үшін баяулат.`); return false; }); },
   circle(t, api) { world.set({ mode: "gun", ball: launch(7.9), done: "orbit" }); api.builtin.choice(t, api); },
 };
 function freeMode(api) {
@@ -47,21 +49,21 @@ function freeMode(api) {
   };
   for (const [id, name] of [["hang", "Динамометр"], ["lift", "Лифт"], ["gun", "Зеңбірек"]]) { const b = api.button("", name, () => { sound.click(); go(id); }); row.append(b); api.onRefresh(() => b.setAttribute("aria-pressed", String(tool === id))); } api.body.append(row, more); go("gun");
 }
-ui = createLesson({ id: "gravity", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree(api) { reset(); freeMode(api); }, onTask() { reset(); world.set(); grips.arm([]); }, onSolved(t) { hide = false; if (t.type === "raise") exact = 720; } });
+ui = createLesson({ id: "gravity", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree(api) { reset(); freeMode(api); }, onTask() { reset(); world.set(); grips.arm([]); }, onSolved(t) { hide = false; if (t.type === "raise") replay(); } });
 function picture() {
   const W = world.W; if (W.mode === "hang") { const f = Math.round(W.load * 10) / 10; return { hang: W.mass ? { y: world.hookY() - 0.45, f } : null }; }
-  if (W.mode === "lift") return { lift: { y: W.y, p: exact ?? Math.round(shown / 10) * 10, a: W.drive?.a || (exact ? 2 : 0), hide } }; if (W.mode === "sat") return { space: true, sat: { n: W.n, f: hide && W.n > 1 ? 0 : pullAt(W.n), R: world.EARTH_R } };
+  if (W.mode === "lift") return { lift: { y: W.y, p: Math.round(shown / 10) * 10, a: W.drive?.a || 0, hide } }; if (W.mode === "sat") return { space: true, sat: { n: W.n, f: hide && W.n > 1 ? 0 : pullAt(W.n), R: world.EARTH_R } };
   return { space: true, gun: { R: world.EARTH_R, speed: W.ball ? 0 : speed, tip: speed * TIP, old, now: W.trail.slice() } };
 }
 function meter() {
   const W = world.W, newton = (v) => `${fmt(v, 1).replace(/,0$/, "")} Н`; if (W.mode === "hang") return { title: "Динамометр", text: newton(W.load), value: W.load, max: 50, step: 10, color: "#d4442b" };
-  if (W.mode === "lift") { const p = exact ?? shown; return { title: "Таразы", text: hide ? "? Н" : `${Math.round(p / 10) * 10} Н`, value: hide ? -1 : p, max: 1200, step: 200, color: "#1f7a8c" }; } if (W.mode === "sat") { const f = pullAt(W.n), q = hide && W.n > 1; return { title: "Тартылыс", text: q ? "? Н" : newton(f), value: q ? -1 : f, max: SAT, step: 100, color: "#d4442b" }; }
+  if (W.mode === "lift") { const p = shown; return { title: "Таразы", text: hide ? "? Н" : `${Math.round(p / 10) * 10} Н`, value: hide ? -1 : p, max: 1200, step: 200, color: "#1f7a8c" }; } if (W.mode === "sat") { const f = pullAt(W.n), q = hide && W.n > 1; return { title: "Тартылыс", text: q ? "? Н" : newton(f), value: q ? -1 : f, max: SAT, step: 100, color: "#d4442b" }; }
   const v = W.ball ? (W.done === "orbit" && !speed ? 7.9 : Math.hypot(W.ball.vx, W.ball.vy)) : speed; return { title: "Жылдамдық", text: `${fmt(v, 1).replace(/,0$/, "")} км/с`, value: v, max: 12, step: 2, color: "#d99a1c" };
 }
 startLab({
   font: ["700 30px Oswald"], home: () => world.home(),
   create(canvas) {
     world = createWorld(canvas); overlay = createOverlay(byId("over")); dial = createDial(byId("dial")); orbit(canvas, world.stage); ui.go(0); const stage = document.querySelector(".stage"); let beat = 0;
-    return { stage: world.stage, tick(dt) { world.tick(dt); const W = world.W; if (W.mode === "lift" && dt > 0) { shown += (scaleForce(MAN, W.a) - shown) * Math.min(1, dt * 12); beat += Math.abs(W.v) * dt; if (beat > 0.35) { beat = 0; if (!W.cut) sound.hum(Math.abs(W.v)); } } tick?.(); const sky = W.mode === "hang" ? W.planet : W.mode === "lift" ? "earth" : "space"; if (stage.dataset.sky !== sky) stage.dataset.sky = sky; grips.tick(); overlay(picture(), world.screen); dial(meter()); ui.waiter.tick(); } };
+    return { stage: world.stage, tick(dt) { world.tick(dt); const W = world.W; if (W.mode === "lift" && dt > 0) { shown += (scaleForce(MAN, W.a) - shown) * Math.min(1, dt * 12); beat += Math.abs(W.v) * dt; if (beat > 0.35) { beat = 0; if (!W.cut && !ui.frozen) sound.hum(Math.abs(W.v)); } } tick?.(); const sky = W.mode === "hang" ? W.planet : W.mode === "lift" ? "earth" : "space"; if (stage.dataset.sky !== sky) stage.dataset.sky = sky; grips.tick(); overlay(picture(), world.screen); dial(meter()); ui.waiter.tick(); } };
   },
 });
