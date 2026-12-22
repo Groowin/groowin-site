@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { LOCK, PRESS, boatRange, evenLevel, flowStep, liftOf, lockRule, neededForce, pascals, poolAt, pressForce, spaced, tubeLevels, waterOver } from "./model.mjs";
+test("100 Н, 10 см² — 100 000 Па, үлкен поршеньде де сол қысым", () => { assert.equal(pascals(100, 10), 100000); assert.equal(pascals(pressForce(100, 10, 400), 400), 100000); });
+test("12 000 Н көлікке 300 Н жетеді", () => assert.equal(neededForce(PRESS.car, PRESS.small, PRESS.big), 300));
+test("40 см жүріс көлікті 1 см көтереді, жұмыс тең", () => { const h = liftOf(PRESS.stroke, 10, 400); assert.equal(h, 1); assert.equal(300 * 40, 12000 * h); });
+test("тар ыдыстағы 9 дм мен кең ыдыстағы 1 дм 3 дм-де теңеседі", () => assert.equal(evenLevel(9, 1, 1, 3), 3));
+test("аққанда су көлемі сақталады, соңында деңгей бірдей", () => { let [a, b] = [9, 1]; for (let i = 0; i < 400; i++) { [a, b] = flowStep(a, b, 1, 3, 0.05); assert.ok(Math.abs(a + 3 * b - 12) < 1e-9); } assert.equal(a, b); });
+test("25 см майды 20 см су теңгереді", () => { assert.equal(waterOver(25), 20); const t = tubeLevels(25); assert.equal(t.left - t.right, 20); assert.equal(t.top - t.right, 25); });
+const DAWN = { low: false, high: false, valve: false, drain: false, level: LOCK.low, boat: 6.2 };
+test("шлюз: деңгей тең болмаса қақпа ашылмайды", () => { assert.equal(lockRule("low", DAWN), ""); assert.ok(lockRule("high", DAWN)); assert.ok(lockRule("low", { ...DAWN, level: LOCK.high })); assert.equal(lockRule("high", { ...DAWN, level: LOCK.high }), ""); });
+test("шлюз: су бір мезгілде келіп әрі кетпейді", () => { assert.equal(lockRule("valve", DAWN), ""); assert.ok(lockRule("valve", { ...DAWN, low: true })); assert.ok(lockRule("valve", { ...DAWN, drain: true })); assert.ok(lockRule("drain", { ...DAWN, valve: true })); assert.ok(lockRule("drain", { ...DAWN, high: true, level: LOCK.high })); assert.equal(lockRule("drain", { ...DAWN, level: LOCK.high }), ""); });
+test("ашық қақпаны жабуға болады, кеме тұрса болмайды", () => { const s = { ...DAWN, low: true }; assert.equal(lockRule("low", s), ""); assert.equal(lockRule("low", { ...s, boat: -0.3 }), ""); assert.ok(lockRule("low", { ...s, boat: 3 })); assert.ok(lockRule("high", { ...DAWN, high: true, level: LOCK.high, boat: -3 })); });
+test("кеме жабық қақпадан өтпейді", () => { assert.ok(boatRange(DAWN)[0] > 4.8); const inside = { ...DAWN, boat: 0 }, [a, b] = boatRange(inside); assert.ok(a > -1.6 && b < 1.8); assert.ok(boatRange({ ...inside, high: true })[0] < -6); assert.ok(boatRange({ ...DAWN, low: true })[0] > -1.6); });
+test("кеменің су деңгейі тұрған бөлігіне сай", () => { assert.equal(poolAt(DAWN), LOCK.low); assert.equal(poolAt({ ...DAWN, boat: 0, level: 2 }), 2); assert.equal(poolAt({ ...DAWN, boat: -6 }), LOCK.high); });
+test("сан жазуы", () => { assert.equal(spaced(12000), "12\u00a0000"); assert.equal(spaced(300), "300"); });
