@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DEEP, LIQUIDS, MARKS, SPOON, buoyancy, comma, drag, honeyEta, isNear, milli, sink, steadySpeed, stir, weight } from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), fall = (r, q) => { let s = { y: 0, v: 0 }, t = 0; while (s.y < DEEP && t < 90) { s = sink(s, r, q, 1 / 120); t += 1 / 120; } return t; };
+test("6 мм шар балда 5 см/с жылдамдықпен түседі", () => near(steadySpeed(0.006, LIQUIDS.honey), 0.05, 1e-4));
+test("белгілердің арасын 4 с-та өтеді", () => near((MARKS[1] - MARKS[0]) / steadySpeed(0.006, LIQUIDS.honey), 4, 0.01));
+test("күштер теңеседі: 71 = 13 + 58 мН", () => { const v = steadySpeed(0.006, LIQUIDS.honey); assert.equal(milli(weight(0.006)), 71); assert.equal(milli(buoyancy(0.006, 1400)), 13); assert.equal(milli(drag(0.006, v, LIQUIDS.honey)), 58); });
+test("радиус 2 есе үлкейсе, жылдамдық 4 есе өседі", () => near(steadySpeed(0.012, LIQUIDS.honey) / steadySpeed(0.006, LIQUIDS.honey), 4));
+test("бал жылыса, 8 есе сұйылады", () => near(honeyEta(20) / honeyEta(40), 8));
+test("су, глицерин, бал: түсу уақыты анық ажырайды", () => { const [a, b, c] = ["water", "glycerin", "honey"].map((k) => fall(0.006, LIQUIDS[k])); assert.ok(a < 0.6 && b > a * 1.6 && c > 5 && c < 7, `${a} ${b} ${c}`); });
+test("қасық балда қолдан қалып қояды, күші үлкен", () => { const w = stir(0, 1, SPOON.water, 1 / 60), h = stir(0, 1, SPOON.honey, 1 / 60); assert.ok(w.x > 0.7 && h.x < 0.05); near(stir(1, 1, 4, 0.1).force, 0); });
+test("сандар", () => { assert.equal(comma(10.24, 2), "10,24"); assert.ok(isNear(10, 10.24, 0.03) && !isNear(5, 10.24, 0.03)); });
