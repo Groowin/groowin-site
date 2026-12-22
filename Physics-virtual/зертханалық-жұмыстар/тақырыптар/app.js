@@ -2,7 +2,6 @@ const $ = (id) => document.getElementById(id), make = (tag, cls, text) => { cons
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const LABS = new Map(); let grade = 0, back = 0;
 SECTIONS.forEach(([, , topics], s) => topics.forEach(([title, , labs, extra], t) => (labs || []).forEach(([name, file], k) => LABS.set(k === 0 && extra && extra.id ? extra.id : `t${s + 1}-${t + 1}-${k + 1}`, { file, title: k ? `${title}: ${name}` : title }))));
-LABS.set("fizlab", { file: "ФизЛаб 3D.html", title: "ФизЛаб 3D" });
 const idOf = (file) => [...LABS].find(([, l]) => l.file === file)[0];
 const refs = (r) => { const p = make("span", "r"); Object.entries(r).forEach(([g, [par, lab]], i) => { const one = make("span", "g"); one.append(make("i", "", `${g}-сынып`), ` §${par}${lab ? `, зерт. ${lab}` : ""}`); p.append(i ? "  " : "", one); }); return p; };
 let done = []; try { done = JSON.parse(localStorage.getItem("alaqan-done") || "[]"); } catch { /* жад жабық */ }
