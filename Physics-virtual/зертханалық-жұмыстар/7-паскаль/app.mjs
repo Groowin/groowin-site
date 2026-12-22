@@ -1,7 +1,8 @@
 import { DOCK, LOCK, OIL, PRESS, WATER, boatRange, flowStep, liftOf, lockRule, neededForce, poolAt, pressForce, spaced, tubeLevels, waterOver } from "./model.mjs";
 import { STEPS, TASKS, FREE } from "./lesson.mjs";
 import { createSound } from "./sound.mjs";
-import { DEEP, HAND, LIFT, OILY, createMarks, createScale } from "./gauge.mjs";
+import { DEEP, HAND, LIFT, OILY, createScale } from "./gauge.mjs";
+import { createMarks } from "../ортақ/marks.mjs";
 import { BALL, CAR_CM, CMU, DM, GATE, HOLES, PUMP, TX, VX, createWorld } from "./world.mjs";
 import { el, byId, ignoreStopped } from "../ортақ/flow.mjs";
 import { createLesson, orbit, startLab } from "../ортақ/lesson-ui.mjs";

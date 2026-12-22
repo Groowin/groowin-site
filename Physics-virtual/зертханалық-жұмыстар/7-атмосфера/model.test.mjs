@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { LIMIT, PEAK, airLeft, bagSwell, canPump, digits, gaugePa, holdForce, mmAt, moveRig, pumpMove, wellStart } from "./model.mjs";
+test("теңіз деңгейінде 760 мм, биікте азаяды", () => { assert.equal(mmAt(0), 760); assert.ok(mmAt(2000) > mmAt(4000)); assert.equal(Math.round(mmAt(PEAK)), 316); });
+test("қалта шыңда екі еседен артық үлкейеді", () => { assert.equal(bagSwell(0), 1); assert.ok(bagSwell(PEAK) > 2 && bagSwell(PEAK) < 3); });
+test("ауасы толық сорылған шарды 1000 Н ұстап тұр", () => { assert.equal(airLeft(0), 1); assert.equal(airLeft(4), 0); assert.equal(airLeft(9), 0); assert.equal(holdForce(airLeft(4)), 1000); assert.equal(holdForce(1), 0); });
+test("20 см су айырмасы — 2000 Па", () => assert.equal(gaugePa(20), 2000));
+const work = (base, n) => { let s = wellStart(base); for (let i = 0; i < n; i++) { s = pumpMove(s, 1); s = pumpMove(s, 0); } return s; };
+test("6 м биіктен су шығады", () => { const s = work(6, 6); assert.equal(s.level, 6); assert.ok(s.out > 0.9); });
+test("12 м биікте су 10 м-де тоқтайды, шықпайды", () => { const s = work(12, 12); assert.equal(s.level, LIMIT); assert.equal(s.out, 0); assert.equal(canPump(12), false); assert.equal(canPump(8), true); });
+test("тұтқа төмен түскенде су кері кетпейді", () => { const a = pumpMove(wellStart(6), 1), b = pumpMove(a, 0); assert.equal(b.level, a.level); assert.equal(b.up, false); });
+test("сан жазуы", () => assert.equal(digits(100000), "100\u00a0000"));
+test("сорғыны төмен түсірсе, су шығады", () => { let s = moveRig(work(12, 3), 7); assert.ok(s.level < 7); for (let i = 0; i < 6; i++) { s = pumpMove(s, 1); s = pumpMove(s, 0); } assert.ok(s.wet && s.out > 0.9); });
