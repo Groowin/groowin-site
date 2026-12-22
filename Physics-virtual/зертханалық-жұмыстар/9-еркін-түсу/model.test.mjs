@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const ok = (a, b, gap = 1e-9) => assert.ok(M.near(a, b, gap), `${a} ≠ ${b}`), D = M.makeDrop;
+test("45 м — 3 с, 20 м — 2 с, 5 м — 1 с", () => [[45, 3], [20, 2], [5, 1]].forEach(([h, t]) => ok(M.fallTime(D({ h })), t)));
+test("секунд аралықтары 5, 15, 25 м (1:3:5)", () => { const q = M.seconds(D({})); assert.equal(q.length, 4); [5, 15, 25].forEach((s, i) => ok(q[i + 1][1] - q[i][1], s)); });
+test("жылдамдық әр секундта g-ге артады", () => M.seconds(D({})).forEach(([t, , v]) => ok(v, 10 * t)));
+test("Айда 20 м — 5 с, жылдамдығы 8 м/с", () => { const d = D({ world: "moon", h: 20 }); ok(M.fallTime(d), 5); ok(M.speedAt(d, 5), 8); });
+test("Жерде қауырсын кешігеді, Айда екеуі бірге түседі", () => { const e = D({ h: 20, feather: true }), m = { ...e, world: "moon" }; assert.ok(M.featherTime(e) > 2 * M.fallTime(e)); ok(M.featherTime(m), M.fallTime(m)); ok(M.featherFallen(e, M.featherTime(e)), 20, 1e-6); });
+test("қауырсын 4 м/с-тан тез түспейді, таспен бірге бастайды", () => { const d = D({ feather: true }); for (let t = 0; t < 8; t += 0.1) { const v = (M.featherFallen(d, t + 0.01) - M.featherFallen(d, t)) / 0.01; assert.ok(v <= 4 + 1e-6 && M.featherFallen(d, t) <= M.fallen(d, t) + 1e-9); } });
+test("биіктік бес метрден дөңгелектенеді, шектен шықпайды", () => { assert.equal(M.snapHeight(18), 20); assert.equal(M.snapHeight(60), 45); assert.equal(M.snapHeight(-4), 0); });

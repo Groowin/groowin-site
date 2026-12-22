@@ -11,6 +11,9 @@ export const averageSpeed = (ride) => path(ride) / duration(ride);
 export const corners = (ride, upTo = duration(ride)) => { const ends = ride.reduce((list, leg) => [...list, list.at(-1) + leg.t], [0]); return [...ends.filter((t) => t < upTo), upTo].map((t) => [t, pathAt(ride, t)]); };
 /* Әр 10 секунд сайын қалған белгілер */
 export const beats = (ride, upTo) => Array.from({ length: Math.floor(Math.min(upTo, duration(ride)) / BEAT + 1e-6) + 1 }, (_, i) => [i * BEAT, pathAt(ride, i * BEAT)]);
+/* Қолмен жүргізу: бастапқы орын мен әр қадамдағы қозғалыс жаңа бөлік болып жалғанады */
+export const handStart = (s) => (s > 0 ? [{ v: s * 1e6, t: 1e-6 }] : [{ v: 0, t: 1e-6 }]);
+export const handMove = (ride, s, t) => [...ride, { v: (s - path(ride)) / t, t }];
 export const sameRide = (a, b) => a.length === b.length && a.every((leg, i) => leg.v === b[i].v && leg.t === b[i].t);
 export const pointsFit = (values) => values.every((s, i) => s === POINT_SPEED * POINT_TIMES[i]);
 export const near = (v, target) => Math.abs(v - target) < 1e-6;

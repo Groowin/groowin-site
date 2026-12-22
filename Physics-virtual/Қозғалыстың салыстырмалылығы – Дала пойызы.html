@@ -33,6 +33,10 @@ main{flex:1;min-height:0}.view{position:relative;overflow:hidden}.view canvas{po
 @media (max-width:860px){body{height:auto;min-height:100dvh}header{gap:8px;padding-block:5px}h1{font-size:16px;line-height:1.2;margin-right:auto;min-width:0;text-wrap:balance}.place,.back span{display:none}.by{font-size:14px}main{display:block}.stage{position:sticky;top:0;z-index:4}html{scroll-padding:36dvh 0 12px}.typing .stage{position:static}.view{height:34dvh;min-height:150px}.card{overflow:visible;padding:16px 16px max(28px,env(safe-area-inset-bottom));min-height:50dvh}.task h2{font-size:22px}.steps button{font-size:12.5px}.log{margin-top:0}}
 @media (max-width:860px) and (max-height:560px){.view{height:27dvh;min-height:130px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Қолмен ұстайтын тұтқалар */
+#hands{position:absolute;inset:0;pointer-events:none;overflow:hidden}.grip{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.grip svg{display:none;position:absolute;left:30px;top:30px;width:40px;fill:#fff;stroke:var(--ink);stroke-width:1.6;pointer-events:none}.grip:after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2.5px var(--grip,#c43d17);opacity:.85}.grip:hover:after{background:#ffffff44}.grip.held{cursor:grabbing}.grip.held:after{opacity:0}.grip.off{pointer-events:none}.grip.off:after,.grip.off svg{display:none}
+.grip.hint svg{display:block;animation:gripTap 1.3s ease-in-out infinite}.grip.hint:after{animation:gripRing 1.3s ease-in-out infinite}@keyframes gripTap{50%{transform:translate(-7px,-7px)}}@keyframes gripRing{50%{transform:scale(1.18)}}
+@media (max-width:860px){.grip:after{inset:12px;border-width:2px}}
 :root{--ink:#17224d;--soft:#4b5788;--line:#d5dcf5;--main:#3447c4;--main2:#25349b;--tint:#e8edff;--law:#17224d;--bad:#98230f;--paper:#fff;--r:16px;--font:Nunito,"Segoe UI",system-ui,sans-serif;--bg:#fff}
 h1,.task h2{font-weight:900}header{background:#17224d;color:#fff}.ic{background:#ffffff1f}.ic:hover{background:#ffffff40}header :focus-visible{outline-color:#ffc83d}
 .stage{display:grid;grid-template-rows:minmax(0,1fr) auto;background:linear-gradient(#22306e,#7f79bd 62%,#f0b39c)}
@@ -198,7 +202,7 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
   const clear = () => { api.say("", ""); next.hidden = true; extra.replaceChildren(); };
   function show(t) { clear(); api.head(t.title, typeof t.hint === "function" ? t.hint(S) : t.hint); if (t.pic) { const p = el("div", "pic"); p.innerHTML = t.pic(S); body.append(p); } (types[t.type] || builtin[t.type])(t, api); }
   const builtin = {
-    number: (t) => body.append(api.numberForm(t.label, t.unit, (v, done, again) => { if (frozen) return; const [ok, text] = t.check(v, S); if (!ok) { api.fail(text); again(); return; } if (t.keep) S[t.keep] = v; done(); api.solved(text); })),
+    number: (t) => body.append(api.numberForm(t.label || "", t.unit, (v, done, again) => { if (frozen) return; const [ok, text] = t.check(v, S); if (!ok) { api.fail(text); again(); return; } if (t.keep) S[t.keep] = v; done(); api.solved(text); })),
     choice: (t) => { const box = el("div", "pick"); t.options.forEach((o, i) => box.append(api.button("", o, (e) => { if (frozen) return; const b = e.currentTarget; if (i !== t.right) { b.disabled = true; api.fail(t.bad); return; } b.classList.add("sel"); box.querySelectorAll("button").forEach((q) => { q.disabled = true; }); api.solved(t.good); }))); body.append(box); },
     /* rows: [атауы, дұрыс жауаптың нөмірі] */
     match: (t) => {
@@ -218,7 +222,7 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
 /* hand: { down(x,y) → сүйретін зат не null, drag(x,y), tap(x,y), hover(x,y) → cursor } */
 function orbit(canvas, stage, hand = {}) {
   const points = new Map(); let mode = "", at = [0, 0], moved = 0, pinch = 0; const pos = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  canvas.addEventListener("pointerdown", (e) => { const p = pos(e); points.set(e.pointerId, p); canvas.setPointerCapture(e.pointerId); at = p; moved = 0; if (points.size === 2) { mode = "pinch"; pinch = 0; } else mode = hand.down?.(...p) ? "drag" : "turn"; });
+  canvas.addEventListener("pointerdown", (e) => { const p = pos(e); points.set(e.pointerId, p); canvas.setPointerCapture(e.pointerId); at = p; moved = 0; if (points.size === 2) { if (mode === "drag") hand.up?.(); mode = "pinch"; pinch = 0; } else mode = hand.down?.(...p) ? "drag" : "turn"; });
   canvas.addEventListener("pointermove", (e) => {
     const p = pos(e); if (!points.has(e.pointerId)) { canvas.style.cursor = hand.hover?.(...p) || "grab"; return; } points.set(e.pointerId, p); moved += Math.hypot(p[0] - at[0], p[1] - at[1]);
     if (mode === "pinch") { const [a, b] = [...points.values()]; if (!b) return; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) stage.zoom(pinch / d); pinch = d; return; }
@@ -237,6 +241,29 @@ async function startLab({ font, create, home }) {
     new ResizeObserver(size).observe(box); addEventListener("resize", size); size(); const pace = createPacer(lab.stage.renderer, size); byId("home").addEventListener("click", () => home()); byId("load").remove(); let last = performance.now();
     const frame = (now) => { const real = (now - last) / 1000; last = now; lab.tick(Math.min(0.05, real)); pace(real); requestAnimationFrame(frame); }; requestAnimationFrame(frame);
   } catch (e) { byId("load").textContent = "3D көрініс ашылмады. Бетті жаңарт не басқа браузерден аш."; console.error(e); }
+}
+
+
+const GRIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v6V9a1.5 1.5 0 0 1 3 0v5.5c0 4-2.5 7-6.5 7-3 0-4.5-1.3-6-3.8L4.7 14a1.5 1.5 0 0 1 2.5-1.6z"/></svg>';
+/* 3D заттың үстіндегі көрінбейтін тұтқалар: тінтуір, саусақ, пернетақта бір жолмен жүреді.
+   defs: { id: { name, at() → [x, y], start() → бастапқы мән, move(from, dx, dy), nudge(dir), drop — Enter басқанша ұстап тұрады, up(), say() → мәтін } } */
+function createGrips(layer, defs, busy) {
+  const used = new Set(), els = {}; let active = [], hold = null, keyed = "";
+  const closest = (x, y) => { const box = layer.getBoundingClientRect(), far = (id) => { const [a, b] = defs[id].at(); return Math.hypot(a + box.left - x, b + box.top - y); }; return active.reduce((best, id) => (far(id) < far(best) ? id : best)); };
+  const say = (id) => els[id].setAttribute("aria-valuetext", defs[id].say()), begin = (id) => { used.add(id); els[id].classList.remove("hint"); els[id].classList.add("held"); const from = defs[id].start(); say(id); return from; }, finish = (id) => { els[id].classList.remove("held"); defs[id].up(); say(id); };
+  for (const [id, g] of Object.entries(defs)) {
+    const b = el("div", "grip"); b.id = `grip-${id}`; b.tabIndex = 0; b.hidden = true; b.setAttribute("role", "slider"); b.setAttribute("aria-label", g.name); b.innerHTML = GRIP_ICON; els[id] = b; layer.append(b);
+    b.addEventListener("pointerdown", (e) => { if (busy() || hold) return; e.preventDefault(); const target = closest(e.clientX, e.clientY); els[target].focus({ preventScroll: true }); b.setPointerCapture(e.pointerId); hold = { pointer: e.pointerId, x: e.clientX, y: e.clientY, id: target, from: begin(target) }; });
+    b.addEventListener("pointermove", (e) => { if (hold?.pointer !== e.pointerId) return; defs[hold.id].move(hold.from, e.clientX - hold.x, e.clientY - hold.y); say(hold.id); });
+    for (const n of ["pointerup", "pointercancel"]) b.addEventListener(n, (e) => { if (hold?.pointer !== e.pointerId) return; const { id: last } = hold; hold = null; finish(last); });
+    /* Көрсеткі жылжытады, Enter жібереді */
+    b.addEventListener("keydown", (e) => { const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (busy() || (!dir && e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); if (keyed !== id) { keyed = id; begin(id); } if (dir) g.nudge(dir); if (!dir || !g.drop) { keyed = ""; finish(id); } else say(id); });
+    b.addEventListener("blur", () => { if (keyed !== id) return; keyed = ""; finish(id); });
+  }
+  return {
+    arm(list) { active = list; for (const [id, b] of Object.entries(els)) { b.hidden = !list.includes(id); b.classList.toggle("hint", !b.hidden && !used.has(id)); } },
+    tick() { for (const id of active) { const [x, y] = defs[id].at(); els[id].style.transform = `translate(${x}px,${y}px)`; els[id].classList.toggle("off", busy()); } },
+  };
 }
 
 /* Екі санақ жүйесі: платформа (қозғалмайды) және вагон (V жылдамдықпен жүреді).

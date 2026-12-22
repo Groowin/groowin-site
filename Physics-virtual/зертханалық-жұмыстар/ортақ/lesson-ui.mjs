@@ -31,7 +31,7 @@ export function createLesson({ id, steps, tasks, state: S, sound, types = {}, on
   const clear = () => { api.say("", ""); next.hidden = true; extra.replaceChildren(); };
   function show(t) { clear(); api.head(t.title, typeof t.hint === "function" ? t.hint(S) : t.hint); if (t.pic) { const p = el("div", "pic"); p.innerHTML = t.pic(S); body.append(p); } (types[t.type] || builtin[t.type])(t, api); }
   const builtin = {
-    number: (t) => body.append(api.numberForm(t.label, t.unit, (v, done, again) => { if (frozen) return; const [ok, text] = t.check(v, S); if (!ok) { api.fail(text); again(); return; } if (t.keep) S[t.keep] = v; done(); api.solved(text); })),
+    number: (t) => body.append(api.numberForm(t.label || "", t.unit, (v, done, again) => { if (frozen) return; const [ok, text] = t.check(v, S); if (!ok) { api.fail(text); again(); return; } if (t.keep) S[t.keep] = v; done(); api.solved(text); })),
     choice: (t) => { const box = el("div", "pick"); t.options.forEach((o, i) => box.append(api.button("", o, (e) => { if (frozen) return; const b = e.currentTarget; if (i !== t.right) { b.disabled = true; api.fail(t.bad); return; } b.classList.add("sel"); box.querySelectorAll("button").forEach((q) => { q.disabled = true; }); api.solved(t.good); }))); body.append(box); },
     /* rows: [атауы, дұрыс жауаптың нөмірі] */
     match: (t) => {
@@ -51,7 +51,7 @@ export function createLesson({ id, steps, tasks, state: S, sound, types = {}, on
 /* hand: { down(x,y) → сүйретін зат не null, drag(x,y), tap(x,y), hover(x,y) → cursor } */
 export function orbit(canvas, stage, hand = {}) {
   const points = new Map(); let mode = "", at = [0, 0], moved = 0, pinch = 0; const pos = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  canvas.addEventListener("pointerdown", (e) => { const p = pos(e); points.set(e.pointerId, p); canvas.setPointerCapture(e.pointerId); at = p; moved = 0; if (points.size === 2) { mode = "pinch"; pinch = 0; } else mode = hand.down?.(...p) ? "drag" : "turn"; });
+  canvas.addEventListener("pointerdown", (e) => { const p = pos(e); points.set(e.pointerId, p); canvas.setPointerCapture(e.pointerId); at = p; moved = 0; if (points.size === 2) { if (mode === "drag") hand.up?.(); mode = "pinch"; pinch = 0; } else mode = hand.down?.(...p) ? "drag" : "turn"; });
   canvas.addEventListener("pointermove", (e) => {
     const p = pos(e); if (!points.has(e.pointerId)) { canvas.style.cursor = hand.hover?.(...p) || "grab"; return; } points.set(e.pointerId, p); moved += Math.hypot(p[0] - at[0], p[1] - at[1]);
     if (mode === "pinch") { const [a, b] = [...points.values()]; if (!b) return; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) stage.zoom(pinch / d); pinch = d; return; }

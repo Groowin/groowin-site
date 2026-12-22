@@ -33,6 +33,10 @@ main{flex:1;min-height:0}.view{position:relative;overflow:hidden}.view canvas{po
 @media (max-width:860px){body{height:auto;min-height:100dvh}header{gap:8px;padding-block:5px}h1{font-size:16px;line-height:1.2;margin-right:auto;min-width:0;text-wrap:balance}.place,.back span{display:none}.by{font-size:14px}main{display:block}.stage{position:sticky;top:0;z-index:4}html{scroll-padding:36dvh 0 12px}.typing .stage{position:static}.view{height:34dvh;min-height:150px}.card{overflow:visible;padding:16px 16px max(28px,env(safe-area-inset-bottom));min-height:50dvh}.task h2{font-size:22px}.steps button{font-size:12.5px}.log{margin-top:0}}
 @media (max-width:860px) and (max-height:560px){.view{height:27dvh;min-height:130px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Қолмен ұстайтын тұтқалар */
+#hands{position:absolute;inset:0;pointer-events:none;overflow:hidden}.grip{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.grip svg{display:none;position:absolute;left:30px;top:30px;width:40px;fill:#fff;stroke:var(--ink);stroke-width:1.6;pointer-events:none}.grip:after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2.5px var(--grip,#c43d17);opacity:.85}.grip:hover:after{background:#ffffff44}.grip.held{cursor:grabbing}.grip.held:after{opacity:0}.grip.off{pointer-events:none}.grip.off:after,.grip.off svg{display:none}
+.grip.hint svg{display:block;animation:gripTap 1.3s ease-in-out infinite}.grip.hint:after{animation:gripRing 1.3s ease-in-out infinite}@keyframes gripTap{50%{transform:translate(-7px,-7px)}}@keyframes gripRing{50%{transform:scale(1.18)}}
+@media (max-width:860px){.grip:after{inset:12px;border-width:2px}}
 :root{--ink:#17352a;--soft:#4c6459;--line:#dbe6d6;--main:#1c6b4a;--main2:#124d34;--tint:#e9f2e4;--law:#17352a;--bad:#a3180f;--paper:#fff;--r:12px;--font:Commissioner,"Segoe UI",system-ui,sans-serif;--bg:#fff}
 h1,.task h2{font-weight:800;letter-spacing:-.01em}header{border-bottom:2px solid var(--line)}.ic{background:var(--tint)}.ic:hover{background:#d5e6cd}
 .stage{min-height:0}.view{background:linear-gradient(#79b8ee,#cfe3ee 55%,#ffe6c2)}#graph{position:absolute;inset:0;pointer-events:none}#graph svg{display:block}#graph text,#graph rect,#graph circle:not([stroke]){stroke:none}#pad{position:absolute;inset:0 0 0 50%;pointer-events:none}#pad.on{pointer-events:auto;cursor:ns-resize;touch-action:none}
@@ -43,6 +47,8 @@ h1,.task h2{font-weight:800;letter-spacing:-.01em}header{border-bottom:2px solid
 @media (min-width:861px){main{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,31vw,460px)}.stage{position:relative;display:grid;grid-template-columns:1fr 1fr}.card{padding:18px 26px;border-left:2px solid var(--line)}.pick button{min-height:48px;padding:8px 16px}}
 @media (min-width:861px) and (max-height:760px){.card{gap:10px;padding-block:12px}.law{padding:10px 16px}.law b{font-size:22px}.steps button{min-height:44px}}
 @media (max-width:860px){.stage{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--line)}.view{height:37dvh;min-height:200px}html{scroll-padding-top:39dvh}.steps button{font-size:12px}.steps{gap:4px}.by{white-space:normal;width:min-content;line-height:1.2}}
+#grip{position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px #c81a3d;pointer-events:none}#grip:not(.used){animation:grip 1.3s ease-in-out infinite}@keyframes grip{50%{box-shadow:0 0 0 9px #c81a3d66}}
+@media (max-width:860px){#grip{left:-26px;top:-26px;width:52px;height:52px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -57,7 +63,7 @@ h1,.task h2{font-weight:800;letter-spacing:-.01em}header{border-bottom:2px solid
 <main>
   <section class="stage" aria-label="Тәжірибе">
     <div class="view" id="view"><canvas id="scene" tabindex="0" aria-label="Шымбұлақ аспалы жолы: айналатын 3D көрініс. Бағыт пернелерімен айналдыр."></canvas><p class="load" id="load">Көрініс ашылып жатыр…</p></div>
-    <div id="graph"></div><div id="pad"></div>
+    <div id="graph"></div><div id="pad"></div><div id="grip" hidden></div>
   </section>
   <section class="card" id="card" aria-label="Тапсырма">
     <ol class="steps" id="steps"></ol>
@@ -198,7 +204,7 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
   const clear = () => { api.say("", ""); next.hidden = true; extra.replaceChildren(); };
   function show(t) { clear(); api.head(t.title, typeof t.hint === "function" ? t.hint(S) : t.hint); if (t.pic) { const p = el("div", "pic"); p.innerHTML = t.pic(S); body.append(p); } (types[t.type] || builtin[t.type])(t, api); }
   const builtin = {
-    number: (t) => body.append(api.numberForm(t.label, t.unit, (v, done, again) => { if (frozen) return; const [ok, text] = t.check(v, S); if (!ok) { api.fail(text); again(); return; } if (t.keep) S[t.keep] = v; done(); api.solved(text); })),
+    number: (t) => body.append(api.numberForm(t.label || "", t.unit, (v, done, again) => { if (frozen) return; const [ok, text] = t.check(v, S); if (!ok) { api.fail(text); again(); return; } if (t.keep) S[t.keep] = v; done(); api.solved(text); })),
     choice: (t) => { const box = el("div", "pick"); t.options.forEach((o, i) => box.append(api.button("", o, (e) => { if (frozen) return; const b = e.currentTarget; if (i !== t.right) { b.disabled = true; api.fail(t.bad); return; } b.classList.add("sel"); box.querySelectorAll("button").forEach((q) => { q.disabled = true; }); api.solved(t.good); }))); body.append(box); },
     /* rows: [атауы, дұрыс жауаптың нөмірі] */
     match: (t) => {
@@ -218,7 +224,7 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
 /* hand: { down(x,y) → сүйретін зат не null, drag(x,y), tap(x,y), hover(x,y) → cursor } */
 function orbit(canvas, stage, hand = {}) {
   const points = new Map(); let mode = "", at = [0, 0], moved = 0, pinch = 0; const pos = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  canvas.addEventListener("pointerdown", (e) => { const p = pos(e); points.set(e.pointerId, p); canvas.setPointerCapture(e.pointerId); at = p; moved = 0; if (points.size === 2) { mode = "pinch"; pinch = 0; } else mode = hand.down?.(...p) ? "drag" : "turn"; });
+  canvas.addEventListener("pointerdown", (e) => { const p = pos(e); points.set(e.pointerId, p); canvas.setPointerCapture(e.pointerId); at = p; moved = 0; if (points.size === 2) { if (mode === "drag") hand.up?.(); mode = "pinch"; pinch = 0; } else mode = hand.down?.(...p) ? "drag" : "turn"; });
   canvas.addEventListener("pointermove", (e) => {
     const p = pos(e); if (!points.has(e.pointerId)) { canvas.style.cursor = hand.hover?.(...p) || "grab"; return; } points.set(e.pointerId, p); moved += Math.hypot(p[0] - at[0], p[1] - at[1]);
     if (mode === "pinch") { const [a, b] = [...points.values()]; if (!b) return; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) stage.zoom(pinch / d); pinch = d; return; }
@@ -239,6 +245,29 @@ async function startLab({ font, create, home }) {
   } catch (e) { byId("load").textContent = "3D көрініс ашылмады. Бетті жаңарт не басқа браузерден аш."; console.error(e); }
 }
 
+
+const GRIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v6V9a1.5 1.5 0 0 1 3 0v5.5c0 4-2.5 7-6.5 7-3 0-4.5-1.3-6-3.8L4.7 14a1.5 1.5 0 0 1 2.5-1.6z"/></svg>';
+/* 3D заттың үстіндегі көрінбейтін тұтқалар: тінтуір, саусақ, пернетақта бір жолмен жүреді.
+   defs: { id: { name, at() → [x, y], start() → бастапқы мән, move(from, dx, dy), nudge(dir), drop — Enter басқанша ұстап тұрады, up(), say() → мәтін } } */
+function createGrips(layer, defs, busy) {
+  const used = new Set(), els = {}; let active = [], hold = null, keyed = "";
+  const closest = (x, y) => { const box = layer.getBoundingClientRect(), far = (id) => { const [a, b] = defs[id].at(); return Math.hypot(a + box.left - x, b + box.top - y); }; return active.reduce((best, id) => (far(id) < far(best) ? id : best)); };
+  const say = (id) => els[id].setAttribute("aria-valuetext", defs[id].say()), begin = (id) => { used.add(id); els[id].classList.remove("hint"); els[id].classList.add("held"); const from = defs[id].start(); say(id); return from; }, finish = (id) => { els[id].classList.remove("held"); defs[id].up(); say(id); };
+  for (const [id, g] of Object.entries(defs)) {
+    const b = el("div", "grip"); b.id = `grip-${id}`; b.tabIndex = 0; b.hidden = true; b.setAttribute("role", "slider"); b.setAttribute("aria-label", g.name); b.innerHTML = GRIP_ICON; els[id] = b; layer.append(b);
+    b.addEventListener("pointerdown", (e) => { if (busy() || hold) return; e.preventDefault(); const target = closest(e.clientX, e.clientY); els[target].focus({ preventScroll: true }); b.setPointerCapture(e.pointerId); hold = { pointer: e.pointerId, x: e.clientX, y: e.clientY, id: target, from: begin(target) }; });
+    b.addEventListener("pointermove", (e) => { if (hold?.pointer !== e.pointerId) return; defs[hold.id].move(hold.from, e.clientX - hold.x, e.clientY - hold.y); say(hold.id); });
+    for (const n of ["pointerup", "pointercancel"]) b.addEventListener(n, (e) => { if (hold?.pointer !== e.pointerId) return; const { id: last } = hold; hold = null; finish(last); });
+    /* Көрсеткі жылжытады, Enter жібереді */
+    b.addEventListener("keydown", (e) => { const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (busy() || (!dir && e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); if (keyed !== id) { keyed = id; begin(id); } if (dir) g.nudge(dir); if (!dir || !g.drop) { keyed = ""; finish(id); } else say(id); });
+    b.addEventListener("blur", () => { if (keyed !== id) return; keyed = ""; finish(id); });
+  }
+  return {
+    arm(list) { active = list; for (const [id, b] of Object.entries(els)) { b.hidden = !list.includes(id); b.classList.toggle("hint", !b.hidden && !used.has(id)); } },
+    tick() { for (const id of active) { const [x, y] = defs[id].at(); els[id].style.transform = `translate(${x}px,${y}px)`; els[id].classList.toggle("off", busy()); } },
+  };
+}
+
 /* Аспалы жол: кабина түзу арқанмен 0-ден 240 м-ге дейін көтеріледі.
    Сапар — бөліктер тізімі: { v — жылдамдық (м/с), t — ұзақтығы (с) }. */
 const LENGTH = 240, TIME_MAX = 80, LEG_TIME = 20, BEAT = 10, SPEEDS = [0, 1, 2, 3, 4], POINT_TIMES = [20, 40, 60], POINT_STEP = 20, POINT_SPEED = 2;
@@ -252,6 +281,9 @@ const averageSpeed = (ride) => path(ride) / duration(ride);
 const corners = (ride, upTo = duration(ride)) => { const ends = ride.reduce((list, leg) => [...list, list.at(-1) + leg.t], [0]); return [...ends.filter((t) => t < upTo), upTo].map((t) => [t, pathAt(ride, t)]); };
 /* Әр 10 секунд сайын қалған белгілер */
 const beats = (ride, upTo) => Array.from({ length: Math.floor(Math.min(upTo, duration(ride)) / BEAT + 1e-6) + 1 }, (_, i) => [i * BEAT, pathAt(ride, i * BEAT)]);
+/* Қолмен жүргізу: бастапқы орын мен әр қадамдағы қозғалыс жаңа бөлік болып жалғанады */
+const handStart = (s) => (s > 0 ? [{ v: s * 1e6, t: 1e-6 }] : [{ v: 0, t: 1e-6 }]);
+const handMove = (ride, s, t) => [...ride, { v: (s - path(ride)) / t, t }];
 const sameRide = (a, b) => a.length === b.length && a.every((leg, i) => leg.v === b[i].v && leg.t === b[i].t);
 const pointsFit = (values) => values.every((s, i) => s === POINT_SPEED * POINT_TIMES[i]);
 const near = (v, target) => Math.abs(v - target) < 1e-6;
@@ -284,7 +316,7 @@ const TASKS = [
   { step: 4, type: "build", target: "first", title: "Сұр сызықты қайтала", hint: "Әр 20 секундқа жылдамдық таңда.", good: "Дәл түсті: 3, тоқтау, 4 м/с.", bad: "Сызық сұр сызықтан қай жерде ажырады? Сол бөлікті өзгерт." },
   { step: 4, type: "build", target: "second", title: "Тағы біреуі, қиынырақ", hint: "Әр бөлікте неше метр көтерілгенін 20-ға бөл.", good: "Керемет: 1, 4, 3 м/с.", bad: "Сызық қай жерде ажырады? Сол бөліктегі жолды 20-ға бөл." },
 ];
-const FREE = { title: "Өз сапарыңды құр", hint: "Үш жылдамдық таңда. Орташасын алдымен өзің есепте." };
+const FREE = { title: "Өз сапарыңды құр", hint: "Кабинаны қолыңмен сүйреп көр: графигі бірге сызылады. Не үш жылдамдық таңдап, жүргіз." };
 
 
 /* Тау таңы: самал мен анда-санда құс даусы. Кабина жүргенде арқан гуілі */
@@ -364,7 +396,7 @@ function createWorld(canvas) {
   const W = { time: 0, t: 0, ride: uniform(4, 60), on: false, marks: false }, spot = new THREE.Vector3(), HOME = { theta: 0.06, phi: 1.46, target: [0, 5.05, 0], need: [12.3, 8.7] }, RATE = 10; st.look(HOME);
   const seat = (s) => { const [x, y] = cableAt(s); return spot.set(x, y - HANG, 0); };
   return {
-    W, stage: st, home() { st.look(HOME); }, set(ride, marks = false) { Object.assign(W, { ride, t: 0, on: false, marks }); }, play() { W.t = 0; W.on = true; }, end() { W.t = duration(W.ride); W.on = false; }, get s() { return pathAt(W.ride, W.t); },
+    W, stage: st, home() { st.look(HOME); }, set(ride, marks = false) { Object.assign(W, { ride, t: 0, on: false, marks }); }, play() { W.t = 0; W.on = true; }, end() { W.t = duration(W.ride); W.on = false; }, hand(ride) { W.ride = ride; W.t = duration(ride); W.on = false; }, get s() { return pathAt(W.ride, W.t); },
     /* Кабина s жолын жүргендегі экрандағы орны: график осімен бір деңгейде тұру үшін */
     onScreen: (s) => st.screen(seat(s)),
     tick(dt, render = true) {
@@ -382,8 +414,8 @@ function createWorld(canvas) {
 
 
 
-const S = { legs: [2, 2, 2] }, sound = createSound(), pad = byId("pad"), G = { shown: false, marks: false, others: null, target: null, points: null, times: POINT_TIMES }; let world, ui, graph, beat = 0, hum = 0, setPoint = null;
-function prepare(ride, more = {}) { world.set(ride, Boolean(more.marks)); Object.assign(G, { shown: false, marks: false, others: null, target: null, points: null }, more); setPoint = null; pad.classList.remove("on"); }
+const S = { legs: [2, 2, 2] }, sound = createSound(), pad = byId("pad"), G = { shown: false, marks: false, others: null, target: null, points: null, times: POINT_TIMES }; const grip = byId("grip"), HAND = { on: false, from: 0, to: 0, s: 0, x: 0, y: 0, wait: 0 }, HAND_STEP = 0.05, HAND_RATE = 10; let world, ui, graph, handFree = false, beat = 0, hum = 0, setPoint = null;
+function prepare(ride, more = {}) { world.set(ride, Boolean(more.marks)); Object.assign(G, { shown: false, marks: false, others: null, target: null, points: null }, more); setPoint = null; handFree = false; HAND.on = false; pad.classList.remove("on"); }
 /* Сапарды басынан аяғына дейін көрсетеді, график бірге сызылады */
 async function play() { const id = ui.waiter.next(); G.shown = true; ui.lock(true); sound.depart(); world.play(); await ui.waiter.until(() => !world.W.on, id); await ui.waiter.pause(250, id); ui.lock(false); }
 function launch(label, api, done) { const b = api.button("go", label, () => { if (!S.busy) play().then(done).catch(ignoreStopped); }); api.body.append(b); api.onRefresh(() => { b.disabled = S.busy; }); return b; }
@@ -402,7 +434,7 @@ const types = {
   build(t, api) { S.legs = [2, 2, 2]; const target = RIDES[t.target], fresh = () => { world.set(byLegs(S.legs)); G.shown = false; api.say("", ""); }; legs(api, fresh); fresh(); launch("Жүргізу", api, () => { if (api.frozen) return; if (sameRide(byLegs(S.legs), target)) api.solved(t.good); else api.fail(t.bad); }); api.refresh(); },
 };
 function freeMode(api) {
-  api.head(FREE.title, FREE.hint); const fresh = () => { prepare(byLegs(S.legs), { marks: true }); api.say("", ""); }; legs(api, fresh); fresh();
+  api.head(FREE.title, FREE.hint); const fresh = () => { prepare(byLegs(S.legs), { marks: true }); handFree = true; api.say("", ""); }; legs(api, fresh); fresh();
   launch("Жүргізу", api, () => { const r = world.W.ride, v = averageSpeed(r), whole = Math.abs(v * 10 - Math.round(v * 10)) < 1e-6; api.say("good", `Орташа жылдамдық: ${path(r)} : ${duration(r)} ${whole ? "=" : "≈"} ${fmt(v, 1)} м/с.`); }); api.refresh();
 }
 ui = createLesson({
@@ -411,9 +443,17 @@ ui = createLesson({
 });
 /* Нүктені графиктің өзінен де сүйреуге болады */
 { let held = -1; const at = (e) => { const r = byId("graph").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }; pad.addEventListener("pointerdown", (e) => { if (!setPoint) return; const [x, y] = at(e), t = graph.timeAt(x); held = POINT_TIMES.reduce((best, q, i) => (Math.abs(q - t) < Math.abs(POINT_TIMES[best] - t) ? i : best), 0); pad.setPointerCapture(e.pointerId); setPoint(held, graph.toPath(y)); }); pad.addEventListener("pointermove", (e) => { if (held >= 0 && setPoint) setPoint(held, graph.toPath(at(e)[1])); }); for (const n of ["pointerup", "pointercancel"]) pad.addEventListener(n, () => { held = -1; }); }
+/* Еркін режимде кабинаны қолмен жүргізу: график қолмен бірге сызылады */
+const cabinHand = {
+  down(x, y) { if (!handFree || S.busy) return false; const [a, b] = world.onScreen(world.s); if (Math.hypot(a - x, b - y) > 46) return false; Object.assign(HAND, { on: true, from: world.s, to: world.s, s: world.s, x, y, wait: 0 }); G.shown = true; G.marks = false; world.W.marks = false; world.hand(handStart(world.s)); grip.classList.add("used"); ui.say("", ""); sound.click(); return true; },
+  drag(x, y) { if (!HAND.on) return; const [ax, ay] = world.onScreen(0), [bx, by] = world.onScreen(LENGTH), dx = bx - ax, dy = by - ay; HAND.to = Math.min(LENGTH, Math.max(0, HAND.from + ((x - HAND.x) * dx + (y - HAND.y) * dy) / (dx * dx + dy * dy) * LENGTH)); },
+  up() { if (!HAND.on) return; HAND.on = false; ui.say("good", "Тез сүйресең, сызық тік. Тоқтасаң, сызық жатық."); },
+  hover: (x, y) => { if (!handFree || S.busy) return ""; const [a, b] = world.onScreen(world.s); return Math.hypot(a - x, b - y) < 46 ? "grab" : ""; },
+};
+function handTick(dt) { if (HAND.on) { HAND.wait += dt; HAND.s += (HAND.to - HAND.s) * Math.min(1, dt * 12); if (HAND.wait >= HAND_STEP) { const t = Math.min(HAND.wait * HAND_RATE, TIME_MAX - duration(world.W.ride)); HAND.wait = 0; if (t > 1e-3) world.hand(handMove(world.W.ride, HAND.s, t)); else cabinHand.up(); } } const show = handFree && !S.busy; grip.hidden = !show; if (show) { const [x, y] = world.onScreen(world.s); grip.style.transform = `translate(${x}px,${y}px)`; } }
 startLab({
   font: ["700 30px Commissioner"], home: () => world.home(),
-  create(canvas) { world = createWorld(canvas); graph = createGraph(byId("graph"), document.querySelector(".stage"), document.querySelector(".view")); orbit(canvas, world.stage); ui.go(0); return { stage: world.stage, tick(dt) { world.tick(dt); const W = world.W; if (W.on) { const n = Math.floor(W.t / BEAT); if (n !== beat && W.marks) sound.bell(); beat = n; hum += dt; if (hum > 0.36) { hum = 0; sound.hum(); } } graph.draw({ ...G, ride: W.ride, t: W.t }, world.onScreen); ui.waiter.tick(); } }; },
+  create(canvas) { world = createWorld(canvas); graph = createGraph(byId("graph"), document.querySelector(".stage"), document.querySelector(".view")); orbit(canvas, world.stage, cabinHand); ui.go(0); return { stage: world.stage, tick(dt) { handTick(dt); world.tick(dt); const W = world.W; if (W.on) { const n = Math.floor(W.t / BEAT); if (n !== beat && W.marks) sound.bell(); beat = n; hum += dt; if (hum > 0.36) { hum = 0; sound.hum(); } } graph.draw({ ...G, ride: W.ride, t: W.t }, world.onScreen); ui.waiter.tick(); } }; },
 });
 </script>
 </body>

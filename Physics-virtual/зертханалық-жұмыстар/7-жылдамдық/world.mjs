@@ -47,7 +47,7 @@ export function createWorld(canvas) {
   const W = { time: 0, t: 0, ride: uniform(4, 60), on: false, marks: false }, spot = new THREE.Vector3(), HOME = { theta: 0.06, phi: 1.46, target: [0, 5.05, 0], need: [12.3, 8.7] }, RATE = 10; st.look(HOME);
   const seat = (s) => { const [x, y] = cableAt(s); return spot.set(x, y - HANG, 0); };
   return {
-    W, stage: st, home() { st.look(HOME); }, set(ride, marks = false) { Object.assign(W, { ride, t: 0, on: false, marks }); }, play() { W.t = 0; W.on = true; }, end() { W.t = duration(W.ride); W.on = false; }, get s() { return pathAt(W.ride, W.t); },
+    W, stage: st, home() { st.look(HOME); }, set(ride, marks = false) { Object.assign(W, { ride, t: 0, on: false, marks }); }, play() { W.t = 0; W.on = true; }, end() { W.t = duration(W.ride); W.on = false; }, hand(ride) { W.ride = ride; W.t = duration(ride); W.on = false; }, get s() { return pathAt(W.ride, W.t); },
     /* Кабина s жолын жүргендегі экрандағы орны: график осімен бір деңгейде тұру үшін */
     onScreen: (s) => st.screen(seat(s)),
     tick(dt, render = true) {
