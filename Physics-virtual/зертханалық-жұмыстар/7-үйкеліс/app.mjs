@@ -33,7 +33,7 @@ function question(t, api, kind = t.check ? "number" : "choice") { arm(); api.hea
 const fullPull = (api, done) => { onPull = (f, moved, r) => { if (moved < SLID) { api.fail(moved > 0.02 ? "Тоқтатпа, оңға қарай тағы тарт." : "Әлі тұр. Қаттырақ тарт."); return false; } return done(f, r); }; arm("ring"); };
 const askSoon = (t, api, wait = 700) => { arm(); run(api, async (id) => { await api.waiter.pause(wait, id); question(t, api); }); };
 const types = {
-  hold(t, api) { world.set(); arm("ring"); onPull = (f, moved) => { if (moved > 0.02) { api.fail("Жылжып кетті. Азырақ тарт."); return false; } if (f < 8) { api.fail("Тым аз. Тағы сәл тарт."); return false; } const n = Math.round(f); W().force = n; arm(); V.ask = true; V.hand = true; question({ ...t, ask: `Сен ${n} Н күшпен тартып тұрсың. Үйкеліс күші қанша?`, options: ["0 Н, жәшік тұр ғой", `${n} Н, тартуға тең`], good: `Екі күш тең: ${n} Н және ${n} Н. Жәшік сондықтан тұр.` }, api); return true; }; },
+  hold(t, api) { world.set(); arm("ring"); onPull = (f, moved) => { if (moved > 0.02) { api.fail("Жылжып кетті. Азырақ тарт."); return false; } if (f < 8) { api.fail("Тым аз. Тағы сәл тарт."); return false; } const n = Math.round(f), w = W(); w.hand = w.to = w.x + n / STIFF; arm(); V.ask = true; V.hand = true; question({ ...t, ask: `Сен ${n} Н күшпен тартып тұрсың. Үйкеліс күші қанша?`, options: ["0 Н, жәшік тұр ғой", `${n} Н, тартуға тең`], good: `Екі күш тең: ${n} Н және ${n} Н. Жәшік сондықтан тұр.` }, api); return true; }; },
   slide(t, api) { world.set(); fullPull(api, (f, r) => { keep(r, "20 кг", TINT.wood); askSoon(t, api); return false; }); },
   lens(t, api) { world.set(); V.lens = { x: 2.2, y: 2 }; arm("lens"); onLens = () => { focusLens(); api.head(t.then, t.thenHint); fullPull(api, () => { askSoon(t, api, 900); return false; }); }; },
   load(t, api) {
@@ -66,7 +66,7 @@ startLab({
     return { stage: world.stage, tick(dt) {
       world.tick(dt); const w = W(), f = w.force; if (V.live) { V.live = { ...V.live, path: Math.max(V.live.path, Math.round((w.hand - HOME_X) * 50) / 50) }; const v = (w.x - w.was) / Math.max(dt, 0.001); scrape += dt; if (scrape > 0.1) { scrape = 0; if (v > 0.15) sound.rub(w.surface); else if (Math.abs(w.to - w.hand) > 0.02) sound.strain(f); } if (V.rope && f >= ROPE_MAX) V.snapped(); }
       if (V.lens?.on) V.lens = { ...V.lens, x: w.x, shift: Math.round((w.x - HOME_X) * 70 + Math.min(3, f / 20)) }; const top = crateY() + 0.95 + (w.sacks ? 0.62 : 0) + (w.sacks > 2 ? 0.36 : 0);
-      forces({ x: Math.round(w.x * 100) / 100, y: Math.round(crateY() * 100) / 100, top, f: w.cut ? 0 : Math.round(f * 2) / 2, weight: V.weight ? press(world.mass()) : 0, ask: V.ask, lens: V.lens, surface: w.surface, flag: w.flag && w.x < 0.4 ? { x: FAR + 1, y: 1.62 } : null }, world.screen); clock(f, V.max, false); trace({ runs: V.runs, live: V.live, max: V.max, rope: V.rope ? ROPE_MAX : 0 }); grips.tick(); ui.waiter.tick();
+      forces({ x: Math.round(w.x * 100) / 100, y: Math.round(crateY() * 100) / 100, top, f: w.cut ? 0 : f, weight: V.weight ? press(world.mass()) : 0, ask: V.ask, lens: V.lens, surface: w.surface, flag: w.flag && w.x < 0.4 ? { x: FAR + 1, y: 1.62 } : null }, world.screen); clock(f, V.max, false); trace({ runs: V.runs, live: V.live, max: V.max, rope: V.rope ? ROPE_MAX : 0 }); grips.tick(); ui.waiter.tick();
     } };
   },
 });

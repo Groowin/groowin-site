@@ -36,11 +36,19 @@ let nodes = {};
 function say(kind, text) { note.className = `note ${kind}`; note.textContent = text || ""; if (text) reveal.show(byId("next").hidden ? note : byId("next")); }
 function button(cls, text, act) { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", act); return b; }
 const nav = createNav({ count: TASKS.length, now: () => (S.free ? TASKS.length : S.task), go: (i) => { sound.click(); if (i < TASKS.length) go(i); else free(); } });
+/* Тапсырмалар өткізіліп келсе, қатарды сол жерге дейінгі күйіне қояды */
+function catchUp(i, first) {
+  const done = TASKS.slice(first, i), source = done.findLast((q) => q.scene), last = done.findLast((q) => q.type === "pour"), pressed = done.some((q) => q.type === "push" && done.indexOf(q) > done.indexOf(last)); if (TASKS[i].scene || !source) return;
+  if (S.ruler !== source.scene.ruler || S.item !== source.scene.item) lay(source.scene);
+  if (last && !(S.jar === last.scene.jar && S.n === last.scene.n && full())) { lay(last.scene); while (S.xs.length < S.n) { const k = S.xs.length; S.xs = addBead(S.xs, S.size, S.n, Math.random); world.pour(S.jar, S.size / 20, () => world.slot(S.xs[k] ?? 0, S.size / 20), () => { S.landed++; focusLens(); refresh(); }); } }
+  if (pressed && looseness(S.xs, S.size) >= 0.05) { S.push = S.n * S.size; S.xs = pushRow(S.xs, S.size, S.push); world.pushTo(S.push); }
+  if (done.some((q) => q.keep === "L")) { const right = Math.round(S.item === "screw" ? SCREW.length : rowEnd(S.xs, S.size)); if (Math.abs(S.L - right) > 1) S.L = right; }
+}
 function go(i) {
   waiter.next(); const t = TASKS[i], first = TASKS.findIndex((q) => q.step === t.step); Object.assign(S, { task: i, tries: 0, free: false, busy: false }); freeze = false;
   if (i === first || t.scene) { S.seen = []; lay(t.scene || TASKS.slice(0, i).findLast((q) => q.scene).scene); }
   if (t.type === "choice" && t.step === 3 && !t.scene && i === first) lay({ ruler: "fine", item: "row", jar: "A", n: 10 });
-  view3d(t.look); say("", ""); byId("next").hidden = true; byId("extra").replaceChildren(); draw(t); steps(); focusLens(); toTop();
+  catchUp(i, first); view3d(t.look); say("", ""); byId("next").hidden = true; byId("extra").replaceChildren(); draw(t); steps(); focusLens(); toTop();
 }
 function view3d(name) { if (name && name !== look) world.look(look = name); }
 function draw(t) {
