@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const ok = (a, b, g = 1e-6) => assert.ok(M.near(a, b, g), `${a} ≠ ${b}`);
+test("F = mg: 1, 2, 3 кг", () => { for (const m of [1, 2, 3]) ok(M.gravity(m), m * 10); ok(M.gravity(2, M.PLANETS.jupiter.g), 48); ok(M.gravity(2, M.PLANETS.moon.g), 3.2); });
+test("таразы: тыныш 600, a=2 → 720, еркін түсуде 0", () => { ok(M.scaleForce(60, 0), 600); ok(M.scaleForce(60, 2), 720); ok(M.scaleForce(60, -10), 0); });
+test("кабина қолға жетіп тоқтайды, үдеуі шектелген", () => { let s = { y: 1, v: 0 }, top = 0; for (let i = 0; i < 300; i++) { s = M.follow(s, 5, 1 / 60); top = Math.max(top, Math.abs(s.a)); } ok(s.y, 5, 0.01); assert.ok(top <= 10); });
+test("еркін түсу жастықта тоқтайды", () => { let s = { y: 5.4, v: 0 }, t = 0; while (s.y > M.LIFT_LOW) { s = M.fall(s, 1 / 120); t += 1 / 120; } ok(t, Math.sqrt(2 * 4.95 / 10), 0.02); ok(s.v, 0); });
+test("қашықтық 2 есе → күш 4 есе, 3 есе → 9 есе аз", () => { ok(M.pullAt(1), 900); ok(M.pullAt(2), 225); ok(M.pullAt(3), 100); ok(M.pullAt(5), 36); });
+test("7 құлайды, 8 бен 11 айналады, 12 кетеді", () => { assert.deepEqual([3, 7, 8, 11, 12].map(M.outcome), ["hit", "hit", "orbit", "orbit", "away"]); });
+test("7,9 км/с-та жол шеңбер болып қалады", () => { let b = M.launch(M.V1); for (let i = 0; i < 2000; i++) { b = M.fly(b, 0.002); ok(Math.hypot(b.x, b.y), M.ORBIT_R, 1e-3); } });
+test("есеп болжаммен сәйкес: 6 км/с жерге тиеді", () => { let b = M.launch(6), hit = false; for (let i = 0; i < 2000 && !hit; i++) { b = M.fly(b, 0.002); hit = Math.hypot(b.x, b.y) < 1; } assert.ok(hit); });
