@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Шамалар мен векторлар · Бурабай көлі</title>
+<meta name="description" content="7-сынып физикасы: физикалық шамалар, бірліктер, скаляр және вектор. Бурабай көлінің 3D моделі.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>*{box-sizing:border-box;margin:0}html{height:100%;-webkit-text-size-adjust:100%}
+body{height:100dvh;display:flex;flex-direction:column;color:var(--ink);font:400 18px/1.45 var(--font);background:var(--bg)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--main);outline-offset:3px;border-radius:10px}canvas:focus-visible{outline-offset:-4px}
+header{display:flex;align-items:center;gap:14px;padding:8px max(20px,env(safe-area-inset-right)) 8px max(20px,env(safe-area-inset-left))}
+h1{font-size:23px;font-weight:700}.place{font-size:17px;margin-right:auto}.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:600;font-size:16px;text-decoration:none;color:inherit}.back svg{width:22px}
+.by{font-weight:600;font-size:15px;white-space:nowrap}.framed .back,.framed .by{display:none}
+.ic{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}.ic svg{width:23px}.mu{display:none}[aria-pressed=false] .mu{display:inline}[aria-pressed=false] .wv{display:none}
+main{flex:1;min-height:0}.view{position:relative;overflow:hidden}.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;font-size:21px;padding:24px;text-align:center}
+.card{background:var(--paper);display:flex;flex-direction:column;gap:16px;overflow:auto}
+.steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.steps button{width:100%;min-height:48px;font-size:14px;font-weight:600;color:var(--soft);line-height:1.2}
+.task{display:flex;flex-direction:column;gap:14px}.task h2{font-size:25px;line-height:1.25;font-weight:700;text-wrap:balance}.hint{color:var(--soft)}
+.go{min-height:54px;padding:0 24px;border-radius:var(--r);background:var(--main);color:#fff;font-weight:700;align-self:flex-start}.go:hover{background:var(--main2)}.go:active{transform:scale(.97)}.go:disabled{background:var(--line);color:var(--soft);cursor:default;transform:none}
+.next{align-self:stretch;flex:none;background:var(--ink)}.next:hover{background:var(--soft)}
+.ask{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ask label{font-weight:700;font-size:22px}.ask input{width:112px;height:54px;border:2px solid var(--soft);border-radius:calc(var(--r)*.7);text-align:center;font-weight:700;font-size:23px;background:#fff}.ask label:empty{display:none}.ask .u{font-weight:600}.ask .go{margin-left:auto}
+.pick{display:grid;gap:10px}.pick button{min-height:54px;padding:10px 20px;border-radius:var(--r);text-align:left;font-weight:600;background:var(--tint)}.pick button:hover{box-shadow:inset 0 0 0 2px var(--main)}.pick button:disabled{cursor:default;color:var(--soft);box-shadow:none;opacity:.75}.pick .sel{background:var(--main)!important;color:#fff!important;opacity:1!important}
+.match{display:grid;gap:8px}.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;font-weight:600;padding:3px 0;border-radius:12px}.opts{display:flex;gap:6px}.opts button{min-height:46px;min-width:52px;padding:0 13px;border-radius:calc(var(--r)*.7);background:var(--tint);font-size:16px}.opts [aria-pressed=true]{background:var(--main);color:#fff}.row.wrong>span{color:var(--bad);text-decoration:underline wavy 1.5px;text-underline-offset:5px}
+.note{padding:12px 18px;border-radius:calc(var(--r)*.7);font-weight:600}.note:empty{display:none}.good{background:#def4e6;color:#0e5836}.bad{background:#fde8e2;color:var(--bad)}
+.law{background:var(--law);color:#fff;border-radius:var(--r);padding:16px 20px}.law b{display:block;font-size:29px;line-height:1.35}
+.log{border-top:2px solid var(--line);padding-top:14px;margin-top:auto}.log:has(dl:empty){display:none}.log h2{font-size:18px;margin-bottom:6px}.log dl{display:grid;grid-template-columns:1fr auto;gap:5px 14px;font-size:17px}.log dt{color:var(--soft)}.log dd{margin:0;font-weight:700;text-align:right}
+@media (max-height:760px) and (min-width:861px){.task h2{font-size:22px}.card{gap:12px}.task{gap:11px}}
+@media (max-width:860px){body{height:auto;min-height:100dvh}header{gap:8px;padding-block:5px}h1{font-size:16px;line-height:1.2;margin-right:auto;min-width:0;text-wrap:balance}.place,.back span{display:none}.by{font-size:14px}main{display:block}.stage{position:sticky;top:0;z-index:4}html{scroll-padding:36dvh 0 12px}.typing .stage{position:static}.view{height:34dvh;min-height:150px}.card{overflow:visible;padding:16px 16px max(28px,env(safe-area-inset-bottom));min-height:50dvh}.task h2{font-size:22px}.steps button{font-size:12.5px}.log{margin-top:0}}
+@media (max-width:860px) and (max-height:560px){.view{height:27dvh;min-height:130px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+:root{--ink:#0c3b45;--soft:#3f636b;--line:#cfe3e4;--main:#0a6d80;--main2:#08505f;--tint:#e5f3f3;--law:#0a6d80;--bad:#98230f;--paper:#fff;--r:18px;--font:Manrope,"Segoe UI",system-ui,sans-serif;--bg:linear-gradient(#7fcbe6,#cdeef0 55%,#f7f3d9)}
+header{position:relative;z-index:4;background:#fff}.ic{background:var(--tint);color:var(--main)}.ic:hover{background:var(--line)}
+.steps{gap:5px}.steps button{display:grid;align-content:end;padding-bottom:9px;border-bottom:7px solid var(--line);border-radius:0}.steps .done{border-color:#7cc0c4}.steps [aria-current]{border-color:#e2590a;color:var(--ink);font-weight:800}
+.task h2,h1{font-weight:800}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duo button{border-radius:var(--r);padding:14px;color:#fff;font-weight:700;display:grid;justify-items:center}.duo output{font-size:46px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.father{background:#1450c8}.child{background:#b84204}.duo button:hover:not(:disabled){filter:brightness(1.12)}.duo button:disabled{cursor:default}
+.plan{display:grid;gap:10px}.leg{display:grid;grid-template-columns:22px 1fr;gap:6px 8px;align-items:center;padding:10px 12px;border-radius:var(--r);background:var(--tint)}.leg>b{font-size:21px;grid-row:1/3}.rose,.len{display:flex;gap:6px;align-items:center}.leg button{flex:1;min-width:0;min-height:44px;border-radius:12px;background:#fff;font-weight:700;font-size:17px}.leg button:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--main)}.leg button:disabled{cursor:default;color:var(--soft)}.rose [aria-pressed=true]{background:#e2590a!important;color:#fff!important;background:#b84204!important}.len [aria-pressed=true]{background:var(--main)!important;color:#fff!important}.len span{font-weight:700;width:16px}
+@media (min-width:861px){main{position:relative}.stage{position:absolute;inset:0}.view{height:100%}.card{position:absolute;z-index:1;right:24px;top:18px;bottom:18px;width:420px;border-radius:28px;padding:22px 24px;box-shadow:0 18px 50px #0c3b4538}}
+@media (min-width:861px) and (max-width:1100px){.card{width:360px;right:14px;padding:18px}}
+@media (max-width:860px){.stage{background:linear-gradient(#8fd2ea,#cdeef0)}.view{height:35dvh}.leg{padding:6px 8px;grid-template-columns:18px 1fr}.plan{gap:8px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <a class="back" href="./Алақандағы физика.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Тақырыптар</span></a>
+  <h1>Шамалар мен векторлар</h1><p class="place">Бурабай көлі</p>
+  <button class="ic" id="home" type="button" aria-label="Көріністі бастапқы қалпына келтіру" title="Бастапқы көрініс"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg></button>
+  <button class="ic" id="sound" type="button" aria-pressed="true" aria-label="Дыбысты өшіру"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wv" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="mu" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+  <span class="by">Askerov Almas</span>
+</header>
+<main>
+  <section class="stage" aria-label="Тәжірибе">
+    <div class="view" id="view"><canvas id="scene" tabindex="0" aria-label="Бурабай көлі: айналатын 3D көрініс. Бағыт пернелерімен айналдыр."></canvas><p class="load" id="load">Көрініс ашылып жатыр…</p></div>
+    
+  </section>
+  <section class="card" id="card" aria-label="Тапсырма">
+    <ol class="steps" id="steps"></ol>
+    <div class="task" id="task"></div>
+    <p class="note" id="note" role="status"></p>
+    <div id="extra"></div>
+    <button class="go next" id="next" type="button" hidden>Келесі</button>
+    <div class="log"><h2>Жазба</h2><dl id="log"></dl></div>
+  </section>
+</main>
+<script type="module">import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";/* Зертханалардың ортақ мінез-құлқы: элемент жасау, сан оқу, күту, бетті жылжыту. Көрініс пен стиль — әр зертхананың өзінде. */
+const byId = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const fmt = (v, d = 1) => v.toFixed(d).replace(".", ",");
+const parseNumber = (s) => (/^\s*\d+([.,]\d+)?\s*$/.test(s) ? Number(s.replace(",", ".")) : NaN);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/* Кезең ауысқанда ескі қимылдар осы қатемен тоқтайды */
+class Stopped extends Error {}
+const ignoreStopped = (e) => { if (!(e instanceof Stopped)) throw e; };
+function createWaiter() {
+  let run = 0; const list = [];
+  return {
+    get run() { return run; },
+    next() { run++; list.splice(0).forEach((w) => w.no(new Stopped())); return run; },
+    until: (test, id) => new Promise((ok, no) => { if (id !== run) no(new Stopped()); else list.push({ test, ok, no }); }),
+    async pause(ms, id) { await wait(ms); if (id !== run) throw new Stopped(); },
+    tick() { for (let i = list.length; i--;) if (list[i].test()) list.splice(i, 1)[0].ok(); },
+  };
+}
+/* Саусақ басулы тұрғанда бет жылжымайды: әйтпесе саусақ астына басқа батырма келіп қалады */
+function createReveal() {
+  let busy = false, later = null; const show = (e) => { if (busy) later = e; else e.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+  return { show, press() { busy = true; }, release() { busy = false; const e = later; later = null; if (e?.isConnected) setTimeout(() => show(e), 60); } };
+}
+/* Баяу құрылғыда сурет дәлдігін біртіндеп азайтады */
+function createPacer(renderer, resize) {
+  let slow = 0, ratio = renderer.getPixelRatio();
+  return (sec) => { slow = sec > 0.034 && sec < 0.5 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && ratio > 0.7) { slow = 0; ratio *= 0.75; renderer.setPixelRatio(ratio); resize(); } };
+}
+function markDone(id) { try { const k = "alaqan-done", s = new Set(JSON.parse(localStorage.getItem(k) || "[]")); s.add(id); localStorage.setItem(k, JSON.stringify([...s])); } catch { /* жад жабық болса, белгі сақталмайды */ } }
+
+/* Ортақ дыбыс өзегі: файл жүктелмейді, бәрі браузерде жасалады */
+function createAudio(ambience) {
+  let ctx = null, out = null, on = true;
+  const a = {
+    get on() { return on; }, get ready() { return Boolean(ctx) && on; },
+    start() { if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { on = false; return; } out = ctx.createGain(); out.gain.value = on ? 1 : 0; out.connect(ctx.destination); ambience?.(a); },
+    toggle() { on = !on; a.start(); if (out) out.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.05); return on; },
+    tone(type, from, to, time, level, delay = 0) { if (!a.ready) return; const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + time); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(level, t + Math.min(0.012, time / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + time); o.connect(g).connect(out); o.start(t); o.stop(t + time + 0.02); },
+    burst(freq, to, time, level, q = 0.8) { if (!a.ready) return; const t = ctx.currentTime, n = Math.ceil(ctx.sampleRate * time), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + time); g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0001, t + time); s.connect(f).connect(g).connect(out); s.start(t); },
+    click() { a.tone("triangle", 700, 480, 0.06, 0.07); },
+    good() { [587, 740, 880].forEach((f, i) => a.tone("sine", f, f * 1.004, 0.34, 0.085, i * 0.085)); },
+    bad() { a.tone("triangle", 250, 150, 0.28, 0.12); },
+  };
+  return a;
+}
+
+/* three.js көмекшілері: пішіндерді біріктіру, арқалық, сурет-текстура */
+
+
+
+const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const paint = (color, roughness = 0.62, metalness = 0, more = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...more });
+const rounded = (w, h, d, r = 0.05, s = 3) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+const placed = (geo, x, y, z, rx = 0, ry = 0, rz = 0) => { const g = geo.index ? geo.toNonIndexed() : geo; return g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1))); };
+const joined = (list) => mergeGeometries(list.map((g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (!["position", "normal", "uv"].includes(k)) n.deleteAttribute(k); return n; }));
+function addMesh(geo, mat, parent, x = 0, y = 0, z = 0, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent?.add(m); return m; }
+function drawnTexture(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+
+/* Диорама сахнасы: рендерер, жарық, айналатын камера. Әр зертхана өз заттарын scene ішіне қояды. */
+
+
+function createStage(canvas, o = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = o.exposure ?? 1;
+  const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = o.env ?? 0.4; pm.dispose();
+  const camera = new THREE.PerspectiveCamera(o.fov ?? 26, 1, 1, 200), { color = "#fff1dc", power = 2.6, at = [-9, 17, 12], box = 14 } = o.key || {}, key = new THREE.DirectionalLight(color, power);
+  key.position.set(...at); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.normalBias = 0.03; key.shadow.bias = -0.0002; Object.assign(key.shadow.camera, { left: -box, right: box, top: box, bottom: -box, near: 1, far: 60 }); scene.add(key, new THREE.HemisphereLight(...(o.hemi || ["#dff0ff", "#b98f66", 0.6])));
+  const view = { theta: 0, phi: 1, zoom: 1, target: new THREE.Vector3(), need: [16, 25], goal: null, w: 1, h: 1, free: 1 }, lim = { theta: 1, phi: [0.12, 1.42], zoom: [0.4, 1.35], ...o.limits }, tmp = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), aim = (x, y) => ray.setFromCamera(new THREE.Vector2(x / view.w * 2 - 1, 1 - y / view.h * 2), camera);
+  return {
+    scene, camera, renderer, view, key,
+    /* side — оң жақта карточка жауып тұрған ен: көрініс қалған бөліктің ортасына жылжиды */
+    resize(w, h, side = 0) { Object.assign(view, { w, h, free: (w - side) / h }); renderer.setSize(w, h, false); camera.aspect = w / h; if (side) camera.setViewOffset(w, h, side / 2, 0, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); },
+    look(v) { view.goal = v; }, rotate(dx, dy) { view.goal = null; view.theta = clamp(view.theta - dx * 0.006, -lim.theta, lim.theta); view.phi = clamp(view.phi - dy * 0.006, ...lim.phi); }, zoom(f) { view.goal = null; view.zoom = clamp(view.zoom * f, ...lim.zoom); },
+    draw(dt, render = true) {
+      const g = view.goal; if (g) { const q = Math.min(1, dt * 3); view.theta += (g.theta - view.theta) * q; view.phi += (g.phi - view.phi) * q; view.zoom += (1 - view.zoom) * q; view.target.lerp(tmp.set(...g.target), q); view.need = view.need.map((v, i) => v + (g.need[i] - v) * q); }
+      const t = Math.tan(camera.fov * Math.PI / 360) * 2, d = Math.max(view.need[0] / t, view.need[1] / (t * view.free)) * view.zoom, s = Math.sin(view.phi); camera.position.set(view.target.x + d * s * Math.sin(view.theta), view.target.y + d * Math.cos(view.phi), view.target.z + d * s * Math.cos(view.theta)); camera.lookAt(view.target); if (render) renderer.render(scene, camera);
+    },
+    pick(x, y, list) { aim(x, y); return ray.intersectObjects(list, true)[0]?.object || null; },
+    ground(x, y, height = 0) { aim(x, y); plane.constant = -height; return ray.ray.intersectPlane(plane, tmp) ? tmp.clone() : null; },
+    screen(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * view.w, (1 - p.y) / 2 * view.h]; },
+  };
+}
+
+/* Сабақ қозғалтқышы: тапсырма, жауап тексеру, кезең, жазба. Мәтін мен 3D әр зертханада өз алдына. */
+
+function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, onFree, onSolved }) {
+  const waiter = createWaiter(), reveal = createReveal(), log = new Map(), body = byId("task"), note = byId("note"), next = byId("next"), extra = byId("extra"); let list = [], frozen = false;
+  Object.assign(S, { task: 0, free: false, busy: false });
+  const api = {
+    S, waiter, body, get frozen() { return frozen; }, get task() { return S.free ? { type: "free" } : tasks[S.task]; }, get last() { return S.task === tasks.length - 1; },
+    say(kind, text) { note.className = `note ${kind}`; note.textContent = text || ""; if (text) reveal.show(next.hidden ? note : next); },
+    button(cls, text, act) { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", act); return b; },
+    refresh() { list.forEach((f) => f()); }, onRefresh(f) { list.push(f); f(); },
+    lock(on) { S.busy = on; api.refresh(); },
+    remember(k, v) { log.set(k, v); const d = byId("log"); d.replaceChildren(); for (const [a, b] of log) d.append(el("dt", "", a), el("dd", "", b)); },
+    numberForm(label, unit, act) {
+      const f = el("form", "ask"), i = el("input"), l = el("label"), b = el("button", "go", "Тексеру"); l.innerHTML = label; i.id = "num"; l.htmlFor = "num"; i.inputMode = "decimal"; i.autocomplete = "off"; i.maxLength = 8; f.append(l, i, el("span", "u", unit), b);
+      f.addEventListener("submit", (e) => { e.preventDefault(); const v = parseNumber(i.value); if (Number.isNaN(v)) return api.say("bad", "Сан жаз. Мысалы: 12,5"); act(v, () => { i.disabled = b.disabled = true; i.blur(); }, () => i.select()); });
+      i.addEventListener("focus", () => document.body.classList.add("typing")); i.addEventListener("blur", () => setTimeout(() => document.body.classList.remove("typing"), 120)); return f;
+    },
+    solved(text) {
+      const t = api.task; frozen = true; sound.good(); extra.replaceChildren(); if (t.law) { const l = el("div", "law"), b = el("b"); b.innerHTML = t.law[1]; l.append(el("p", "", t.law[0]), b); if (t.law[2]) l.append(el("p", "", t.law[2])); extra.append(l); }
+      if (t.save) { const got = t.save(S); (Array.isArray(got[0]) ? got : [got]).forEach(([k, v]) => api.remember(k, v)); } next.hidden = false; next.textContent = api.last ? "Өзің зертте" : "Келесі"; api.say("good", text); if (api.last) markDone(id); onSolved?.(t); api.refresh();
+    },
+    fail(text) { sound.bad(); api.say("bad", text); },
+    go(i) {
+      waiter.next(); const t = tasks[i], first = i === tasks.findIndex((q) => q.step === t.step); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
+    },
+    free() { waiter.next(); Object.assign(S, { free: true, busy: false }); frozen = false; list = []; clear(); onFree(api); mark(); toTop(); },
+    head(title, hint) { body.replaceChildren(el("h2", "", title)); if (hint) body.append(el("p", "hint", hint)); },
+  };
+  const clear = () => { api.say("", ""); next.hidden = true; extra.replaceChildren(); };
+  function show(t) { clear(); api.head(t.title, typeof t.hint === "function" ? t.hint(S) : t.hint); if (t.pic) { const p = el("div", "pic"); p.innerHTML = t.pic(S); body.append(p); } (types[t.type] || builtin[t.type])(t, api); }
+  const builtin = {
+    number: (t) => body.append(api.numberForm(t.label, t.unit, (v, done, again) => { if (frozen) return; const [ok, text] = t.check(v, S); if (!ok) { api.fail(text); again(); return; } if (t.keep) S[t.keep] = v; done(); api.solved(text); })),
+    choice: (t) => { const box = el("div", "pick"); t.options.forEach((o, i) => box.append(api.button("", o, (e) => { if (frozen) return; const b = e.currentTarget; if (i !== t.right) { b.disabled = true; api.fail(t.bad); return; } b.classList.add("sel"); box.querySelectorAll("button").forEach((q) => { q.disabled = true; }); api.solved(t.good); }))); body.append(box); },
+    /* rows: [атауы, дұрыс жауаптың нөмірі] */
+    match: (t) => {
+      const box = el("div", "match"), got = t.rows.map(() => -1), check = api.button("go", "Тексеру", () => { const bad = t.rows.filter(([, r], i) => { const wrong = got[i] !== r; box.children[i].classList.toggle("wrong", wrong); return wrong; }); if (bad.length) api.fail(t.bad); else { box.querySelectorAll("button").forEach((b) => { b.disabled = true; }); check.disabled = true; api.solved(t.good); } }); check.disabled = true;
+      t.rows.forEach(([name], i) => { const r = el("div", "row"), o = el("div", "opts"); r.setAttribute("role", "group"); r.setAttribute("aria-label", name); t.options.forEach((x, k) => { const b = api.button("", x, () => { got[i] = k; sound.click(); r.classList.remove("wrong"); o.querySelectorAll("button").forEach((q, n) => q.setAttribute("aria-pressed", String(n === k))); check.disabled = got.includes(-1); }); b.setAttribute("aria-pressed", "false"); o.append(b); }); r.append(el("span", "", name), o); box.append(r); }); body.append(box, check);
+    },
+  };
+  function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); }
+  function toTop() { byId("card").scrollTop = 0; if (matchMedia("(max-width:860px)").matches) scrollTo({ top: 0, behavior: "smooth" }); }
+  steps.forEach((n, i) => { const li = el("li"); li.append(api.button("", n, () => { sound.click(); api.go(tasks.findIndex((t) => t.step === i)); })); byId("steps").append(li); });
+  next.addEventListener("click", () => { sound.click(); if (api.last) api.free(); else api.go(S.task + 1); });
+  byId("sound").addEventListener("click", (e) => { const on = sound.toggle(); e.currentTarget.setAttribute("aria-pressed", String(on)); e.currentTarget.setAttribute("aria-label", on ? "Дыбысты өшіру" : "Дыбысты қосу"); });
+  addEventListener("pointerdown", () => { sound.start(); reveal.press(); }, true); addEventListener("keydown", () => sound.start(), true); for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => reveal.release(), true);
+  return api;
+}
+/* hand: { down(x,y) → сүйретін зат не null, drag(x,y), tap(x,y), hover(x,y) → cursor } */
+function orbit(canvas, stage, hand = {}) {
+  const points = new Map(); let mode = "", at = [0, 0], moved = 0, pinch = 0; const pos = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  canvas.addEventListener("pointerdown", (e) => { const p = pos(e); points.set(e.pointerId, p); canvas.setPointerCapture(e.pointerId); at = p; moved = 0; if (points.size === 2) { mode = "pinch"; pinch = 0; } else mode = hand.down?.(...p) ? "drag" : "turn"; });
+  canvas.addEventListener("pointermove", (e) => {
+    const p = pos(e); if (!points.has(e.pointerId)) { canvas.style.cursor = hand.hover?.(...p) || "grab"; return; } points.set(e.pointerId, p); moved += Math.hypot(p[0] - at[0], p[1] - at[1]);
+    if (mode === "pinch") { const [a, b] = [...points.values()]; if (!b) return; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) stage.zoom(pinch / d); pinch = d; return; }
+    if (mode === "drag") hand.drag?.(...p); else if (mode === "turn" && moved > 6) stage.rotate(p[0] - at[0], p[1] - at[1]); at = p;
+  });
+  const end = (e) => { if (mode === "turn" && moved <= 6 && e.type === "pointerup") hand.tap?.(...pos(e)); if (mode === "drag") hand.up?.(); points.delete(e.pointerId); mode = points.size && mode === "pinch" ? "turn" : ""; at = [...points.values()][0] || at; }; canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); stage.zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+  canvas.addEventListener("keydown", (e) => { const m = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key]; if (m) { stage.rotate(...m); e.preventDefault(); } if (e.key === "+" || e.key === "=") stage.zoom(0.9); if (e.key === "-") stage.zoom(1.1); });
+}
+/* create(canvas) → { stage, tick(dt), side?() }; font — 3D жазуларға керек қаріп */
+async function startLab({ font, create, home }) {
+  if (window.parent !== window) document.documentElement.classList.add("framed");
+  try {
+    await Promise.race([Promise.all(font.map((f) => document.fonts.load(f, "0123АBСқғ"))), new Promise((r) => setTimeout(r, 1800))]).catch(() => { /* қаріп келмесе, жүйелік қаріппен сызылады */ });
+    const canvas = byId("scene"), lab = await create(canvas), box = byId("view"), size = () => { const r = box.getBoundingClientRect(); if (r.width && r.height) lab.stage.resize(r.width, r.height, lab.side?.() || 0); lab.resize?.(); };
+    new ResizeObserver(size).observe(box); addEventListener("resize", size); size(); const pace = createPacer(lab.stage.renderer, size); byId("home").addEventListener("click", () => home()); byId("load").remove(); let last = performance.now();
+    const frame = (now) => { const real = (now - last) / 1000; last = now; lab.tick(Math.min(0.05, real)); pace(real); requestAnimationFrame(frame); }; requestAnimationFrame(frame);
+  } catch (e) { byId("load").textContent = "3D көрініс ашылмады. Бетті жаңарт не басқа браузерден аш."; console.error(e); }
+}
+
+/* Көл торы: 1 шаршы = 100 м. x — шығысқа, y — солтүстікке. */
+const CELL = 100, PIER = 6;
+const WALKERS = { father: { name: "Әке", foot: 0.3 }, child: { name: "Бала", foot: 0.2 } };
+const DIRS = { N: [0, 1], E: [1, 0], S: [0, -1], W: [-1, 0] };
+const DIR_NAMES = { N: "солтүстікке", E: "шығысқа", S: "оңтүстікке", W: "батысқа" };
+const ROCK = [1, 3], CHEST = [4, 3], BOUNDS = { x: [-2, 5], y: [-2, 5] };
+const footCount = (length, foot) => Math.round(length / foot);
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const vector = (dir, meters) => DIRS[dir].map((v) => v * meters / CELL + 0);
+const total = (moves) => moves.reduce((p, [d, m]) => add(p, vector(d, m)), [0, 0]);
+const magnitude = ([x, y]) => Math.hypot(x, y) * CELL;
+const pathLength = (moves) => moves.reduce((s, [, m]) => s + m, 0);
+/* Жол бойындағы бірінші кедергі: жартас не жаға. Кедергісіз болса null */
+function blocked(moves) {
+  let p = [0, 0];
+  for (const [d, m] of moves) for (let k = 0; k < m / CELL; k++) { p = add(p, DIRS[d]); if (p[0] === ROCK[0] && p[1] === ROCK[1]) return { at: p, by: "rock" }; if (p[0] < BOUNDS.x[0] || p[0] > BOUNDS.x[1] || p[1] < BOUNDS.y[0] || p[1] > BOUNDS.y[1] || Math.hypot(p[0] - 1.5, p[1] - 1.25) > 4.4) return { at: p, by: "shore" }; }
+  return null;
+}
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const near = (v, target) => Math.abs(v - target) < 1e-6;
+const fmtInt = (v) => String(Math.round(v));
+
+
+const STEPS = ["Өлшем", "Бірлік", "Бағыт", "Қосу", "Қазына"];
+const num = (v, right, good, bad) => (near(v, right) ? [true, good] : [false, bad]);
+const TASKS = [
+  { step: 0, type: "walk", scene: "pier", title: "Көпірді табанмен өлше", hint: "Бұрын ұзындықты табанмен де өлшеген. Екеуін де жүргіз." },
+  { step: 0, type: "choice", title: "Көпір бір, ал сан неге екі түрлі?", hint: "Іздерге қара.", options: ["Көпір ұзарып кетті", "Әкенің табаны баланікінен ұзын", "Бала қате санады"], right: 1, good: "Өлшем әркімде әртүрлі болса, нәтиже де әртүрлі шығады.", bad: "Екі қатар іздің ұзындығын салыстыр." },
+  { step: 0, type: "tape", title: "Енді көпірді метрмен өлше", hint: "Метр бәріне бірдей.", action: "Таспаны тарту" },
+  { step: 0, type: "number", title: "Көпірдің ұзындығы қанша?", hint: "Сары таспаның соңындағы санды оқы.", label: "l =", unit: "м", check: (v) => num(v, 6, "Метрмен кім өлшесе де, 6 шығады.", "Таспаның қызыл орамасы тұрған жерге қара."), save: () => ["Көпір ұзындығы", "6 м"], law: ["Физикалық шаманың мәні", "сан + бірлік", "6 — сан, метр — бірлік"] },
+
+  { step: 1, type: "match", scene: "lake", title: "Әр шаманың негізгі бірлігін таңда", hint: "Бұл бірліктер бүкіл әлемге ортақ.", options: ["м", "кг", "с"], rows: [["Ұзындық", 0], ["Масса", 1], ["Уақыт", 2]], good: "Бұл — Халықаралық бірліктер жүйесі (ХБЖ).", bad: "Метр — ұзындық, килограмм — масса, секунд — уақыт." },
+  { step: 1, type: "number", title: "Көлдің ар жағына дейін 0,8 км. Неше метр?", hint: "«Кило» — мың деген сөз. 1 км = 1000 м.", label: "", unit: "м", check: (v) => num(v, 800, "0,8 · 1000 = 800 м.", "0,8-ді 1000-ға көбейт."), save: () => ["0,8 км", "800 м"] },
+  { step: 1, type: "number", title: "Қайық 5 минут жүзді. Неше секунд?", hint: "1 минут = 60 секунд.", label: "", unit: "с", check: (v) => num(v, 300, "5 · 60 = 300 с.", "5-ті 60-қа көбейт."), save: () => ["5 мин", "300 с"] },
+
+  { step: 2, type: "ring", scene: "net", title: "Қайық 300 м жүзді. Қай жерге барды?", hint: "Көлдегі бір шаршы — 100 м.", action: "Мүмкін жерлерді көрсет" },
+  { step: 2, type: "choice", title: "Қайықтың орнын дәл айта аласың ба?", hint: "Сары шеңбердің кез келген нүктесі 300 м қашықта.", options: ["Иә, 300 м жетеді", "Жоқ, бағытын да білу керек"], right: 1, good: "Орын ауыстыруға сан да, бағыт та керек.", bad: "Сегіз қайықтың бәрі 300 м жүзді, бірақ әртүрлі жерде." },
+  { step: 2, type: "course", scene: "net", moves: 1, goal: [3, 0], title: "Қайықты 300 м шығысқа жібер", hint: "Бағыт пен ұзындықты таңда. Ш — шығыс.", bad: "Тапсырма: 300 м, шығысқа. Қайта көр.", good: "Енді қайықтың орны белгілі. Көрсеткінің ұзындығы — сан, ұшы — бағыт.", law: ["Вектор", "сан + бағыт", "Скалярда тек сан бар"] },
+  { step: 2, type: "match", title: "Қайсысында бағыт бар?", hint: "Өзіңе сұрақ қой: «қай жаққа?» деуге бола ма?", options: ["скаляр", "вектор"], rows: [["Масса", 0], ["Жылдамдық", 1], ["Уақыт", 0], ["Күш", 1], ["Көлем", 0]], good: "Жылдамдық пен күштің бағыты бар. Масса, уақыт, көлем — тек сан.", bad: "Белгіленген жолдарды қайта ойлан: бағыты бар ма?" },
+
+  { step: 3, type: "number", scene: "net", title: "Алдымен 400 м шығысқа, сосын 200 м батысқа. Бастапқы орнынан қанша алыстайды?", hint: "Батыс — шығысқа қарама-қарсы.", label: "", unit: "м", check: (v) => (near(v, 600) ? [false, "600 м — жүрген жолы. Ал қайық кері қайтты."] : num(v, 200, "Қарама-қарсы векторларды азайтамыз: 400 − 200 = 200 м. Көлден қара.", "400-ден 200-ді азайт.")), play: [["E", 400], ["W", 200]], save: () => ["400 м Ш + 200 м Б", "200 м шығысқа"] },
+  { step: 3, type: "course", scene: "net", moves: 2, goal: [3, 4], title: "300 м шығысқа, сосын 400 м солтүстікке жүз", hint: "Екі қадамды да таңда.", bad: "Керегі: 300 м шығысқа, 400 м солтүстікке.", good: "Қызыл көрсеткі — екі вектордың қосындысы. Ол басынан соңына тура барады.", sum: true },
+  { step: 3, type: "number", title: "Қызыл көрсеткінің ұзындығы қанша?", hint: "Ақ сызықтар оны 100 метрден бөледі. Бөліктерді сана.", look: "top", label: "", unit: "м", check: (v) => (near(v, 700) ? [false, "700 м — жүрген жолы. Тура ұзындығын сана."] : num(v, 500, "Жүрген жолы 700 м, ал орын ауыстыруы 500 м.", "Ақ сызықтарға қара: неше бөлік бар?")), save: () => [["Жүрген жолы", "700 м"], ["Орын ауыстыру", "500 м"]], law: ["Векторларды қосу", "r = a + b", "Бірінің ұшынан екіншісін баста"] },
+
+  { step: 4, type: "course", scene: "prize", moves: 3, goal: [4, 3], title: "Сандыққа жет", hint: "Жартасқа соғылма. Үш қадамға дейін жасауға болады.", bad: "Сандыққа жетпедің. Шаршыларды сана да, қайта көр.", good: "Қазына сенікі! Кез келген жолмен келсең де, орын ауыстыруың бірдей: 500 м.", sum: true, any: true, save: (s) => ["Сандыққа дейінгі жол", `${fmtInt(s.path)} м`] },
+];
+const FREE = { title: "Өзің зертте", hint: "Үш қадамға дейін құрастыр. Қызыл көрсеткі — қосындысы." };
+
+
+/* Көл: судың шылпылы, құс үні, тақтай дыбысы */
+const lake = (a) => { const wave = () => { if (a.ready && !document.hidden) a.burst(420 + Math.random() * 260, 240, 0.9 + Math.random() * 0.5, 0.03, 0.7); setTimeout(wave, 1300 + Math.random() * 1500); }, bird = () => { if (a.ready && !document.hidden) { const f = 2300 + Math.random() * 1100; for (let i = 0; i < 2 + Math.random() * 3; i++) a.tone("sine", f, f * (i % 2 ? 0.86 : 1.16), 0.09, 0.018, i * 0.13); } setTimeout(bird, 2600 + Math.random() * 5200); }; wave(); bird(); };
+function createSound() {
+  const a = createAudio(lake);
+  return Object.assign(a, { step: (low) => a.burst(low ? 210 : 340, low ? 120 : 200, 0.08, 0.2, 1.4), oar: () => a.burst(700, 300, 0.32, 0.06, 0.9), bump: () => { a.burst(160, 70, 0.3, 0.4, 0.8); }, tape: () => a.burst(2600, 3400, 0.5, 0.03, 3), coins() { for (let i = 0; i < 9; i++) a.tone("sine", 2200 + Math.random() * 1800, 2000 + Math.random() * 1500, 0.22, 0.045, i * 0.07); } });
+}
+
+
+
+
+
+
+const rnd = seeded(71), G = 1.55, O = [-2.35, 1.95], PZ = 6.1, PX = -8.9, P = (x, y, h = 0.1) => new THREE.Vector3(O[0] + x * G, h, O[1] - y * G);
+const M = { wood: paint("#a8754a", 0.75), wood2: paint("#7c5231", 0.8), white: paint("#ffffff", 0.55), red: paint("#e23d28", 0.4), rock: paint("#9d9187", 0.95, 0, { flatShading: true }), trunk: paint("#7a4d2b", 0.9), gold: paint("#ffc531", 0.3, 0.7), sand: paint("#f3ddb0", 0.95), skin: paint("#f0c39b", 0.7), blue: paint("#1f5fd1", 0.6), dark: paint("#27343d", 0.7) };
+const COLORS = { a: "#1450c8", b: "#e2590a", r: "#c4163f" };
+
+function ripple() {
+  const n = 256, c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"), im = g.createImageData(n, n), w = Array.from({ length: 16 }, () => { const k = 1 + Math.floor(rnd() * 4), l = Math.floor(rnd() * 9) - 4; return [k, l, rnd() * 6.28, 1 / Math.hypot(k, l) ** 1.3]; });
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let dx = 0, dy = 0; for (const [k, l, p, a] of w) { const v = Math.cos((k * x + l * y) / n * 6.2832 + p) * a; dx += v * k; dy += v * l; } const i = (y * n + x) * 4; im.data[i] = 128 + dx * 13; im.data[i + 1] = 128 + dy * 13; im.data[i + 2] = 255; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.2, 2.2); return t;
+}
+/* Адам: дене, бас, қол-аяқ; аяқ-қолы жүргенде тербеледі */
+function person(shirt, size, hat) {
+  const g = new THREE.Group(), body = new THREE.Group(), limbs = []; g.add(body); const cloth = paint(shirt, 0.75); addMesh(new THREE.CapsuleGeometry(0.2, 0.36, 6, 16), cloth, body, 0, 0.98, 0); addMesh(new THREE.SphereGeometry(0.2, 22, 18), M.skin, body, 0, 1.56, 0); addMesh(new THREE.SphereGeometry(0.212, 22, 12, 0, 6.3, 0, 1.35), hat, body, 0, 1.6, 0); addMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 22), hat, body, 0, 1.6, 0);
+  for (const [x, y, len, r, mat, s] of [[-0.1, 0.72, 0.5, 0.085, M.dark, 1], [0.1, 0.72, 0.5, 0.085, M.dark, -1], [-0.27, 1.2, 0.36, 0.06, cloth, -1], [0.27, 1.2, 0.36, 0.06, cloth, 1]]) { const l = new THREE.Group(); l.position.set(x, y, 0); addMesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat, l, 0, -len / 2, 0); body.add(l); limbs.push([l, s]); }
+  g.scale.setScalar(size); g.rotation.y = Math.PI / 2; return { g, body, walk(t, on) { for (const [l, s] of limbs) l.rotation.x = on ? Math.sin(t) * 0.6 * s : l.rotation.x * 0.85; body.position.y = on ? Math.abs(Math.sin(t)) * 0.05 : 0; } };
+}
+function boat() {
+  const g = new THREE.Group(), s = new THREE.Shape(); s.moveTo(-0.72, -0.3); s.lineTo(0.2, -0.34); s.quadraticCurveTo(0.7, -0.24, 0.95, 0); s.quadraticCurveTo(0.7, 0.24, 0.2, 0.34); s.lineTo(-0.72, 0.3); s.closePath();
+  addMesh(new THREE.ExtrudeGeometry(s, { depth: 0.26, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3 }).rotateX(-Math.PI / 2), M.red, g, 0, 0.02, 0); addMesh(new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false }).rotateX(-Math.PI / 2).scale(0.98, 1, 0.98), M.white, g, 0, 0.3, 0); addMesh(rounded(0.5, 0.1, 0.4, 0.04), M.wood, g, -0.35, 0.4, 0); addMesh(new THREE.CylinderGeometry(0.03, 0.04, 2.1, 10), M.wood2, g, 0.12, 1.35, 0);
+  const sail = (a, b, c, z) => { const q = new THREE.Shape(); q.moveTo(...a); q.lineTo(...b); q.quadraticCurveTo((b[0] + c[0]) / 2 + (a[0] < 0 ? -0.16 : 0.12), (b[1] + c[1]) / 2, ...c); q.closePath(); const m = addMesh(new THREE.ExtrudeGeometry(q, { depth: 0.025, bevelEnabled: false }), M.white, g, 0, 0, z); return m; }; sail([-0.02, 0.68], [-0.02, 2.3], [-0.78, 0.68], 0); sail([0.2, 0.66], [0.17, 2.05], [0.86, 0.62], 0); addMesh(new THREE.PlaneGeometry(0.34, 0.2), paint("#ffc531", 0.6, 0, { side: THREE.DoubleSide }), g, -0.05, 2.42, 0); return g;
+}
+const letter = (ch) => drawnTexture(128, 128, (g) => { g.fillStyle = "#fff"; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.fillStyle = "#0c3b45"; g.font = "800 84px Manrope, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ch, 64, 70); });
+
+function createWorld(canvas) {
+  const st = createStage(canvas, { exposure: 0.86, env: 0.26, key: { color: "#fff0cf", power: 3.1, at: [-11, 16, 9], box: 14 }, hemi: ["#cfeeff", "#6f9a4a", 0.5], limits: { theta: 1.2, phi: [0.06, 1.4] } }), { scene } = st;
+  /* ── Жер мен су ── */
+  const shore = (r, k) => { const s = new THREE.Shape(); for (let i = 0; i <= 90; i++) { const a = i / 90 * 6.2832, q = r + k * (Math.sin(a * 3 + 1) * 0.35 + Math.sin(a * 5 + 2) * 0.22); s[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q); } return s; }, disc = (r1, r2, h, y, mat) => addMesh(new THREE.CylinderGeometry(r1, r2, h, 80), mat, scene, 0, y, 0);
+  disc(11.9, 11.7, 0.7, -0.95, paint("#a57a4d", 0.95)); disc(11.7, 11, 0.8, -1.7, paint("#7d5836", 0.95)); disc(11, 9.6, 0.7, -2.45, paint("#5d4230", 0.95));
+  const ground = shore(11.9, 0), hole = shore(8.5, 1); ground.holes.push(new THREE.Path(hole.getPoints(1))); const grass = new THREE.ExtrudeGeometry(ground, { depth: 0.72, bevelEnabled: false, curveSegments: 60 }).rotateX(-Math.PI / 2); addMesh(grass, paint("#6aa83c", 0.95), scene, 0, -0.6, 0);
+  const beach = shore(8.95, 1); beach.holes.push(new THREE.Path(shore(8.35, 1).getPoints(1))); addMesh(new THREE.ExtrudeGeometry(beach, { depth: 0.1, bevelEnabled: false }).rotateX(-Math.PI / 2), M.sand, scene, 0, 0.05, 0);
+  const waves = ripple(), water = addMesh(new THREE.ShapeGeometry(shore(8.75, 1), 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.14, metalness: 0.05, normalMap: waves, normalScale: new THREE.Vector2(0.3, 0.3), envMapIntensity: 1.9 }), scene, 0, 0.02, 0, false); { const p = water.geometry.attributes.position, uv = water.geometry.attributes.uv, c = [], a = new THREE.Color("#2fc7c0"), b = new THREE.Color("#0878a4"), m = new THREE.Color(); for (let i = 0; i < p.count; i++) { uv.setXY(i, p.getX(i) / 9, p.getZ(i) / 9); m.copy(b).lerp(a, Math.min(1, Math.hypot(p.getX(i), p.getZ(i)) / 8.8) ** 2); c.push(m.r, m.g, m.b); } water.geometry.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); }
+  /* ── Таулар, Оқжетпес, қарағай ── */
+  const peak = (x, z, r, h, col, snow = 0, squash = 0.7) => { const g = new THREE.ConeGeometry(r, h, 9, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.5 - p.getY(i) / h; if (k > 0.02) { p.setX(i, p.getX(i) * (0.85 + rnd() * 0.3)); p.setZ(i, p.getZ(i) * squash * (0.85 + rnd() * 0.3)); } } g.computeVertexNormals(); addMesh(g, paint(col, 0.95, 0, { flatShading: true }), scene, x, h / 2 + 0.05, z); if (snow) addMesh(new THREE.ConeGeometry(r * snow, h * snow, 9), paint("#fff", 0.9, 0, { flatShading: true }), scene, x, h * (1 - snow / 2) + 0.12, z).scale.z = squash; };
+  peak(-4.6, -9.6, 2.5, 3.6, "#6f8f86"); peak(-1.6, -10.1, 2.9, 4.6, "#7b9a90", 0.2); peak(2, -9.9, 2.7, 3.9, "#6b8b80"); peak(4.8, -9.3, 2.2, 3, "#7d9d8b");
+  const cliff = [[0, 0, 0, 1.1, 1.8], [0.2, 1.3, 0.1, 0.9, 1.5], [-0.15, 2.4, 0, 0.62, 1.4], [0.9, 0.2, 0.3, 0.8, 1.3], [-0.95, 0.1, 0.2, 0.75, 1.1]].map(([x, y, z, r, h]) => placed(new THREE.DodecahedronGeometry(r, 0).scale(1, h / r / 1.4, 0.9), x, y + 0.6, z, 0, rnd() * 3, rnd() * 0.3)); addMesh(joined(cliff), M.rock, scene, 8.3, 0, -5.9);
+  const spots = []; for (let i = 0; i < 400 && spots.length < 96; i++) { const a = rnd() * 6.2832, r = 9.75 + rnd() * 1.7, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 5.6 && x < 7.4) continue; if (x < -6.5 && z > 1.6) continue; if (Math.hypot(x - 8.3, z + 5.9) < 1.7) continue; if (spots.every(([p, q]) => Math.hypot(p - x, q - z) > 0.62)) spots.push([x, z, 0.75 + rnd() * 0.6]); }
+  const pine = joined([[0, 0.95, 0.52, 0.9], [0, 1.4, 0.42, 0.8], [0, 1.85, 0.3, 0.75]].map(([x, y, r, h]) => placed(new THREE.ConeGeometry(r, h, 9), x, y, 0))), trunk = placed(new THREE.CylinderGeometry(0.07, 0.1, 0.7, 7), 0, 0.35, 0), dummy = new THREE.Object3D(), tint = new THREE.Color(); for (const [geo, mat, crown] of [[pine, paint("#ffffff", 0.9), true], [trunk, M.trunk]]) { const m = new THREE.InstancedMesh(geo, mat, spots.length); spots.forEach(([x, z, s], i) => { dummy.position.set(x, 0.1, z); dummy.scale.set(s, s * (0.95 + (i % 5) * 0.08), s); dummy.rotation.y = i; dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); if (crown) m.setColorAt(i, tint.setHSL(0.36 + (i % 7) * 0.01, 0.55, 0.15 + (i % 4) * 0.025)); }); m.castShadow = m.receiveShadow = true; scene.add(m); }
+  /* Жұмбақтас — судағы жартас */
+  const rock = new THREE.Group(); rock.position.copy(P(...ROCK, 0)); scene.add(rock); addMesh(joined([[0, 0.25, 0, 0.72, 0.55], [0.12, 0.85, 0, 0.5, 0.75], [-0.05, 1.45, 0.05, 0.36, 0.7], [0.45, 0.12, 0.2, 0.36, 0.4]].map(([x, y, z, r, h]) => placed(new THREE.DodecahedronGeometry(r, 0).scale(1, h / r, 0.9), x, y, z, 0, rnd() * 3, rnd() * 0.25))), M.rock, rock); addMesh(new THREE.TorusGeometry(0.92, 0.05, 6, 40).rotateX(Math.PI / 2), M.white, rock, 0.05, 0.03, 0, false).scale.z = 0.8;
+  /* Киіз үй мен қайық тұрағы */
+  const yurt = new THREE.Group(); yurt.position.set(-9.9, 0.12, 3); yurt.scale.setScalar(0.92); scene.add(yurt); addMesh(new THREE.CylinderGeometry(0.95, 0.98, 0.85, 32), M.white, yurt, 0, 0.42, 0); addMesh(new THREE.SphereGeometry(0.98, 32, 14, 0, 6.3, 0, 1.45).scale(1, 0.72, 1), M.white, yurt, 0, 0.83, 0); addMesh(new THREE.CylinderGeometry(0.975, 0.975, 0.12, 32, 1, true), M.red, yurt, 0, 0.82, 0); addMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.14, 20), M.red, yurt, 0, 1.53, 0); addMesh(rounded(0.06, 0.66, 0.44, 0.02), M.wood2, yurt, 0.95, 0.36, 0.1);
+  const clouds = [[-7, 7.4, -6, 1.1], [6.5, 8.1, -7, 1.3], [1, 8.8, -9.5, 0.9]].map(([x, y, z, s]) => addMesh(joined([[0, 0, 0.8], [0.85, -0.12, 0.58], [-0.85, -0.14, 0.55], [0.35, 0.34, 0.56]].map(([a, b, r]) => placed(new THREE.SphereGeometry(r, 18, 14), a, b, 0))), paint("#ffffff", 1, 0, { emissive: "#c8e6f2", emissiveIntensity: 0.35 }), scene, x, y, z, false)).map((m, i) => { m.scale.setScalar([0.95, 1.1, 0.8][i]); return m; });
+  const swans = [[2.6, 5.4], [3.5, 6], [4.4, 5.1]].map(([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0.05, z); scene.add(g); addMesh(new THREE.SphereGeometry(0.24, 18, 12).scale(1.4, 0.75, 0.85), M.white, g, 0, 0.14, 0); addMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.24, 0.18], [0.36, 0.38], [0.3, 0.6], [0.42, 0.68]].map(([a, b]) => new THREE.Vector3(a, b, 0))), 16, 0.045, 8), M.white, g); addMesh(new THREE.ConeGeometry(0.04, 0.14, 8).rotateZ(-Math.PI / 2), paint("#f07a16"), g, 0.5, 0.67, 0); return g; });
+
+  /* ── Көпір (6 м) ── */
+  const deckY = 0.42, pier = new THREE.Group(); pier.position.set(PX, 0, PZ); scene.add(pier); addMesh(joined([...Array(24)].map((_, i) => placed(rounded(0.23, 0.1, 1.9, 0.03, 2), 0.125 + i * 0.25, deckY - 0.05, 0))), M.wood, pier); addMesh(joined([0.3, 2.1, 3.9, 5.7].flatMap((x) => [-0.98, 0.98].map((z) => placed(new THREE.CylinderGeometry(0.09, 0.09, 1.25, 12), x, 0.1, z)))), M.wood2, pier);
+  const tape = new THREE.Group(); tape.position.set(0, deckY + 0.012, 0.76); pier.add(tape); const band = addMesh(new THREE.PlaneGeometry(PIER, 0.34).rotateX(-Math.PI / 2).translate(PIER / 2, 0, 0), new THREE.MeshStandardMaterial({ roughness: 0.6, map: drawnTexture(2048, 116, (g, w, h) => { g.fillStyle = "#ffd23c"; g.fillRect(0, 0, w, h); g.fillStyle = "#1d2b33"; const u = w / PIER; for (let i = 0; i <= 60; i++) g.fillRect(i * u / 10 - 2, 0, 4, i % 10 ? 26 : 116); g.font = "800 80px Manrope, sans-serif"; g.textAlign = "right"; for (let m = 1; m <= PIER; m++) g.fillText(`${m} м`, m * u - 16, 98); }) }), tape, 0, 0, 0, false);
+  const spool = addMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.36, 26).rotateX(Math.PI / 2), M.red, tape, 0, 0.2, 0); tape.visible = false;
+  const sole = new THREE.Shape(); sole.moveTo(0.02, 0.09); sole.bezierCurveTo(0.02, 0.2, 0.3, 0.14, 0.45, 0.2); sole.bezierCurveTo(0.75, 0.32, 0.98, 0.24, 0.98, 0.02); sole.bezierCurveTo(0.98, -0.18, 0.7, -0.2, 0.45, -0.13); sole.bezierCurveTo(0.25, -0.08, 0.02, -0.12, 0.02, 0.09); const soleGeo = new THREE.ExtrudeGeometry(sole, { depth: 0.02, bevelEnabled: false }).rotateX(-Math.PI / 2);
+  const walkers = {}; for (const [k, color, hat, size, z] of [["father", "#1f5fd1", M.wood2, 1, -0.45], ["child", "#e2590a", M.gold, 0.68, 0.25]]) { const p = person(color, size, hat), foot = WALKERS[k].foot, n = Math.round(PIER / foot), prints = new THREE.InstancedMesh(soleGeo, paint(color, 0.8), n); for (let i = 0; i < n; i++) { dummy.position.set(i * foot, deckY + 0.002, z + (i % 2 ? 0.07 : -0.07)); dummy.rotation.set(0, 0, 0); dummy.scale.set(foot, 1, foot * (i % 2 ? 1.15 : -1.15)); dummy.updateMatrix(); prints.setMatrixAt(i, dummy.matrix); } prints.count = 0; prints.material.side = THREE.DoubleSide; prints.receiveShadow = true; pier.add(prints, p.g); p.g.position.set(-0.35, deckY, z); walkers[k] = { ...p, prints, foot, n, z, x: 0, on: false }; }
+
+  /* ── Тор, шығыс-солтүстік, көрсеткілер ── */
+  const grid = new THREE.Group(); scene.add(grid); { const parts = []; for (let i = -2; i <= 5; i++) for (const v of [0, 1]) { const half = Math.sqrt(Math.max(0, 25 - (i - (v ? 1.25 : 1.5)) ** 2)), mid = v ? 1.5 : 1.25, len = half * 2 * G * 0.98; const c = v ? P(mid, i, 0.05) : P(i, mid, 0.05); parts.push(placed(v ? new THREE.PlaneGeometry(len, 0.05) : new THREE.PlaneGeometry(0.05, len), c.x, 0.055, c.z, -Math.PI / 2)); } grid.add(new THREE.Mesh(joined(parts), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.8, depthWrite: false }))); }
+  for (const [ch, x, z] of [["С", 0, -8.5], ["О", 0, 9.4], ["Ш", 9.4, 0.4], ["Б", -9.4, 0.2]]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: letter(ch), toneMapped: false, depthTest: false })); s.position.set(x, 1.3, z); s.scale.setScalar(1.15); grid.add(s); }
+  const start = addMesh(new THREE.CylinderGeometry(0.3, 0.36, 0.16, 24), M.gold, scene, ...P(0, 0, 0.08)); const ring = addMesh(new THREE.TorusGeometry(3 * G, 0.06, 8, 100).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffd23c", toneMapped: false }), scene, ...P(0, 0, 0.12), false);
+  const ghosts = new THREE.Group(); scene.add(ghosts); for (let i = 0; i < 8; i++) { const b = boat(), a = i / 8 * 6.2832; b.position.copy(P(Math.cos(a) * 3, Math.sin(a) * 3, 0.05)); b.rotation.y = a; b.scale.setScalar(0.62); b.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); Object.assign(m.material, { transparent: true, opacity: 0.62 }); } }); ghosts.add(b); }
+  const arrows = {}; for (const k of ["a", "b", "r"]) { const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: COLORS[k], roughness: 0.45, emissive: COLORS[k], emissiveIntensity: 0.28 }), shaft = addMesh(new THREE.BoxGeometry(1, 0.12, 0.2).translate(0.5, 0, 0), mat, g), head = addMesh(new THREE.ConeGeometry(0.3, 0.58, 4).rotateY(Math.PI / 4).scale(1, 1, 0.45).rotateX(Math.PI / 2).rotateZ(0).rotateY(Math.PI / 2), mat, g), marks = new THREE.Group(); g.add(marks); if (k === "r") for (let i = 1; i < 6; i++) addMesh(new THREE.BoxGeometry(0.07, 0.16, 0.46), M.white, marks, i * G, 0, 0, false); g.visible = false; scene.add(g); arrows[k] = { g, shaft, head, marks }; }
+  function arrow(k, from, to) { const q = arrows[k], a = P(...from, 0.34 + (k === "r" ? 0.12 : 0)), b = P(...to, a.y), len = a.distanceTo(b); q.g.visible = len > 0.3; if (!q.g.visible) return; q.g.position.copy(a); q.g.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x); q.shaft.scale.x = Math.max(0.01, len - 0.5); q.head.position.x = len - 0.29; q.marks.children.forEach((m, i) => { m.visible = (i + 1) * G < len - 0.6; }); }
+  const chest = new THREE.Group(); chest.position.copy(P(...CHEST, 0.05)); scene.add(chest); addMesh(new THREE.CylinderGeometry(0.62, 0.7, 0.14, 28), M.wood2, chest, 0, 0.05, 0); addMesh(rounded(0.72, 0.36, 0.46, 0.05), M.wood, chest, 0, 0.32, 0); const lid = new THREE.Group(); lid.position.set(0, 0.5, -0.23); chest.add(lid); addMesh(new THREE.CylinderGeometry(0.23, 0.23, 0.72, 20, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(0), M.wood, lid, 0, 0, 0.23); addMesh(rounded(0.76, 0.06, 0.5, 0.02), M.gold, lid, 0, 0.01, 0.23); const coins = addMesh(joined([...Array(16)].map(() => placed(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 12), (rnd() - 0.5) * 0.52, 0.5 + rnd() * 0.08, (rnd() - 0.5) * 0.3, rnd(), 0, rnd()))), M.gold, chest); const flag = addMesh(new THREE.PlaneGeometry(0.62, 0.36, 8, 1).translate(0.31, 0, 0), paint("#e23d28", 0.7, 0, { side: THREE.DoubleSide }), chest, -0.44, 1.5, -0.1); addMesh(new THREE.CylinderGeometry(0.025, 0.025, 1.6, 8), M.white, chest, -0.44, 0.9, -0.1);
+  const ship = boat(); scene.add(ship);
+
+  const W = { t: 0, pos: [0, 0], head: 0, leg: null, shake: 0, tape: 0, tapeOn: false, open: 0, glow: 0 }, VIEWS = { lake: { theta: 0, phi: 0.86, target: [0, 0.6, -0.3], need: [15.6, 23.6] }, pier: { theta: -0.18, phi: 0.82, target: [-6.25, 0.6, 5.8], need: [4.2, 8.4] }, top: { theta: 0, phi: 0.36, target: [0, 0.3, 0.2], need: [17.4, 19.4] } }; let look = "";
+  function tick(dt, render = true) {
+    W.t += dt; waves.offset.set(W.t * 0.012, W.t * 0.008); clouds.forEach((c, i) => { c.position.x += Math.sin(W.t * 0.1 + i) * dt * 0.06; }); swans.forEach((s, i) => { const a = W.t * 0.12 + i * 0.35; s.position.x = 3.6 + Math.cos(a + i * 0.5) * 1.6; s.position.z = 5.9 + Math.sin(a + i * 0.5) * 0.8; s.rotation.y = -a - i * 0.5 - Math.PI / 2; });
+    for (const w of Object.values(walkers)) { if (w.on) { w.x = Math.min(PIER, w.x + dt * 2.3 * (w.foot / 0.3) ** 0.3); w.prints.count = Math.floor(w.x / w.foot + 1e-6); w.onStep?.(w.prints.count); if (w.x >= PIER) w.on = false; } w.g.position.x = w.x - 0.1; w.walk(w.x / w.foot * Math.PI, w.on); }
+    if (W.tapeOn) W.tape = Math.min(PIER, W.tape + dt * 2.8); tape.visible = W.tape > 0; if (tape.visible) { band.scale.x = Math.max(0.001, W.tape / PIER); band.material.map.repeat.x = W.tape / PIER; spool.position.x = W.tape; spool.rotation.z = -W.tape * 4; }
+    const l = W.leg; if (l) { l.k = Math.min(1, l.k + dt * 1.5 / Math.max(0.6, Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]))); const e = l.k * l.k * (3 - 2 * l.k); W.pos = l.from.map((v, i) => v + (l.to[i] - v) * e); l.move?.(W.pos); let d = l.head - W.head; d = Math.atan2(Math.sin(d), Math.cos(d)); W.head += d * Math.min(1, dt * 7); if (l.k === 1) { W.leg = null; l.done(); } }
+    W.shake = Math.max(0, W.shake - dt); ship.position.copy(P(...W.pos, 0.04 + Math.sin(W.t * 2) * 0.03)); ship.rotation.set(Math.sin(W.t * 1.6) * 0.035 + Math.sin(W.t * 38) * 0.16 * W.shake, W.head, Math.sin(W.t * 1.3) * 0.02 + (l ? 0.05 : 0)); lid.rotation.x += ((W.open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 4); chest.position.y = 0.05 + Math.sin(W.t * 1.7) * 0.02; coins.material.emissive.set("#ffae00"); coins.material.emissiveIntensity = W.open ? 0.4 : 0; { const f = flag.geometry.attributes.position; for (let i = 0; i < f.count; i++) f.setZ(i, Math.sin(W.t * 5 - f.getX(i) * 7) * 0.09 * f.getX(i) / 0.6); f.needsUpdate = true; } st.draw(dt, render);
+  }
+  return {
+    W, stage: st, tick, arrow, walkers, look(n, force) { if (n && (force || n !== look)) st.look(VIEWS[look = n]); },
+    walk(k, onStep) { const w = walkers[k]; w.x = 0; w.prints.count = 0; w.on = true; w.onStep = onStep; }, resetWalk() { for (const w of Object.values(walkers)) { w.x = 0; w.on = false; w.prints.count = 0; } }, tape(on) { W.tapeOn = on; if (!on) W.tape = 0; },
+    show({ net = false, circle = false, prize = false }) { grid.visible = start.visible = net; ring.visible = ghosts.visible = circle; chest.visible = prize; },
+    clear() { for (const q of Object.values(arrows)) q.g.visible = false; }, place(p) { W.pos = [...p]; W.leg = null; }, open(v) { W.open = v; }, bump() { W.shake = 1; },
+    sail(to, move) { const from = [...W.pos]; return new Promise((done) => { W.leg = { from, to, k: 0, head: Math.atan2(to[1] - from[1], to[0] - from[0]), move, done }; }); },
+  };
+}
+
+
+
+
+
+
+
+
+const S = { path: 0, moves: [], walked: {} }, sound = createSound(), LETTERS = { N: "С", E: "Ш", S: "О", W: "Б" }, WORDS = { N: "Солтүстік", E: "Шығыс", S: "Оңтүстік", W: "Батыс" };
+let world, ui, look = "lake";
+const SCENES = { pier: { look: "pier" }, lake: { look: "lake" }, net: { look: "lake", net: true }, prize: { look: "lake", net: true, prize: true } };
+
+function setScene(name) { const s = SCENES[name]; world.clear(); world.place([0, 0]); world.open(false); world.resetWalk(); world.tape(false); world.show(s); S.walked = {}; world.look(look = s.look, true); }
+/* Қайықты қадамдармен жүргізеді: әр қадам көрсеткі қалдырады, соңында қызыл қосынды шығады */
+async function voyage(moves, sum) {
+  const id = ui.waiter.next(); ui.lock(true); world.clear(); world.place([0, 0]); world.open(false); await ui.waiter.pause(150, id); let at = [0, 0];
+  const run = async (to, move) => { let done = false; sound.oar(); world.sail(to, move).then(() => { done = true; }); await ui.waiter.until(() => done, id); };
+  const rock = blocked(moves);
+  for (const [i, [d, m]] of moves.entries()) {
+    const from = at, to = add(from, vector(d, m)), stop = rock && blocked(moves.slice(0, i + 1)) ? rock.at : null, key = i % 2 ? "b" : "a";
+    if (stop) { const u = DIRS[d], edge = [stop[0] - u[0] * 0.62, stop[1] - u[1] * 0.62]; await run(edge, (p) => world.arrow(key, from, p)); world.bump(); sound.bump(); await ui.waiter.pause(700, id); ui.lock(false); return rock.by; }
+    await run(to, (p) => { world.arrow(key, from, p); if (sum && i) world.arrow("r", [0, 0], p); }); at = to;
+  }
+  if (sum && moves.length > 1) world.arrow("r", [0, 0], at); await ui.waiter.pause(350, id); ui.lock(false); return "";
+}
+/* Қадам құрастырғыш: бағыт батырмалары мен ұзындық */
+function planner(t, api) {
+  const box = el("div", "plan"), count = t.moves || 3, rows = []; S.moves = Array.from({ length: count }, () => ({ d: "", m: 0 }));
+  for (let i = 0; i < count; i++) {
+    const r = el("div", "leg"), rose = el("div", "rose"), len = el("div", "len"); r.setAttribute("role", "group"); r.setAttribute("aria-label", `${i + 1}-қадам`); r.append(el("b", "", String(i + 1)));
+    for (const d of ["N", "E", "S", "W"]) { const b = api.button("", LETTERS[d], () => { S.moves[i].d = S.moves[i].d === d && count === 3 ? "" : d; sound.click(); api.refresh(); }); b.setAttribute("aria-label", WORDS[d]); b.title = WORDS[d]; b.dataset.d = d; rose.append(b); }
+    for (const m of [100, 200, 300, 400]) { const b = api.button("", String(m), () => { S.moves[i].m = m; sound.click(); api.refresh(); }); b.setAttribute("aria-label", `${m} метр`); b.dataset.m = m; len.append(b); } len.append(el("span", "", "м")); r.append(rose, len); box.append(r); rows.push(r);
+  }
+  const ready = () => S.moves.filter((q) => q.d && q.m), go = api.button("go", "Жүзу", async () => {
+    if (S.busy || api.frozen) return; api.say("", ""); const moves = ready().map((q) => [q.d, q.m]), hit = await voyage(moves, t.sum || t.type === "free"), end = total(moves); S.path = pathLength(moves); if (hit === "rock") return api.fail("Жартасқа соғылдың. Басқа жолмен айналып өт."); if (hit) return api.fail("Жағаға тірелдің. Қысқарақ қадам таңда.");
+    if (t.type === "free") return api.say("good", `Жүрген жолы: ${fmtInt(S.path)} м. Орын ауыстыруы: ${fmtInt(magnitude(end))} м.`);
+    const exact = t.any || JSON.stringify(moves) === JSON.stringify(t.want); if (!same(end, t.goal) || !exact) return api.fail(t.bad); if (t.any) { world.open(true); sound.coins(); } api.solved(t.good);
+  });
+  api.body.append(box, go); api.onRefresh(() => { rows.forEach((r, i) => r.querySelectorAll("button").forEach((b) => { b.disabled = S.busy || api.frozen; b.setAttribute("aria-pressed", String(b.dataset.d ? S.moves[i].d === b.dataset.d : S.moves[i].m === Number(b.dataset.m))); })); const half = S.moves.some((q) => Boolean(q.d) !== Boolean(q.m)); go.disabled = S.busy || api.frozen || !ready().length || (count < 3 && ready().length < count) || (half && count < 3); });
+}
+const act = (label, api, run) => { const b = api.button("go", label, () => { if (!S.busy && !api.frozen) run().catch(ignoreStopped); }); api.body.append(b); api.onRefresh(() => { b.disabled = S.busy || api.frozen; }); };
+const types = {
+  walk(t, api) {
+    const box = el("div", "duo"); for (const k of ["father", "child"]) { const w = WALKERS[k], n = el("output", "", "0"), b = api.button(k, "", () => run(k, n).catch(ignoreStopped)); b.append(el("span", "", w.name), n, el("span", "", "табан")); box.append(b); api.onRefresh(() => { b.disabled = S.busy || api.frozen; }); } api.body.append(box);
+    const run = async (k, out) => { if (S.busy || api.frozen) return; const id = api.waiter.next(), n = footCount(PIER, WALKERS[k].foot); let got = 0; api.lock(true); world.walk(k, (c) => { if (c !== got) { got = c; out.textContent = String(c); sound.step(k === "father"); } }); await api.waiter.until(() => got === n, id); S.walked[k] = n; api.remember(`${WALKERS[k].name} өлшегенде`, `${n} табан`); api.lock(false); if (S.walked.father && S.walked.child) api.solved("Әкеде 20, балада 30 шықты."); };
+  },
+  tape: (t, api) => act(t.action, api, async () => { const id = api.waiter.next(); api.lock(true); world.tape(true); sound.tape(); await api.waiter.until(() => world.W.tape >= PIER, id); api.lock(false); api.solved("Таспа көпірдің соңына жетті."); }),
+  ring: (t, api) => act(t.action, api, async () => { const id = api.waiter.next(); api.lock(true); world.show({ net: true, circle: true }); sound.oar(); await api.waiter.pause(900, id); api.lock(false); api.solved("Осы сегіз жердің бәрі 300 м қашықта."); }),
+  course: planner, free: planner,
+};
+TASKS.forEach((t) => { if (t.type === "course" && !t.any) t.want = t.moves === 1 ? [["E", 300]] : [["E", 300], ["N", 400]]; });
+ui = createLesson({
+  id: "vectors", steps: STEPS, tasks: TASKS, state: S, sound, types,
+  onTask(t, fresh) { if (fresh) setScene(t.scene); world.look(look = t.look || (t.scene ? SCENES[t.scene].look : look)); if (t.step === 0 && !t.scene && t.type !== "walk") { world.walkers.father.prints.count = 20; world.walkers.child.prints.count = 30; } },
+  onSolved(t) { if (t.play) voyage(t.play, true).catch(ignoreStopped); },
+  onFree(api) { setScene("net"); api.head(FREE.title, FREE.hint); planner({ type: "free", moves: 3, sum: true }, api); },
+});
+startLab({
+  font: ["800 40px Manrope"], home: () => world.look(look, true),
+  create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage); ui.go(0); return { stage: world.stage, tick(dt) { world.tick(dt); ui.waiter.tick(); }, side: () => (innerWidth > 860 ? byId("card").offsetWidth + 24 : 0) }; },
+});
+</script>
+</body>
+</html>

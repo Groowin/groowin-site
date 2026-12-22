@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+test("бір көпір әкеге 20, балаға 30 табан", () => { assert.equal(M.footCount(M.PIER, M.WALKERS.father.foot), 20); assert.equal(M.footCount(M.PIER, M.WALKERS.child.foot), 30); });
+test("300 м шығыс пен 400 м солтүстік қосындысы 500 м", () => { assert.equal(M.magnitude(M.total([["E", 300], ["N", 400]])), 500); assert.equal(M.pathLength([["E", 300], ["N", 400]]), 700); });
+test("қарама-қарсы векторлар азаяды", () => assert.deepEqual(M.total([["E", 400], ["W", 200]]), [2, 0]));
+test("қосу реті нәтижені өзгертпейді", () => assert.deepEqual(M.total([["E", 300], ["N", 400]]), M.total([["N", 400], ["E", 300]])));
+test("солтүстікке сосын шығысқа жүрсе, жартасқа тіреледі", () => assert.equal(M.blocked([["N", 300], ["E", 400]]).by, "rock"));
+test("шығысқа сосын солтүстікке жүрсе, сандыққа жетеді", () => { const m = [["E", 400], ["N", 300]]; assert.equal(M.blocked(m), null); assert.ok(M.same(M.total(m), M.CHEST)); });
+test("сабақтағы жолдардың бәрі су үстінде", () => { for (const m of [[["E", 300]], [["E", 400], ["W", 200]], [["E", 300], ["N", 400]]]) assert.equal(M.blocked(m), null); });
+test("көл шетінен шықса, жаға тоқтатады", () => assert.equal(M.blocked([["W", 300]]).by, "shore"));

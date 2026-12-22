@@ -8,7 +8,7 @@ const topics = SECTIONS.flatMap(([, , t]) => t), files = topics.flatMap(([, , la
 if (lost.length) throw new Error(`Файл жоқ: ${lost.join(", ")}`);
 const covered = (g, last) => { const seen = new Set(topics.flatMap(([, r]) => (r[g] ? r[g][0].split(", ").flatMap((p) => { const [a, b = a] = p.split("–").map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); }) : []))); return Array.from({ length: last }, (_, i) => i + 1).filter((p) => !seen.has(p)); };
 for (const [g, last] of [[7, 39], [8, 41], [9, 43], [10, 52], [11, 51]]) { const miss = covered(g, last); if (miss.length) console.log(`${g}-сынып, тізімге кірмеген §: ${miss.join(", ")}`); }
-const image = `data:image/webp;base64,${readFileSync(join(here, "шеберхана.webp")).toString("base64")}`;
+const image = `data:image/webp;base64,${readFileSync(join(here, "көл.webp")).toString("base64")}`;
 const js = `const SECTIONS=${JSON.stringify(SECTIONS)};\n${read("app.js")}`;
 const page = [["/*STYLE*/", read("style.css")], ["/*HERO*/", image], ["/*SCRIPT*/", js]].reduce((s, [a, b]) => s.replace(a, () => b), read("page.html"));
 writeFileSync(join(root, "Алақандағы физика.html"), page);

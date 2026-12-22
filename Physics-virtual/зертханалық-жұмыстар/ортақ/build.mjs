@@ -1,0 +1,11 @@
+/* Зертхананы бір HTML бетке жинайды: әр зертхананың build.mjs-і осыны шақырады */
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+const common = dirname(fileURLToPath(import.meta.url)), SHARED = ["flow.mjs", "audio.mjs", "three-kit.mjs", "stage.mjs", "lesson-ui.mjs"], OWN = ["model.mjs", "lesson.mjs", "sound.mjs", "gauge.mjs", "world.mjs", "app.mjs"];
+export function buildLab(dir, { title, place, about, font, stage = "" }) {
+  const read = (d, f) => readFileSync(join(d, f), "utf8"), outside = new Set(), code = [...SHARED.map((f) => read(common, f)), ...OWN.filter((f) => existsSync(join(dir, f))).map((f) => read(dir, f))].join("\n");
+  const script = code.replace(/^import .* from "(.*)";$/gm, (line, from) => { if (!from.startsWith(".")) outside.add(line); return ""; }).replace(/^export /gm, "");
+  const slots = { TITLE: title, PLACE: place, ABOUT: about, FONT: font, STAGE: stage, STYLE: read(common, "base.css") + read(dir, "style.css"), SCRIPT: [...outside].join("\n") + script };
+  const page = read(common, "page.html").replace(/\{\{([A-Z]+)\}\}/g, (_, k) => slots[k]), name = `${title} – ${place}.html`; writeFileSync(join(common, "..", "..", name), page); console.log("✓", name, Math.round(page.length / 1024), "КБ");
+}
