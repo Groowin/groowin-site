@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const base = M.makeRun({}), ok = (a, b, m) => assert.ok(M.near(a, b, 1e-9), `${m ?? ""} ${a} ≠ ${b}`);
+test("биіктік үдеуді береді: 5 см — 0,2; 10 см — 0,4 м/с²; g мен 5/7-ге сай", () => { ok(M.accel(0.05), 0.2); ok(M.accel(0.1), 0.4); for (const h of M.HEIGHTS) ok(M.accel(h), 5 / 7 * 9.8 * h / M.TROUGH); });
+test("орны: 0,1; 0,4; 0,9; 1,6 м", () => [0, 0.1, 0.4, 0.9, 1.6].forEach((s, t) => ok(M.placeAt(base, t), s)));
+test("секунд аралықтары 10, 30, 50, 70 см (1:3:5:7)", () => { const q = M.seconds(base); assert.equal(q.length, 5); [0.1, 0.3, 0.5, 0.7].forEach((d, i) => ok(q[i + 1][1] - q[i][1], d)); });
+test("жылдамдық әр секундта 0,2-ге артады", () => M.seconds(base).forEach(([t, , v]) => ok(v, 0.2 * t)));
+test("10 см: 1 және 2 с-та 0,4 және 0,8 м/с", () => { const q = M.seconds(M.makeRun({ h: 0.1 })); ok(q[1][2], 0.4); ok(q[2][2], 0.8); assert.equal(q.length, 3); });
+test("жоғары итергенде 2, 3, 4 с-та тоқтайды", () => { const r = M.PUSHES.map((v) => M.makeRun({ s0: 1.6, v0: -v })); [[2, 1.2], [3, 0.7], [4, 0]].forEach(([t, s], i) => { ok(M.endTime(r[i]), t); ok(M.placeAt(r[i], t), s); ok(M.speedAt(r[i], t), 0); }); });
+test("қатты итерсе де науадан асып кетпейді", () => { for (const h of M.HEIGHTS) for (const v of M.PUSHES) for (const s0 of [0.3, 1.6]) { const r = M.makeRun({ h, v0: -v, s0 }), T = M.endTime(r); assert.ok(T > 0 && M.placeAt(r, T) > -1e-9); } });
+test("цилиндрге дәл уақытында тиеді", () => { ok(M.endTime(M.makeRun({ stop: 0.9 })), 3); ok(M.endTime(M.makeRun({ h: 0.1, stop: 0.8 })), 2); ok(M.endTime(base), 4); });
+test("зертхана: жауап оқушының өз уақытымен тексеріледі", () => { assert.ok(M.labAnswer(0.2, 1.6, 4)); assert.ok(M.labAnswer(0.18, 1.6, 4.2)); assert.ok(!M.labAnswer(0.2, 1.6, 4.4)); assert.ok(!M.labAnswer(0.4, 1.6, 4)); assert.ok(M.timingFits(4.3, base)); assert.ok(!M.timingFits(3.2, base)); });
