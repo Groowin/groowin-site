@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Кешкі айдын: жел мен алыстағы жұрт */
+const evening = (a) => { const wind = () => { if (a.ready && !document.hidden) a.burst(260 + Math.random() * 160, 180, 2.6, 0.014, 0.6); setTimeout(wind, 2400 + Math.random() * 2500); }; setTimeout(wind, 900); };
+export function createSound() { const a = createAudio(evening); return Object.assign(a, { stretch: (f) => a.tone("triangle", 150 + f * 3, 170 + f * 3, 0.09, 0.07), slide: (v) => a.burst(2100 + v * 160, 1500, 0.12, 0.012 + v * 0.004, 1.6), beat: () => a.tone("sine", 1180, 1170, 0.09, 0.07), knock() { a.tone("sine", 150, 70, 0.18, 0.2); a.burst(600, 200, 0.14, 0.12, 0.9); }, shove() { a.burst(500, 1500, 0.2, 0.12, 0.8); a.tone("sine", 180, 90, 0.16, 0.12); }, cheer() { a.burst(900, 1300, 0.9, 0.06, 0.5); a.burst(1500, 1100, 1.1, 0.04, 0.6); } }); }

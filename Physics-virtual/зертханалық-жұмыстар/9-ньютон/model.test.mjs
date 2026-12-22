@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const ok = (a, b, g = 1e-6) => assert.ok(M.near(a, b, g), `${a} ≠ ${b}`), run = (s, T, dt, ...p) => { let q = s; for (let i = 0; i < Math.round(T / dt); i++) q = M.step(q, dt, ...p); return q; };
+test("20 Н, 20 кг: 3 с-та 3 м/с; 40 Н: 6; 40 кг: 3; 60 Н, 60 кг: 3", () => { for (const [f, m, v] of [[20, 20, 3], [40, 20, 6], [40, 40, 3], [60, 60, 3]]) ok(run({ x: 0, v: 0 }, 3, 1 / 60, f, m).v, v); });
+test("қадам ұзақтығы нәтижені өзгертпейді", () => { const a = run({ x: 0, v: 0 }, 2, 1 / 60, 40, 20), b = run({ x: 0, v: 0 }, 2, 1 / 20, 40, 20); ok(a.x, b.x); ok(a.x, 4); });
+test("күш жоқта мұзда жылдамдық сақталады", () => ok(run({ x: 0, v: 4 }, 5, 1 / 60, 0, 20).v, 4));
+test("құмда 2 м, қарда 8 м, кері кетпейді", () => { for (const [g, s] of [["sand", 2], ["snow", 8]]) { const q = run({ x: 0, v: 4 }, 6, 1 / 50, 0, 20, M.GROUND[g]); ok(q.x, s); ok(q.v, 0); } });
+test("қарда 20 Н теңгереді: қозғалыс бірқалыпты, тыныштық сақталады", () => { ok(run({ x: 0, v: 2 }, 3, 1 / 60, 20, 20, 1).v, 2); ok(run({ x: 0, v: 0 }, 3, 1 / 60, 20, 20, 1).v, 0); });
+test("кері тарту тоқтатып, кері айдайды", () => { ok(run({ x: 0, v: 3 }, 1, 1 / 60, -60, 20).v, 0, 1e-9); assert.ok(run({ x: 0, v: 3 }, 2, 1 / 60, -60, 20).v < 0); });
+test("арқан: 20 Н-нан қадам, артқа тек рұқсатпен", () => { assert.equal(M.rope(M.REACH), 0); for (const f of [20, 40, 60]) assert.equal(M.rope(M.handAt(f)), f); assert.equal(M.rope(9), 60); assert.equal(M.rope(-9), 0); assert.equal(M.rope(M.handAt(-40), true), -40); });
+test("жұлқыса қорап қалады, баяу тартса ілеседі", () => { const go = (T) => { let b = { x: 0, v: 0 }; for (let i = 0; i < T * 60; i++) b = M.ride(b, 5 / T, 1 / 60); return 5 - b.x; }; assert.ok(go(0.3) > M.SLIP); assert.ok(go(4) < M.SLIP); });
+test("серік массасы: 40 кг · 3 = m · 2", () => ok(M.partner(40, 3, 2), 60));
