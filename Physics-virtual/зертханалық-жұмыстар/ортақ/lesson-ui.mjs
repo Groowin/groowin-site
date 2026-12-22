@@ -2,7 +2,7 @@
 import { byId, el, parseNumber, createWaiter, createReveal, createPacer, markDone } from "./flow.mjs";
 import { createNav } from "./nav.mjs";
 /* Сан мен бірлігі екі жолға бөлінбейді */
-const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|мм|мН|м|км|см|см³|с|н|па|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г|Н)\/(с|м|кг)/g, "$1/\u2060$2");
+const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|мм|мН|кДж|Дж|кВт|Вт|м|км|см|см³|с|н|па|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г|Н)\/(с|м|кг)/g, "$1/\u2060$2");
 export function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, onFree, onSolved }) {
   const waiter = createWaiter(), reveal = createReveal(), log = new Map(), body = byId("task"), note = byId("note"), next = byId("next"), extra = byId("extra"); let list = [], frozen = false;
   Object.assign(S, { task: 0, free: false, busy: false });
