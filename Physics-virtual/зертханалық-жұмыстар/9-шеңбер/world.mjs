@@ -26,7 +26,7 @@ export function createWorld(canvas) {
   return {
     W, stage: st, home: () => st.look(HOME), screen,
     set(more = {}) { Object.assign(W, { phi: Math.PI / 2, w: 0, r: EDGE, twin: false, time: 0, turned: 0, held: false, drop: null }, more); }, go(T = PERIOD) { W.w = -omega(T); },
-    tick(dt, render = true) { if (!W.held && W.w) { W.phi += W.w * dt; W.turned += Math.abs(W.w * dt); W.time += dt; } if (W.drop) W.drop.t = Math.min(DROP_TIME, W.drop.t + dt); rig.rotation.z = W.phi; red.position.x = W.r * U; blue.visible = W.twin; blue.position.x = 1.5; wet.visible = Boolean(W.drop); if (W.drop) { const [x, y] = drop(EDGE + 0.05, W.drop.phi, DROP_T, W.drop.t / SLOW); wet.position.set(x * U, HUB + y * U, 0.3); } st.draw(dt, render); },
+    tick(dt, render = true) { if (!W.held && W.w) { W.phi += W.w * dt; W.turned += Math.abs(W.w * dt); W.time += dt; } if (W.drop) W.drop.t = Math.min(DROP_TIME, W.drop.t + dt); rig.rotation.z = W.phi; red.position.x = W.r * U; blue.visible = W.twin; blue.position.set(1.5, 0, 0.17); wet.visible = Boolean(W.drop); if (W.drop) { const [x, y] = drop(EDGE + 0.05, W.drop.phi, DROP_T, W.drop.t / SLOW); wet.position.set(x * U, HUB + y * U, 0.3); } st.draw(dt, render); },
     redAt: () => spot(W.r, W.phi),
   };
 }

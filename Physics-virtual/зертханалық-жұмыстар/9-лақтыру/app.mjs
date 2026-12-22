@@ -20,7 +20,7 @@ const grips = createGrips(byId("hands"), GRIPS, () => S.busy);
 async function flown(api) { const id = api.waiter.next(); api.lock(true); await api.waiter.until(() => !world.W.on, id); await api.waiter.pause(400, id); api.lock(false); }
 function question(t, api) { api.head(t.ask, ""); api.builtin[t.then](t, api); if (t.then === "number" && matchMedia("(hover:hover)").matches) api.body.querySelector("input").focus({ preventScroll: true }); }
 const types = {
-  hand(t, api) { let asked = false; onShot = async (s) => { try { await flown(api); if (asked || api.frozen) return; const wrong = t.test(s, world.W.crash); if (wrong) api.fail(wrong); else if (!t.then) api.solved(t.good); else { asked = true; question(t, api); } } catch (e) { ignoreStopped(e); } }; },
+  hand(t, api) { let asked = false; onShot = async (s) => { try { await flown(api); if (asked || api.frozen) return; const wrong = t.test(s, world.W.crash); if (wrong) api.fail(wrong); else if (!t.then) api.solved(t.good); else { asked = true; grips.arm([]); question(t, api); } } catch (e) { ignoreStopped(e); } }; },
   watch(t, api) { let asked = false; const b = api.button("go", t.action, () => { if (S.busy) return; shoot(t.shot); flown(api).then(() => { if (asked || api.frozen) return; asked = true; question(t, api); }).catch(ignoreStopped); }); api.body.append(b); api.onRefresh(() => { b.disabled = S.busy; }); },
 };
 function freeMode(api) {
@@ -29,7 +29,7 @@ function freeMode(api) {
 }
 ui = createLesson({
   id: "throw", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree(api) { onShot = null; freeMode(api); },
-  onTask(t) { onShot = null; show = { x: Boolean(t.x), y: Boolean(t.y), v: Boolean(t.v), range: Boolean(t.range), top: Boolean(t.top) }; world.set(t.type === "hand" ? t.shot : { ...t.shot }, { twin: Boolean(t.twin), target: t.target || 0, wall: t.wall || null }); if (t.ended) { world.fire(t.shot); world.W.t = flight(t.shot); world.W.on = false; world.W.rest = 9; } grips.arm(t.type === "hand" ? ["sling"] : []); },
+  onTask(t) { onShot = null; show = { x: Boolean(t.x), y: Boolean(t.y), v: Boolean(t.v), range: Boolean(t.range), top: Boolean(t.top), secret: t.type === "watch" }; world.set(t.type === "hand" ? t.shot : { ...t.shot }, { twin: Boolean(t.twin), target: t.target || 0, wall: t.wall || null }); if (t.ended) { world.fire(t.shot); world.W.t = flight(t.shot); world.W.on = false; world.W.rest = 9; } grips.arm(t.type === "hand" ? ["sling"] : []); },
 });
 startLab({
   font: ["800 30px Noto Sans"], home: () => world.home(),
@@ -37,7 +37,7 @@ startLab({
     world = createWorld(canvas); overlay = createOverlay(byId("over")); orbit(canvas, world.stage); ui.go(0);
     return { stage: world.stage, tick(dt) {
       const W = world.W, was = W.on; world.tick(dt); if (was) { const n = Math.floor(W.t + 1e-6); if (n > beat) { beat = n; sound.tick(); } if (!W.on) { if (W.crash === null) sound.thud(); else sound.crash(); } }
-      byId("time").textContent = `${fmt(W.t, 1)} с`; grips.tick(); overlay({ ...show, shot: W.shot, h: W.shot.h, t: W.t, fired: W.fired, done: W.fired && !W.on, pull: W.pull, held: W.held, wall: W.wall }, world.onScreen); ui.waiter.tick();
+      const secret = Boolean(show.secret) && !ui.frozen; byId("time").hidden = secret; byId("time").textContent = `${fmt(W.t, 1)} с`; grips.tick(); overlay({ ...show, secret, shot: W.shot, h: W.shot.h, t: W.t, fired: W.fired, done: W.fired && !W.on, pull: W.pull, held: W.held, wall: W.wall }, world.onScreen); ui.waiter.tick();
     } };
   },
 });

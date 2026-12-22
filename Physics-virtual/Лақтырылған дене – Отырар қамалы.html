@@ -319,7 +319,7 @@ function createOverlay(box) {
         const [a, b] = P(q), before = marks[i - 1]; if (v.x) { o += `<path d="M${a} ${b}V${base}" stroke="${SEA}" stroke-width="2" stroke-dasharray="4 5"/>`; if (before) { const [c] = P(before); o += word((a + c) / 2, base - 7, `${num(q.x - before.x)}${small ? "" : " м"}`, f, SEA); } }
         if (v.y && before) { const [, c] = P(before), xx = x0 - (small ? 7 : 12); o += `<path d="M${a} ${b}H${xx}" stroke="${RED}" stroke-width="2" stroke-dasharray="4 5"/><path d="M${xx + 5} ${c + 2}h-5V${b - 2}h5" stroke="${RED}" stroke-width="3"/>${word(xx - 6, (b + c) / 2 + f * 0.35, `${num(Math.abs(q.y - before.y))}${small ? "" : " м"}`, f, RED, "end")}`; }
         const landed = q.t > 0 && q.y < 0.01; if (v.v && !landed) { const k = m * 0.42; o += arrow(a, b, q.vx * k, 0, SEA, small ? 3 : 5) + arrow(a, b, 0, -q.vy * k, RED, small ? 3 : 5); if (!small) o += word(a + q.vx * k + 8, b + 6, num(q.vx), f, SEA, "start") + (Math.abs(q.vy) > 0.1 ? word(a - 9, b - q.vy * k * 0.7 + 6, num(Math.abs(q.vy)), f, RED, "end") : ""); }
-        o += `<circle cx="${a}" cy="${b}" r="${small ? 4 : 7}" fill="${RED}" stroke="#fff8e4" stroke-width="2.5"/>`; if (q.t) o += `${word(a + (v.v ? -10 : 0), b - (small ? 9 : 14) + (v.v && q.vy > 0 ? 34 : 0), small ? q.t : `${q.t} с`, f, INK, v.v ? "end" : "middle")}`;
+        o += `<circle cx="${a}" cy="${b}" r="${small ? 4 : 7}" fill="${RED}" stroke="#fff8e4" stroke-width="2.5"/>`; if (q.t && !v.secret) o += `${word(a + (v.v ? -10 : 0), b - (small ? 9 : 14) + (v.v && q.vy > 0 ? 34 : 0), small ? q.t : `${q.t} с`, f, INK, v.v ? "end" : "middle")}`;
       });
       if (v.range && v.done) { const [a] = place(at(s, v.t).x, 0); o += `<path d="M${x0} ${base}H${a}" stroke="${RED}" stroke-width="6"/>${word((x0 + a) / 2, base - 10, `${num(at(s, v.t).x)} м`, f + 4, RED)}`; }
     }
@@ -396,7 +396,7 @@ const grips = createGrips(byId("hands"), GRIPS, () => S.busy);
 async function flown(api) { const id = api.waiter.next(); api.lock(true); await api.waiter.until(() => !world.W.on, id); await api.waiter.pause(400, id); api.lock(false); }
 function question(t, api) { api.head(t.ask, ""); api.builtin[t.then](t, api); if (t.then === "number" && matchMedia("(hover:hover)").matches) api.body.querySelector("input").focus({ preventScroll: true }); }
 const types = {
-  hand(t, api) { let asked = false; onShot = async (s) => { try { await flown(api); if (asked || api.frozen) return; const wrong = t.test(s, world.W.crash); if (wrong) api.fail(wrong); else if (!t.then) api.solved(t.good); else { asked = true; question(t, api); } } catch (e) { ignoreStopped(e); } }; },
+  hand(t, api) { let asked = false; onShot = async (s) => { try { await flown(api); if (asked || api.frozen) return; const wrong = t.test(s, world.W.crash); if (wrong) api.fail(wrong); else if (!t.then) api.solved(t.good); else { asked = true; grips.arm([]); question(t, api); } } catch (e) { ignoreStopped(e); } }; },
   watch(t, api) { let asked = false; const b = api.button("go", t.action, () => { if (S.busy) return; shoot(t.shot); flown(api).then(() => { if (asked || api.frozen) return; asked = true; question(t, api); }).catch(ignoreStopped); }); api.body.append(b); api.onRefresh(() => { b.disabled = S.busy; }); },
 };
 function freeMode(api) {
@@ -405,7 +405,7 @@ function freeMode(api) {
 }
 ui = createLesson({
   id: "throw", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree(api) { onShot = null; freeMode(api); },
-  onTask(t) { onShot = null; show = { x: Boolean(t.x), y: Boolean(t.y), v: Boolean(t.v), range: Boolean(t.range), top: Boolean(t.top) }; world.set(t.type === "hand" ? t.shot : { ...t.shot }, { twin: Boolean(t.twin), target: t.target || 0, wall: t.wall || null }); if (t.ended) { world.fire(t.shot); world.W.t = flight(t.shot); world.W.on = false; world.W.rest = 9; } grips.arm(t.type === "hand" ? ["sling"] : []); },
+  onTask(t) { onShot = null; show = { x: Boolean(t.x), y: Boolean(t.y), v: Boolean(t.v), range: Boolean(t.range), top: Boolean(t.top), secret: t.type === "watch" }; world.set(t.type === "hand" ? t.shot : { ...t.shot }, { twin: Boolean(t.twin), target: t.target || 0, wall: t.wall || null }); if (t.ended) { world.fire(t.shot); world.W.t = flight(t.shot); world.W.on = false; world.W.rest = 9; } grips.arm(t.type === "hand" ? ["sling"] : []); },
 });
 startLab({
   font: ["800 30px Noto Sans"], home: () => world.home(),
@@ -413,7 +413,7 @@ startLab({
     world = createWorld(canvas); overlay = createOverlay(byId("over")); orbit(canvas, world.stage); ui.go(0);
     return { stage: world.stage, tick(dt) {
       const W = world.W, was = W.on; world.tick(dt); if (was) { const n = Math.floor(W.t + 1e-6); if (n > beat) { beat = n; sound.tick(); } if (!W.on) { if (W.crash === null) sound.thud(); else sound.crash(); } }
-      byId("time").textContent = `${fmt(W.t, 1)} с`; grips.tick(); overlay({ ...show, shot: W.shot, h: W.shot.h, t: W.t, fired: W.fired, done: W.fired && !W.on, pull: W.pull, held: W.held, wall: W.wall }, world.onScreen); ui.waiter.tick();
+      const secret = Boolean(show.secret) && !ui.frozen; byId("time").hidden = secret; byId("time").textContent = `${fmt(W.t, 1)} с`; grips.tick(); overlay({ ...show, secret, shot: W.shot, h: W.shot.h, t: W.t, fired: W.fired, done: W.fired && !W.on, pull: W.pull, held: W.held, wall: W.wall }, world.onScreen); ui.waiter.tick();
     } };
   },
 });
