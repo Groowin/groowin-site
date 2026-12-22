@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const ok = (a, b, g = 1e-9) => assert.ok(M.near(a, b, g), `${a} ≠ ${b}`);
+test("T = 2 с: ω ≈ 3, шеті ≈ 0,9 м/с, үдеуі ≈ 2,7–3", () => { ok(M.omega(2), Math.PI); ok(M.speed(0.3, 2), 0.942, 0.001); ok(M.pull(0.3, 2), 2.96, 0.01); });
+test("екі есе алыс нүкте екі есе жылдам", () => ok(M.speed(0.3, 2), 2 * M.speed(0.15, 2)));
+test("жанама радиусқа перпендикуляр, үдеу центрге қарайды", () => { for (let p = -3; p < 3; p += 0.3) { const [x, y] = M.spot(1, p); ok(x * Math.cos(M.tangent(p)) + y * Math.sin(M.tangent(p)), 0); ok(x * Math.cos(M.inward(p)) + y * Math.sin(M.inward(p)), -1); } });
+test("сағат тілімен: төбедегі нүкте оңға ұшады", () => ok(Math.cos(M.tangent(Math.PI / 2)), 1));
+test("бұрыш айырмасы ең қысқа жолмен", () => { ok(M.turn(Math.PI * 1.9, -Math.PI * 0.1), 0); ok(M.turn(3, -3), 6 - M.TAU); assert.ok(M.sameWay(M.snapAim(-0.8), -Math.PI / 4)); assert.ok(!M.sameWay(0, -Math.PI / 4)); });
+test("тамшы шеттен басталып, жанама бойымен кетеді", () => { const a = M.drop(0.3, Math.PI / 4, 0.2, 0), b = M.drop(0.3, Math.PI / 4, 0.2, 0.05); ok(a[0], 0.3 * Math.SQRT1_2); ok(b[0] - a[0], 0.333, 0.001); assert.ok(Math.abs((a[1] - b[1]) - (b[0] - a[0])) < 0.02); });
+test("радиус 5 см-ден қадам, шеттен аспайды", () => { ok(M.snapRadius(0.21), 0.2); ok(M.snapRadius(0.9), 0.3); ok(M.snapRadius(-1), 0.05); });
