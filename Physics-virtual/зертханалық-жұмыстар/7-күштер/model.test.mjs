@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { angleBetween, cartForces, forceGap, handAt, heading, nearNumber, polar, pullFrom, ringAt, strength, sumForces, turned } from "./model.mjs";
+const R = (...list) => strength(sumForces(list));
+test("бір бағыттағы күштер қосылады, қарама-қарсысы азаяды", () => { assert.deepEqual(sumForces([[200, 0], [300, 0]]), [500, 0]); assert.deepEqual(sumForces([[-500, 0], [300, 0]]), [-200, 0]); });
+test("арба: күту орнындағы бала тартпайды, тең топта R = 0", () => { const k = (f, side) => ({ f, side }); assert.deepEqual(cartForces([k(300, -1), k(100, 0)]), [[-300, 0]]); assert.equal(R(...cartForces([k(300, -1), k(200, -1), k(200, 1), k(200, 1), k(100, 1)])), 0); });
+test("тік бұрыш: 300 және 400 Н береді 500 Н", () => assert.equal(R([400, 0], [0, 300]), 500));
+test("120° болса, екі 300 Н-нан 300 Н шығады", () => assert.ok(nearNumber(R(polar(300, 0), polar(300, 120)), 300)));
+test("бұрыш үлкейген сайын R азаяды: 600-ден 0-ге", () => { const r = (d) => R([300, 0], polar(300, d)); assert.ok(nearNumber(r(0), 600) && nearNumber(r(180), 0)); for (let d = 0; d < 180; d += 15) assert.ok(r(d) > r(d + 15)); });
+test("бір арқан екеуінің орнын басады: сақина сол нүктеге келеді", () => { const a = ringAt([[400, 0], [0, 300]]), b = ringAt([polar(500, heading([400, 300]))]); assert.ok(forceGap(a, b) < 1e-9); });
+test("pullFrom — handAt-тың кері амалы", () => { for (const others of [[], [[300, 0]], [[-400, 0], [0, 300]]]) for (const pinned of [true, false]) for (const f of [[200, 0], [400, -300], polar(350, 200)]) { const ring = ringAt([...others, f], pinned); assert.ok(forceGap(pullFrom(handAt(ring, f), others, pinned), f) < 1e-6); } });
+test("бұрылатын арқан 15° сайын тоқтайды, шектен шықпайды", () => { assert.ok(nearNumber(heading(turned([-1, 1.8], [0, 0], 300, [30, 180])), 120)); assert.ok(nearNumber(heading(turned([1, -0.4], [0, 0], 300, [30, 180])), 30)); assert.equal(Math.round(strength(turned([0, 2], [0, 0], 300, [30, 180]))), 300); });
+test("теңгеруші күш R-ге тең әрі қарама-қарсы", () => { const r = sumForces([[-400, 0], [0, 300]]); assert.equal(R(r, [400, -300]), 0); assert.ok(nearNumber(angleBetween(r, [400, -300]), 180, 1e-6)); });
