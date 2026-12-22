@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LIMIT, PULL_MAX, SPRINGS, elastic, leftover, loading, stretch, swing, weight, close, bound } from "./model.mjs";
+import { LIMIT, PULL_MAX, SPRINGS, elastic, leftover, loading, stretch, swing, weight, close, bound, rest } from "./model.mjs";
 const k = SPRINGS.mid.k;
 test("1 кг 200 Н/м серіппені 5 см-ге созады, 3,5 кг 17,5 см-ге", () => { assert.equal(stretch(k, weight(1)), 5); assert.equal(stretch(k, weight(3.5)), 17.5); });
 test("күш ұзаруға тура пропорционал", () => { for (const x of [1, 7, 14]) assert.ok(close(loading(k, 2 * x), 2 * loading(k, x), 1e-9)); });
@@ -11,3 +11,4 @@ test("шектен аспаса қалпына келеді, асса 9 см қ�
 test("босату сызығы ең үлкен нүктеден басталып, қалған ұзаруда нөлге түседі", () => { assert.ok(close(elastic(k, 39.999999, 40), loading(k, 40), 1e-5)); assert.ok(close(elastic(k, 9, 40), 0, 1e-9)); });
 test("тербеліс өшіп, тепе-теңдікке тұрады", () => { let s = { x: 0, v: 0 }, top = 0, n = 0; while (s.x !== 15 && n < 400) { s = swing(s, 15, 1 / 60); top = Math.max(top, s.x); n++; } assert.equal(s.x, 15); assert.ok(top > 17 && top < 28); assert.ok(n < 200); });
 test("шектеу", () => { assert.equal(bound(50, -8, 40), 40); assert.equal(bound(-20, -8, 40), -8); });
+test("тепе-теңдік ұзаруы күшке сай, шектен асқан серіппеде де", () => { assert.ok(close(rest(200, 20), 10, 1e-6)); assert.ok(close(rest(200, 0, 40), leftover(200, 40), 1e-6)); assert.equal(rest(100, 45), PULL_MAX); });

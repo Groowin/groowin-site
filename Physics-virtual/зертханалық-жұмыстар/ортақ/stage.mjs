@@ -11,9 +11,9 @@ export function createStage(canvas, o = {}) {
   return {
     scene, camera, renderer, view, key,
     /* side — оң жақта карточка жауып тұрған ен: көрініс қалған бөліктің ортасына жылжиды */
-    resize(w, h, side = 0) { Object.assign(view, { w, h, free: (w - side) / h }); renderer.setSize(w, h, false); camera.aspect = w / h; if (side) camera.setViewOffset(w, h, side / 2, 0, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); },
+    resize(w, h, side = 0) { Object.assign(view, { w, h, free: (w - side) / h }); renderer.setSize(w, h, false); camera.aspect = w / h; if (side) camera.setViewOffset(w, h, side / 2, 0, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); if (view.shown) renderer.render(scene, camera); },
     look(v) { view.goal = v; }, rotate(dx, dy) { view.goal = null; view.theta = clamp(view.theta - dx * 0.006, -lim.theta, lim.theta); view.phi = clamp(view.phi - dy * 0.006, ...lim.phi); }, zoom(f) { view.goal = null; view.zoom = clamp(view.zoom * f, ...lim.zoom); },
-    draw(dt, render = true) {
+    draw(dt, render = true) { view.shown = true;
       const g = view.goal; if (g) { const q = Math.min(1, dt * 3); view.theta += (g.theta - view.theta) * q; view.phi += (g.phi - view.phi) * q; view.zoom += (1 - view.zoom) * q; view.target.lerp(tmp.set(...g.target), q); view.need = view.need.map((v, i) => v + (g.need[i] - v) * q); }
       const t = Math.tan(camera.fov * Math.PI / 360) * 2, d = Math.max(view.need[0] / t, view.need[1] / (t * view.free)) * view.zoom, s = Math.sin(view.phi); camera.position.set(view.target.x + d * s * Math.sin(view.theta), view.target.y + d * Math.cos(view.phi), view.target.z + d * s * Math.cos(view.theta)); camera.lookAt(view.target); if (render) renderer.render(scene, camera);
     },
