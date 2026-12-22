@@ -36,3 +36,6 @@ function route(id) {
 const fromHash = () => route(decodeURIComponent(location.hash.slice(1)));
 addEventListener("click", (e) => { const a = e.target.closest?.('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey) return; e.preventDefault(); const id = a.getAttribute("href").slice(1); route(id); location.hash = id; });
 addEventListener("hashchange", fromHash); fromHash();
+/* Зертхана ішіндегі «Тақырыптар» сілтемесі бұл бетті iframe ішінде ашса, сыртқы бет тізімге қайтады */
+addEventListener("message", (e) => { if (e.data === "alaqan-home" && e.source === $("frame").firstChild?.contentWindow) $("back").click(); });
+if (window.parent !== window) window.parent.postMessage("alaqan-home", "*");
