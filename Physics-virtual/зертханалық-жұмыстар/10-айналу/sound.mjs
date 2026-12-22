@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Цирк: алыстан естілетін вальс ырғағы */
+const waltz = (a) => { const NOTES = [262, 392, 392, 294, 440, 440]; let i = 0; const beat = () => { if (a.ready && !document.hidden) a.tone("triangle", NOTES[i % 6], NOTES[i % 6], 0.16, i % 3 ? 0.005 : 0.009); i++; setTimeout(beat, i % 24 ? 330 : 4200); }; setTimeout(beat, 1500); };
+export function createSound() { const a = createAudio(waltz); return Object.assign(a, { whirl(w) { a.burst(300 + w * 60, 220 + w * 40, 0.12, 0.012); }, zip() { a.tone("sawtooth", 260, 620, 0.22, 0.018); }, clack() { a.tone("triangle", 420, 250, 0.08, 0.05); }, gate() { a.tone("square", 330, 500, 0.12, 0.02); }, cheer() { a.burst(1200, 900, 0.7, 0.025); [523, 659, 784].forEach((f, i) => setTimeout(() => a.tone("triangle", f, f, 0.2, 0.025), i * 100)); } }); }

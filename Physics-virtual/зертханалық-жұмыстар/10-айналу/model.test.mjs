@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { IN, MOMENTUM, OUT, REACHES, SHAPES, TRACK, actorInertia, actorSpin, finish, nearestReach, reachFor, rodInertia, rolling, spinAfterPull, travel } from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("екі гирі: 1 м-де 4, жарты метрде 1 кг·м²", () => { near(rodInertia(1), 4); near(rodInertia(0.5), 1); });
+test("бірдей тартыс: 4 және 2 рад/с", () => { near(spinAfterPull(0.5), 4); near(spinAfterPull(0.25), 8); near(spinAfterPull(1), 2); });
+test("өнерпаз қолын жазғанда 4, қысқанда 1 кг·м²", () => { near(actorInertia(OUT), 4); near(actorInertia(IN), 1); near(actorSpin(OUT), 2); near(actorSpin(IN), 8); });
+test("импульс моменті кез келген қалыпта сақталады", () => { for (let r = IN; r <= OUT; r += 0.05) near(actorInertia(r) * actorSpin(r), MOMENTUM); });
+test("4 рад/с-қа сәйкес қол орны бар", () => { const r = reachFor(4); assert.ok(r > IN && r < OUT); near(actorSpin(r), 4); });
+test("диск құрсаудан бұрын жетеді", () => { assert.ok(finish(SHAPES.disk) < finish(SHAPES.hoop)); near(rolling(0.5) / rolling(1), 4 / 3); near(travel(SHAPES.hoop, finish(SHAPES.hoop)), TRACK); });
+test("гирі орны тұрақты мәндерге түседі", () => { assert.equal(nearestReach(0.6), 0.5); assert.equal(nearestReach(3), REACHES.at(-1)); });
