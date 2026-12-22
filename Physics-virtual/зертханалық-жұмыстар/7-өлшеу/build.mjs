@@ -1,9 +1,5 @@
-/* Іске қосу: node build.mjs — дайын бетті Physics-virtual ішіне жазады */
-import { readFileSync, writeFileSync } from "node:fs";
+/* Іске қосу: node build.mjs */
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-const here = dirname(fileURLToPath(import.meta.url)), read = (f) => readFileSync(join(here, f), "utf8");
-const files = ["../ортақ/flow.mjs", "../ортақ/guide.mjs", "../ортақ/nav.mjs", "../ортақ/audio.mjs", "../ортақ/three-kit.mjs", "model.mjs", "lesson.mjs", "sound.mjs", "lens.mjs", "world.mjs", "app.mjs"];
-const outside = new Set(), inside = files.map(read).join("\n").replace(/^import .* from "(.*)";$/gm, (line, from) => { if (!from.startsWith(".")) outside.add(line); return ""; }).replace(/^export /gm, "");
-const page = [["/*STYLE*/", read("../ортақ/guide.css") + read("style.css")], ["/*SCRIPT*/", [...outside].join("\n") + inside]].reduce((s, [a, b]) => s.replace(a, () => b), read("page.html"));
-const name = "Өлшеу дәлдігі – Зергер шеберханасы.html"; writeFileSync(join(here, "..", "..", name), page); console.log("✓", name, Math.round(page.length / 1024), "КБ");
+import { dirname } from "node:path";
+import { buildLab } from "../ортақ/build.mjs";
+buildLab(dirname(fileURLToPath(import.meta.url)), { title: "Өлшеу дәлдігі", place: "Зергер шеберханасы", about: "7, 10-сынып физикасы: бөлік құны, өлшеу қателігі, орташа мән. Сақинаны, моншақты, сымды сызғышпен, штангенциркульмен, микрометрмен өлшейтін еркін 3D зертхана.", font: "Bitter:wght@400;500;600;700", page: "free.html" });

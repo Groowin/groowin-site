@@ -1,26 +1,15 @@
-/* Өлшеу есебі. Барлық ұзындық — мм. */
-export const RULER = 160;
-export const RULERS = { coarse: { division: 5 }, fine: { division: 1 } };
-export const PLATE = 63;
-export const JARS = { A: 6.4, B: 6.7, C: 7.0 };
-export const NEED = 6.7;
-export const SCREW = { turns: 12, length: 18 };
-export const maxError = (division) => division / 2;
-export const averageSize = (length, count) => length / count;
-export const errorOfOne = (division, count) => maxError(division) / count;
-export const near = (value, target, tolerance) => Number.isFinite(value) && Math.abs(value - target) <= tolerance + 1e-9;
-/* xs — моншақтардың сол шеттері. Біріншісі тірекке тиіп, қалғандары кішкене саңылаумен түседі; толық қатар сызғыштан аспайды */
-export function addBead(xs, d, capacity, random) {
-  const end = xs.length ? xs.at(-1) + d : 0, left = capacity - xs.length; if (left <= 0) return xs;
-  const slack = Math.max(0, RULER - 4 - end - left * d) / left; const gap = xs.length ? Math.min(0.15 + random() * 1.1, slack) : 0; return [...xs, end + gap];
-}
-/* Итергіштің сол қыры p-ға келгенде моншақтар сол жақтағы тірекке қарай жылжиды */
-export function pushRow(xs, d, p) {
-  const out = [...xs]; let limit = Math.max(p, xs.length * d);
-  for (let i = out.length; i--;) { out[i] = Math.min(out[i], limit - d); limit = out[i]; }
-  return out;
-}
-export const rowEnd = (xs, d) => (xs.length ? xs.at(-1) + d : 0);
-export const looseness = (xs, d) => rowEnd(xs, d) - xs.length * d;
-/* Ұя 6,7 мм моншаққа арналған: кішісі түсіп қалады, үлкені сыймайды */
-export const fit = (d) => (d < NEED - 0.15 ? "small" : d > NEED + 0.15 ? "large" : "right");
+/* Өлшеу. Барлық ұзындық — мм. div — бөлік құны, spread — қайта өлшегендегі шашырау */
+export const TOOLS = { ruler: { name: "Сызғыш", div: 1, digits: 0, spread: 0.55, max: 40 }, caliper: { name: "Штангенциркуль", div: 0.1, digits: 1, spread: 0.07, max: 40 }, micro: { name: "Микрометр", div: 0.01, digits: 2, spread: 0.009, max: 25 } };
+export const THINGS = { ring: { name: "Сақина", d: 21.36 }, bead: { name: "Моншақ", d: 6.72 }, wire: { name: "Күміс сым", d: 1.24 } };
+/* Аспаптың көрсетуі: ең жақын бөлікке дейін */
+export const reading = (gap, div) => Math.round(gap / div) * div;
+/* Аспап қателігі — бөлік құнының жартысы */
+export const toolError = (div) => div / 2;
+export const mean = (list) => list.reduce((s, v) => s + v, 0) / list.length;
+export const relative = (error, value) => error / value * 100;
+/* Бұйымды қайта қойғанда өлшем сәл өзгереді; random — 0..1 */
+export const placedSize = (d, spread, random) => d + (random() + random() - 1) * spread;
+/* Нониустің негізгі шкаламен дәл беттескен сызығы, 0–9 */
+export const vernierLine = (gap) => Math.round(reading(gap, 0.1) * 10) % 10;
+/* Микрометр: гильзадағы жарты миллиметрлік сызықтар мен барабан бөлігі */
+export const screw = (gap) => { const n = Math.round(gap * 100); return { half: Math.floor(n / 50) * 0.5, drum: n % 50 }; };
