@@ -37,6 +37,7 @@ main{flex:1;min-height:0}.view{position:relative;overflow:hidden}.view canvas{po
 #hands{position:absolute;inset:0;pointer-events:none;overflow:hidden}.grip{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.grip svg{display:none;position:absolute;left:30px;top:30px;width:40px;fill:#fff;stroke:var(--ink);stroke-width:1.6;pointer-events:none}.grip:after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2.5px var(--grip,#c43d17);opacity:.85}.grip:hover:after{background:#ffffff44}.grip.held{cursor:grabbing}.grip.held:after{opacity:0}.grip.off{pointer-events:none}.grip.off:after,.grip.off svg{display:none}
 .grip.hint svg{display:block;animation:gripTap 1.3s ease-in-out infinite}.grip.hint:after{animation:gripRing 1.3s ease-in-out infinite}@keyframes gripTap{50%{transform:translate(-7px,-7px)}}@keyframes gripRing{50%{transform:scale(1.18)}}
 @media (max-width:860px){.grip:after{inset:12px;border-width:2px}}
+.nav{display:flex;align-items:center;gap:2px;font-weight:600;font-size:16px;white-space:nowrap}.nav span{min-width:52px;text-align:center}.nav .ic{background:none}.nav .ic:disabled{opacity:.3;cursor:default}@media (max-width:860px){.nav{display:none}}
 :root{--ink:#1d2b3a;--soft:#566270;--line:#d9ccb2;--main:#c5361f;--main2:#a32812;--tint:#f1e4ca;--law:#1f5f70;--bad:#a5210e;--paper:#fff8ea;--r:4px;--font:"Fira Sans","Segoe UI",system-ui,sans-serif;--bg:#f3e6cc;--grip:#c5361f}
 h1,.task h2,.law b,.steps button,.next,.go,#dial b{font-family:Oswald,"Arial Narrow",sans-serif}h1{font-weight:700;text-transform:uppercase;letter-spacing:.02em}.task h2{font-weight:600;font-size:28px}header{background:#c5361f;color:#fff}.ic:hover{background:#a32812}
 .stage{background:linear-gradient(#f3b58a,#fbeeda 70%);transition:background .4s}.stage[data-sky=moon]{background:linear-gradient(#0c1120,#3a4358)}.stage[data-sky=mars]{background:linear-gradient(#e2a27c,#f3cfae)}.stage[data-sky=jupiter]{background:linear-gradient(#b98258,#ecd2ad 45%,#c99a6e)}.stage[data-sky=space]{background:radial-gradient(#1c2c5c,#0b1430)}.stage[data-sky=space] .load,.stage[data-sky=moon] .load{color:#fff}
@@ -107,6 +108,14 @@ function createPacer(renderer, resize) {
 }
 function markDone(id) { try { const k = "alaqan-done", s = new Set(JSON.parse(localStorage.getItem(k) || "[]")); s.add(id); localStorage.setItem(k, JSON.stringify([...s])); } catch { /* жад жабық болса, белгі сақталмайды */ } }
 
+/* Мұғалімге: тапсырмаларды слайд сияқты ауыстыру. PageUp / PageDown — презентация пультінің батырмалары. now() → 0…count, count — еркін бөлім */
+function createNav({ count, now, go }) {
+  const box = document.createElement("div"), text = document.createElement("span"), turn = (d) => { const i = now() + d; if (i >= 0 && i <= count) go(i); }, arrow = (d, name, path) => { const b = document.createElement("button"); b.type = "button"; b.className = "ic"; b.title = name; b.setAttribute("aria-label", name); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.addEventListener("click", () => turn(d)); return b; };
+  const back = arrow(-1, "Алдыңғы тапсырма (Page Up)", "M15 5l-7 7 7 7"), ahead = arrow(1, "Келесі тапсырма (Page Down)", "M9 5l7 7-7 7"); box.className = "nav"; box.append(back, text, ahead); document.querySelector("header .place").after(box);
+  addEventListener("keydown", (e) => { const d = { PageUp: -1, PageDown: 1 }[e.key]; if (!d || e.repeat) return; e.preventDefault(); turn(d); });
+  return () => { const i = now(); text.textContent = i < count ? `${i + 1} / ${count}` : "Еркін"; back.disabled = i === 0; ahead.disabled = i >= count; };
+}
+
 /* Ортақ дыбыс өзегі: файл жүктелмейді, бәрі браузерде жасалады */
 function createAudio(ambience) {
   let ctx = null, out = null, on = true;
@@ -172,8 +181,9 @@ function createStage(canvas, o = {}) {
 
 /* Сабақ қозғалтқышы: тапсырма, жауап тексеру, кезең, жазба. Мәтін мен 3D әр зертханада өз алдына. */
 
+
 /* Сан мен бірлігі екі жолға бөлінбейді */
-const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г)\/(с)/g, "$1/\u2060$2");
+const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|н|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г)\/(с)/g, "$1/\u2060$2");
 function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, onFree, onSolved }) {
   const waiter = createWaiter(), reveal = createReveal(), log = new Map(), body = byId("task"), note = byId("note"), next = byId("next"), extra = byId("extra"); let list = [], frozen = false;
   Object.assign(S, { task: 0, free: false, busy: false });
@@ -195,7 +205,8 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
     },
     fail(text) { sound.bad(); api.say("bad", text); },
     go(i) {
-      waiter.next(); const t = tasks[i], first = i === tasks.findIndex((q) => q.step === t.step); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
+      /* Алдыңғысы шешілмей келсе, кезеңнің басынан бастап көріністі қалпына келтіреді */
+      const t = tasks[i], start = tasks.findIndex((q) => q.step === t.step), first = i === start, jump = !(frozen && i === S.task + 1); waiter.next(); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; if (jump) for (let k = start; k < i; k++) onTask(tasks[k], k === start || Boolean(tasks[k].scene)); onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
     },
     free() { waiter.next(); Object.assign(S, { free: true, busy: false }); frozen = false; list = []; clear(); onFree(api); mark(); toTop(); },
     head(title, hint) { body.replaceChildren(el("h2", "", tie(title))); if (hint) body.append(el("p", "hint", tie(hint))); },
@@ -212,8 +223,9 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
     },
   };
   api.builtin = builtin;
-  function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); }
+  function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); nav(); }
   function toTop() { byId("card").scrollTop = 0; if (matchMedia("(max-width:860px)").matches) scrollTo({ top: 0, behavior: "smooth" }); }
+  const nav = createNav({ count: tasks.length, now: () => (S.free ? tasks.length : S.task), go: (i) => { sound.click(); if (i < tasks.length) api.go(i); else api.free(); } });
   steps.forEach((n, i) => { const li = el("li"); li.append(api.button("", n, () => { sound.click(); api.go(tasks.findIndex((t) => t.step === i)); })); byId("steps").append(li); });
   next.addEventListener("click", () => { sound.click(); if (api.last) api.free(); else api.go(S.task + 1); });
   byId("sound").addEventListener("click", (e) => { const on = sound.toggle(); e.currentTarget.setAttribute("aria-pressed", String(on)); e.currentTarget.setAttribute("aria-label", on ? "Дыбысты өшіру" : "Дыбысты қосу"); });
@@ -322,8 +334,8 @@ function createOverlay(box) {
     const arrow = (x, y, dx, dy, color) => { const n = Math.hypot(dx, dy); if (n < 5) return; const head = Math.min(n * 0.7, thick * 2.4), a = Math.atan2(dy, dx) * 180 / Math.PI; o += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})"><path d="M0 0H${n - head}" stroke="${halo}" stroke-width="${thick + 5}" stroke-linecap="butt"/><path d="M${n} 0L${n - head} ${-head * 0.62}V${head * 0.62}z" fill="${color}" stroke="${halo}" stroke-width="2.5"/><path d="M0 0H${n - head}" stroke="${color}" stroke-width="${thick}" stroke-linecap="butt"/></g>`; };
     if (v.hang) { const [x, y] = place(-0.5, v.hang.y), len = Math.max(10, Math.min(1.15, v.hang.f * 0.022) * m); arrow(x, y, 0, len, PULL); word(x - 10, y + len / 2 + 6, `F = ${num(v.hang.f, 1)} Н`, PULL, "end"); }
     if (v.lift) { const { y, p, a, hide } = v.lift, [x, top] = place(0, y + 1.15), [px, py] = place(0, y - 0.05), len = p / 600 * 1.05 * m, right = place(1.75, 0)[0]; arrow(x, top, 0, 1.05 * m, PULL); word(right, top + 8, "ауырлық күші 600 Н", PULL, "start", w < 620 ? f - 2.5 : f); if (!hide) { arrow(px, py, 0, len, PRESS); word(right, py + 26, p < 5 ? "салмақ 0" : `салмақ ${num(p)} Н`, PRESS); } else word(right, py + 26, "салмақ ?", PRESS); if (a) { const [ax, ay] = place(-1.95, y + 0.4); arrow(ax, ay, 0, -a * 0.6 * m, GOLD); word(ax, ay + f + 4, `a = ${num(a)}`, GOLD, "middle"); } }
-    if (v.sat) { const { n, f: force, R } = v.sat; for (const k of [1, 2, 3, 4, 5]) { const [x, y] = place(R * k, 0); word(x, y + (small ? 44 : 66) + (k > 1 ? 0 : 6), k > 1 ? `${k}R` : "R", "#a9c8f5", "middle"); } const [x, y] = place(R * n, 0), len = n > 1 ? Math.min(force / 900 * 4, (n - 1) * R) * m : 0; arrow(x - 0.3 * m, y, -len, 0, "#ff8a5c"); word(x, y - (small ? 24 : 44), force ? `${num(force)} Н` : "? Н", "#ffb08f", "middle"); }
-    if (v.gun) { const R = v.gun.R, path = (t) => t.filter((_, i) => i % 3 === 0 || i === t.length - 1).map(([x, y], i) => { const [a, b] = place(x * R, y * R); return `${i ? "L" : "M"}${a.toFixed(1)} ${b.toFixed(1)}`; }).join(""); for (const t of v.gun.old) if (t.path.length > 1) { o += `<path d="${path(t.path)}" stroke="#9db7e8" stroke-width="2" stroke-dasharray="3 7"/>`; if (t.hit) { const [x, y] = place(t.path.at(-1)[0] * R * 1.1, t.path.at(-1)[1] * R * 1.1); word(x, y, t.speed, "#c9dbff", "middle", f - 2); } } if (v.gun.now.length > 1) o += `<path d="${path(v.gun.now)}" stroke="#ffd15c" stroke-width="4"/>`; if (v.gun.speed) { const [x, y] = place(0, 1.08 * R); arrow(x + 8, y, v.gun.tip * m - 8, 0, "#ffd15c"); word(x + v.gun.tip * m / 2, y - 18, `${v.gun.speed} км/с`, "#ffd15c", "middle"); } }
+    if (v.sat) { const { n, f: force, R } = v.sat; for (const k of [1, 2, 3, 4, 5]) { const [x, y] = place(R * k, 0); word(x, y + (small ? 44 : 66) + (k > 1 ? 0 : 6), k > 1 ? `${k}R` : "R", "#a9c8f5", "middle"); } const [x, y] = place(R * n, 0), len = n > 1 ? Math.min(force / 900 * 4, (n - 1) * R) * m : 0; arrow(x - 0.3 * m, y, -len, 0, "#ff8a5c"); const label = `тартылыс күші ${force ? num(force) : "?"} Н`, half = label.length * f * 0.29; word(Math.max(half + 6, Math.min(w - half - 6, x)), y - (small ? 24 : 44), label, "#ffb08f", "middle"); }
+    if (v.gun) { const R = v.gun.R, path = (t) => t.filter((_, i) => i % 3 === 0 || i === t.length - 1).map(([x, y], i) => { const [a, b] = place(x * R, y * R); return `${i ? "L" : "M"}${a.toFixed(1)} ${b.toFixed(1)}`; }).join(""); for (const t of v.gun.old) if (t.path.length > 1) { o += `<path d="${path(t.path)}" stroke="#9db7e8" stroke-width="2" stroke-dasharray="3 7"/>`; if (t.hit) { const [x, y] = place(t.path.at(-1)[0] * R * 1.1, t.path.at(-1)[1] * R * 1.1); word(x, y, t.speed, "#c9dbff", "middle", f - 2); } } if (v.gun.ball) { const [bx, by] = v.gun.ball, n = Math.hypot(bx, by), [x, y] = place(bx * R, by * R), len = Math.min(0.42, 0.42 / n ** 2) * R * m; arrow(x, y, -bx / n * len, by / n * len, "#ff8a5c"); const label = "тартылыс күші", half = label.length * f * 0.29, tx = x + bx / n * (half + 16), ty = y - by / n * 30 + 5; word(Math.max(half + 6, Math.min(w - half - 6, tx)), Math.max(f + 4, Math.min(h - 8, ty)), label, "#ffb08f", "middle"); } if (v.gun.now.length > 1) o += `<path d="${path(v.gun.now)}" stroke="#ffd15c" stroke-width="4"/>`; if (v.gun.speed) { const [x, y] = place(0, 1.08 * R); arrow(x + 8, y, v.gun.tip * m - 8, 0, "#ffd15c"); word(x + v.gun.tip * m / 2, y - 18, `${v.gun.speed} км/с`, "#ffd15c", "middle"); } }
     box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${o}</svg>`;
   };
 }
@@ -438,11 +450,11 @@ ui = createLesson({ id: "gravity", steps: STEPS, tasks: TASKS, state: S, sound, 
 function picture() {
   const W = world.W; if (W.mode === "hang") { const f = Math.round(W.load * 10) / 10; return { hang: W.mass ? { y: world.hookY() - 0.45, f } : null }; }
   if (W.mode === "lift") return { lift: { y: W.y, p: Math.round(shown / 10) * 10, a: W.drive?.a || 0, hide } }; if (W.mode === "sat") return { space: true, sat: { n: W.n, f: hide && W.n > 1 ? 0 : pullAt(W.n), R: world.EARTH_R } };
-  return { space: true, gun: { R: world.EARTH_R, speed: W.ball ? 0 : speed, tip: speed * TIP, old, now: W.trail.slice() } };
+  return { space: true, gun: { R: world.EARTH_R, speed: W.ball ? 0 : speed, tip: speed * TIP, old, now: W.trail.slice(), ball: W.ball && W.trail.length ? W.trail.at(-1) : null } };
 }
 function meter() {
   const W = world.W, newton = (v) => `${fmt(v, 1).replace(/,0$/, "")} Н`; if (W.mode === "hang") return { title: "Динамометр", text: newton(W.load), value: W.load, max: 50, step: 10, color: "#d4442b" };
-  if (W.mode === "lift") { const p = shown; return { title: "Таразы", text: hide ? "? Н" : `${Math.round(p / 10) * 10} Н`, value: hide ? -1 : p, max: 1200, step: 200, color: "#1f7a8c" }; } if (W.mode === "sat") { const f = pullAt(W.n), q = hide && W.n > 1; return { title: "Тартылыс", text: q ? "? Н" : newton(f), value: q ? -1 : f, max: SAT, step: 100, color: "#d4442b" }; }
+  if (W.mode === "lift") { const p = shown; return { title: "Таразы", text: hide ? "? Н" : `${Math.round(p / 10) * 10} Н`, value: hide ? -1 : p, max: 1200, step: 200, color: "#1f7a8c" }; } if (W.mode === "sat") { const f = pullAt(W.n), q = hide && W.n > 1; return { title: "Тартылыс күші", text: q ? "? Н" : newton(f), value: q ? -1 : f, max: SAT, step: 100, color: "#d4442b" }; }
   const v = W.ball ? (W.done === "orbit" && !speed ? 7.9 : Math.hypot(W.ball.vx, W.ball.vy)) : speed; return { title: "Жылдамдық", text: `${fmt(v, 1).replace(/,0$/, "")} км/с`, value: v, max: 12, step: 2, color: "#d99a1c" };
 }
 startLab({

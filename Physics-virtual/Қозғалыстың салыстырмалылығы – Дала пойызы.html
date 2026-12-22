@@ -37,6 +37,7 @@ main{flex:1;min-height:0}.view{position:relative;overflow:hidden}.view canvas{po
 #hands{position:absolute;inset:0;pointer-events:none;overflow:hidden}.grip{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.grip svg{display:none;position:absolute;left:30px;top:30px;width:40px;fill:#fff;stroke:var(--ink);stroke-width:1.6;pointer-events:none}.grip:after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2.5px var(--grip,#c43d17);opacity:.85}.grip:hover:after{background:#ffffff44}.grip.held{cursor:grabbing}.grip.held:after{opacity:0}.grip.off{pointer-events:none}.grip.off:after,.grip.off svg{display:none}
 .grip.hint svg{display:block;animation:gripTap 1.3s ease-in-out infinite}.grip.hint:after{animation:gripRing 1.3s ease-in-out infinite}@keyframes gripTap{50%{transform:translate(-7px,-7px)}}@keyframes gripRing{50%{transform:scale(1.18)}}
 @media (max-width:860px){.grip:after{inset:12px;border-width:2px}}
+.nav{display:flex;align-items:center;gap:2px;font-weight:600;font-size:16px;white-space:nowrap}.nav span{min-width:52px;text-align:center}.nav .ic{background:none}.nav .ic:disabled{opacity:.3;cursor:default}@media (max-width:860px){.nav{display:none}}
 :root{--ink:#17224d;--soft:#4b5788;--line:#d5dcf5;--main:#3447c4;--main2:#25349b;--tint:#e8edff;--law:#17224d;--bad:#98230f;--paper:#fff;--r:16px;--font:Nunito,"Segoe UI",system-ui,sans-serif;--bg:#fff}
 h1,.task h2{font-weight:900}header{background:#17224d;color:#fff}.ic{background:#ffffff1f}.ic:hover{background:#ffffff40}header :focus-visible{outline-color:#ffc83d}
 .stage{display:grid;grid-template-rows:minmax(0,1fr) auto;background:linear-gradient(#22306e,#7f79bd 62%,#f0b39c)}
@@ -106,6 +107,14 @@ function createPacer(renderer, resize) {
 }
 function markDone(id) { try { const k = "alaqan-done", s = new Set(JSON.parse(localStorage.getItem(k) || "[]")); s.add(id); localStorage.setItem(k, JSON.stringify([...s])); } catch { /* жад жабық болса, белгі сақталмайды */ } }
 
+/* Мұғалімге: тапсырмаларды слайд сияқты ауыстыру. PageUp / PageDown — презентация пультінің батырмалары. now() → 0…count, count — еркін бөлім */
+function createNav({ count, now, go }) {
+  const box = document.createElement("div"), text = document.createElement("span"), turn = (d) => { const i = now() + d; if (i >= 0 && i <= count) go(i); }, arrow = (d, name, path) => { const b = document.createElement("button"); b.type = "button"; b.className = "ic"; b.title = name; b.setAttribute("aria-label", name); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.addEventListener("click", () => turn(d)); return b; };
+  const back = arrow(-1, "Алдыңғы тапсырма (Page Up)", "M15 5l-7 7 7 7"), ahead = arrow(1, "Келесі тапсырма (Page Down)", "M9 5l7 7-7 7"); box.className = "nav"; box.append(back, text, ahead); document.querySelector("header .place").after(box);
+  addEventListener("keydown", (e) => { const d = { PageUp: -1, PageDown: 1 }[e.key]; if (!d || e.repeat) return; e.preventDefault(); turn(d); });
+  return () => { const i = now(); text.textContent = i < count ? `${i + 1} / ${count}` : "Еркін"; back.disabled = i === 0; ahead.disabled = i >= count; };
+}
+
 /* Ортақ дыбыс өзегі: файл жүктелмейді, бәрі браузерде жасалады */
 function createAudio(ambience) {
   let ctx = null, out = null, on = true;
@@ -171,8 +180,9 @@ function createStage(canvas, o = {}) {
 
 /* Сабақ қозғалтқышы: тапсырма, жауап тексеру, кезең, жазба. Мәтін мен 3D әр зертханада өз алдына. */
 
+
 /* Сан мен бірлігі екі жолға бөлінбейді */
-const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г)\/(с)/g, "$1/\u2060$2");
+const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|н|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г)\/(с)/g, "$1/\u2060$2");
 function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, onFree, onSolved }) {
   const waiter = createWaiter(), reveal = createReveal(), log = new Map(), body = byId("task"), note = byId("note"), next = byId("next"), extra = byId("extra"); let list = [], frozen = false;
   Object.assign(S, { task: 0, free: false, busy: false });
@@ -194,7 +204,8 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
     },
     fail(text) { sound.bad(); api.say("bad", text); },
     go(i) {
-      waiter.next(); const t = tasks[i], first = i === tasks.findIndex((q) => q.step === t.step); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
+      /* Алдыңғысы шешілмей келсе, кезеңнің басынан бастап көріністі қалпына келтіреді */
+      const t = tasks[i], start = tasks.findIndex((q) => q.step === t.step), first = i === start, jump = !(frozen && i === S.task + 1); waiter.next(); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; if (jump) for (let k = start; k < i; k++) onTask(tasks[k], k === start || Boolean(tasks[k].scene)); onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
     },
     free() { waiter.next(); Object.assign(S, { free: true, busy: false }); frozen = false; list = []; clear(); onFree(api); mark(); toTop(); },
     head(title, hint) { body.replaceChildren(el("h2", "", tie(title))); if (hint) body.append(el("p", "hint", tie(hint))); },
@@ -211,8 +222,9 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
     },
   };
   api.builtin = builtin;
-  function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); }
+  function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); nav(); }
   function toTop() { byId("card").scrollTop = 0; if (matchMedia("(max-width:860px)").matches) scrollTo({ top: 0, behavior: "smooth" }); }
+  const nav = createNav({ count: tasks.length, now: () => (S.free ? tasks.length : S.task), go: (i) => { sound.click(); if (i < tasks.length) api.go(i); else api.free(); } });
   steps.forEach((n, i) => { const li = el("li"); li.append(api.button("", n, () => { sound.click(); api.go(tasks.findIndex((t) => t.step === i)); })); byId("steps").append(li); });
   next.addEventListener("click", () => { sound.click(); if (api.last) api.free(); else api.go(S.task + 1); });
   byId("sound").addEventListener("click", (e) => { const on = sound.toggle(); e.currentTarget.setAttribute("aria-pressed", String(on)); e.currentTarget.setAttribute("aria-label", on ? "Дыбысты өшіру" : "Дыбысты қосу"); });

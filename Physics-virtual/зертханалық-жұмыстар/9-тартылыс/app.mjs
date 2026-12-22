@@ -53,11 +53,11 @@ ui = createLesson({ id: "gravity", steps: STEPS, tasks: TASKS, state: S, sound, 
 function picture() {
   const W = world.W; if (W.mode === "hang") { const f = Math.round(W.load * 10) / 10; return { hang: W.mass ? { y: world.hookY() - 0.45, f } : null }; }
   if (W.mode === "lift") return { lift: { y: W.y, p: Math.round(shown / 10) * 10, a: W.drive?.a || 0, hide } }; if (W.mode === "sat") return { space: true, sat: { n: W.n, f: hide && W.n > 1 ? 0 : pullAt(W.n), R: world.EARTH_R } };
-  return { space: true, gun: { R: world.EARTH_R, speed: W.ball ? 0 : speed, tip: speed * TIP, old, now: W.trail.slice() } };
+  return { space: true, gun: { R: world.EARTH_R, speed: W.ball ? 0 : speed, tip: speed * TIP, old, now: W.trail.slice(), ball: W.ball && W.trail.length ? W.trail.at(-1) : null } };
 }
 function meter() {
   const W = world.W, newton = (v) => `${fmt(v, 1).replace(/,0$/, "")} Н`; if (W.mode === "hang") return { title: "Динамометр", text: newton(W.load), value: W.load, max: 50, step: 10, color: "#d4442b" };
-  if (W.mode === "lift") { const p = shown; return { title: "Таразы", text: hide ? "? Н" : `${Math.round(p / 10) * 10} Н`, value: hide ? -1 : p, max: 1200, step: 200, color: "#1f7a8c" }; } if (W.mode === "sat") { const f = pullAt(W.n), q = hide && W.n > 1; return { title: "Тартылыс", text: q ? "? Н" : newton(f), value: q ? -1 : f, max: SAT, step: 100, color: "#d4442b" }; }
+  if (W.mode === "lift") { const p = shown; return { title: "Таразы", text: hide ? "? Н" : `${Math.round(p / 10) * 10} Н`, value: hide ? -1 : p, max: 1200, step: 200, color: "#1f7a8c" }; } if (W.mode === "sat") { const f = pullAt(W.n), q = hide && W.n > 1; return { title: "Тартылыс күші", text: q ? "? Н" : newton(f), value: q ? -1 : f, max: SAT, step: 100, color: "#d4442b" }; }
   const v = W.ball ? (W.done === "orbit" && !speed ? 7.9 : Math.hypot(W.ball.vx, W.ball.vy)) : speed; return { title: "Жылдамдық", text: `${fmt(v, 1).replace(/,0$/, "")} км/с`, value: v, max: 12, step: 2, color: "#d99a1c" };
 }
 startLab({

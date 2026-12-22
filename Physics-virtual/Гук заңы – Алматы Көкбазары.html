@@ -37,6 +37,7 @@ main{flex:1;min-height:0}.view{position:relative;overflow:hidden}.view canvas{po
 #hands{position:absolute;inset:0;pointer-events:none;overflow:hidden}.grip{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.grip svg{display:none;position:absolute;left:30px;top:30px;width:40px;fill:#fff;stroke:var(--ink);stroke-width:1.6;pointer-events:none}.grip:after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2.5px var(--grip,#c43d17);opacity:.85}.grip:hover:after{background:#ffffff44}.grip.held{cursor:grabbing}.grip.held:after{opacity:0}.grip.off{pointer-events:none}.grip.off:after,.grip.off svg{display:none}
 .grip.hint svg{display:block;animation:gripTap 1.3s ease-in-out infinite}.grip.hint:after{animation:gripRing 1.3s ease-in-out infinite}@keyframes gripTap{50%{transform:translate(-7px,-7px)}}@keyframes gripRing{50%{transform:scale(1.18)}}
 @media (max-width:860px){.grip:after{inset:12px;border-width:2px}}
+.nav{display:flex;align-items:center;gap:2px;font-weight:600;font-size:16px;white-space:nowrap}.nav span{min-width:52px;text-align:center}.nav .ic{background:none}.nav .ic:disabled{opacity:.3;cursor:default}@media (max-width:860px){.nav{display:none}}
 :root{--ink:#2a2118;--soft:#655a4b;--line:#e3d3b0;--main:#17603f;--main2:#0f4a2f;--tint:#f6ead0;--law:#17603f;--bad:#a5210e;--paper:#fffaf0;--r:16px;--font:Onest,"Segoe UI",system-ui,sans-serif;--bg:#17603f;--grip:#c4261d}
 h1,.task h2,.law b,.steps button,.next,.go,.log h2{font-family:Pangolin,Onest,sans-serif;font-weight:400}h1{font-size:27px}.task h2{font-size:29px}header{background:repeating-linear-gradient(90deg,#1f7a4d 0 46px,#17603f 46px 92px);color:#fff}.ic:hover{background:#0f4a2f}
 .stage{background:#e8f4ec}#over,#hands{overflow:hidden;pointer-events:none}#over svg,#chart svg{display:block}#over text,#chart text{font-family:Pangolin,sans-serif}#chart text:not([fill]){fill:#2a2118}#chart text:not([stroke]){stroke:none}
@@ -106,6 +107,14 @@ function createPacer(renderer, resize) {
 }
 function markDone(id) { try { const k = "alaqan-done", s = new Set(JSON.parse(localStorage.getItem(k) || "[]")); s.add(id); localStorage.setItem(k, JSON.stringify([...s])); } catch { /* жад жабық болса, белгі сақталмайды */ } }
 
+/* Мұғалімге: тапсырмаларды слайд сияқты ауыстыру. PageUp / PageDown — презентация пультінің батырмалары. now() → 0…count, count — еркін бөлім */
+function createNav({ count, now, go }) {
+  const box = document.createElement("div"), text = document.createElement("span"), turn = (d) => { const i = now() + d; if (i >= 0 && i <= count) go(i); }, arrow = (d, name, path) => { const b = document.createElement("button"); b.type = "button"; b.className = "ic"; b.title = name; b.setAttribute("aria-label", name); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.addEventListener("click", () => turn(d)); return b; };
+  const back = arrow(-1, "Алдыңғы тапсырма (Page Up)", "M15 5l-7 7 7 7"), ahead = arrow(1, "Келесі тапсырма (Page Down)", "M9 5l7 7-7 7"); box.className = "nav"; box.append(back, text, ahead); document.querySelector("header .place").after(box);
+  addEventListener("keydown", (e) => { const d = { PageUp: -1, PageDown: 1 }[e.key]; if (!d || e.repeat) return; e.preventDefault(); turn(d); });
+  return () => { const i = now(); text.textContent = i < count ? `${i + 1} / ${count}` : "Еркін"; back.disabled = i === 0; ahead.disabled = i >= count; };
+}
+
 /* Ортақ дыбыс өзегі: файл жүктелмейді, бәрі браузерде жасалады */
 function createAudio(ambience) {
   let ctx = null, out = null, on = true;
@@ -171,8 +180,9 @@ function createStage(canvas, o = {}) {
 
 /* Сабақ қозғалтқышы: тапсырма, жауап тексеру, кезең, жазба. Мәтін мен 3D әр зертханада өз алдына. */
 
+
 /* Сан мен бірлігі екі жолға бөлінбейді */
-const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г)\/(с)/g, "$1/\u2060$2");
+const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|н|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г)\/(с)/g, "$1/\u2060$2");
 function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, onFree, onSolved }) {
   const waiter = createWaiter(), reveal = createReveal(), log = new Map(), body = byId("task"), note = byId("note"), next = byId("next"), extra = byId("extra"); let list = [], frozen = false;
   Object.assign(S, { task: 0, free: false, busy: false });
@@ -194,7 +204,8 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
     },
     fail(text) { sound.bad(); api.say("bad", text); },
     go(i) {
-      waiter.next(); const t = tasks[i], first = i === tasks.findIndex((q) => q.step === t.step); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
+      /* Алдыңғысы шешілмей келсе, кезеңнің басынан бастап көріністі қалпына келтіреді */
+      const t = tasks[i], start = tasks.findIndex((q) => q.step === t.step), first = i === start, jump = !(frozen && i === S.task + 1); waiter.next(); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; if (jump) for (let k = start; k < i; k++) onTask(tasks[k], k === start || Boolean(tasks[k].scene)); onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
     },
     free() { waiter.next(); Object.assign(S, { free: true, busy: false }); frozen = false; list = []; clear(); onFree(api); mark(); toTop(); },
     head(title, hint) { body.replaceChildren(el("h2", "", tie(title))); if (hint) body.append(el("p", "hint", tie(hint))); },
@@ -211,8 +222,9 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
     },
   };
   api.builtin = builtin;
-  function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); }
+  function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); nav(); }
   function toTop() { byId("card").scrollTop = 0; if (matchMedia("(max-width:860px)").matches) scrollTo({ top: 0, behavior: "smooth" }); }
+  const nav = createNav({ count: tasks.length, now: () => (S.free ? tasks.length : S.task), go: (i) => { sound.click(); if (i < tasks.length) api.go(i); else api.free(); } });
   steps.forEach((n, i) => { const li = el("li"); li.append(api.button("", n, () => { sound.click(); api.go(tasks.findIndex((t) => t.step === i)); })); byId("steps").append(li); });
   next.addEventListener("click", () => { sound.click(); if (api.last) api.free(); else api.go(S.task + 1); });
   byId("sound").addEventListener("click", (e) => { const on = sound.toggle(); e.currentTarget.setAttribute("aria-pressed", String(on)); e.currentTarget.setAttribute("aria-label", on ? "Дыбысты өшіру" : "Дыбысты қосу"); });
@@ -313,7 +325,7 @@ function createMarks(box) {
     const a = place(0, 0), b = place(1, 1), id = JSON.stringify([v, a.map(Math.round), b.map(Math.round), w, h]); if (id === last || !w) return; last = id; const m = b[0] - a[0], small = w < 430, f = small ? 14 : 20, thick = small ? 5 : 8; let o = "";
     const word = (x, y, s, color, anchor = "start") => { o += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${f}" fill="${color}" text-anchor="${anchor}" stroke="${SNOW}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${s}</text>`; };
     const arrow = (x, y, n, color) => { const len = Math.abs(n), dir = Math.sign(n); if (len < 4) return; const head = Math.min(len * 0.7, thick * 2.3), e = y + n, q = e - dir * head; o += `<path d="M${x} ${y}V${q}" stroke="${SNOW}" stroke-width="${thick + 5}" stroke-linecap="butt"/><path d="M${x} ${e}L${x - head * 0.62} ${q}H${x + head * 0.62}z" fill="${color}" stroke="${SNOW}" stroke-width="2.5"/><path d="M${x} ${y}V${q}" stroke="${color}" stroke-width="${thick}" stroke-linecap="butt"/>`; };
-    for (const s of v.springs) { const [x, y] = place(s.x, s.y - 0.02), len = Math.sign(s.f) * Math.min(1.5, Math.abs(s.f) * v.per) * m; if (v.hide || Math.abs(s.f) < 0.5) continue; const [, low] = place(s.x, s.y - 0.3), up = s.f > 0; arrow(x, up ? y : low, -len, TENSION); if (s.pull) arrow(x, up ? low : y, Math.sign(s.f) * Math.min(1.5, Math.abs(s.pull) * v.per) * m, LOAD); const side = s.side * (small ? 0.3 : 0.36) * m, t = `${nice(Math.abs(s.f), 0)} Н`, anchor = s.side < 0 ? "end" : "start"; word(x + side, (up ? y - Math.min(Math.abs(len), 60) / 2 : low + 28), small || v.springs.length > 1 ? t : `F<tspan font-size="14" dy="5">серп</tspan><tspan dy="-5"> = ${t}</tspan>`, TENSION, anchor); }
+    for (const s of v.springs) { const [x, y] = place(s.x, s.y - 0.02), len = Math.sign(s.f) * Math.min(1.5, Math.abs(s.f) * v.per) * m; if (v.hide || Math.abs(s.f) < 0.5) continue; const [, low] = place(s.x, s.y - 0.3), up = s.f > 0; arrow(x, up ? y : low, -len, TENSION); if (s.pull) arrow(x, up ? low : y, Math.sign(s.f) * Math.min(1.5, Math.abs(s.pull) * v.per) * m, LOAD); const side = s.side * (small ? 0.3 : 0.36) * m, t = `${nice(Math.abs(s.f), 0)} Н`, anchor = s.side < 0 ? "end" : "start"; word(x + side, (up ? y - Math.min(Math.abs(len), 60) / 2 : low + 28), v.springs.length > 1 ? t : small ? `серп. ${t}` : `серпімділік күші ${t}`, TENSION, anchor); if (s.pull && !small && v.springs.length === 1) { const g = Math.min(1.5, Math.abs(s.pull) * v.per) * m; word(x + side, up ? low + g * 0.55 + 6 : y - g / 2, v.hand ? "қолдың күші" : "алманың салмағы", LOAD, anchor); } }
     if (v.dx) { const [x, y0] = place(1.32, v.dx.zero, v.dx.z), [, y1] = place(1.32, v.dx.y, v.dx.z), n = y1 - y0; if (Math.abs(n) > 6) { const d = Math.sign(n) * Math.min(9, Math.abs(n) / 3); o += `<path d="M${x - 9} ${y0}h18M${x - 9} ${y1}h18M${x} ${y0}V${y1}M${x - 5} ${y0 + d}L${x} ${y0}L${x + 5} ${y0 + d}M${x - 5} ${y1 - d}L${x} ${y1}L${x + 5} ${y1 - d}" stroke="${SNOW}" stroke-width="7"/><path d="M${x - 9} ${y0}h18M${x - 9} ${y1}h18M${x} ${y0}V${y1}M${x - 5} ${y0 + d}L${x} ${y0}L${x + 5} ${y0 + d}M${x - 5} ${y1 - d}L${x} ${y1}L${x + 5} ${y1 - d}" stroke="${BROWN}" stroke-width="2.5"/>`; word(x + 16, (y0 + y1) / 2 + f * 0.36, `${small ? "" : "Δx = "}${nice(v.dx.cm, 0)} см`, BROWN); } }
     for (const q of v.marks) { const [x, y] = place(0.36, q.y, v.z), [x2] = place(q.text ? 0.9 : 0.62, q.y, v.z), [tx] = place(1.18, q.y, v.z); o += `<path d="M${x} ${y}H${x2}" stroke="${q.live ? TENSION : BROWN}" stroke-width="${q.text ? 3.5 : 2}"/>`; if (q.text) word(tx + (q.live ? (small ? 36 : 40) : 0), y + f * 0.36, q.text, q.live ? TENSION : BROWN); }
     box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${o}</svg>`;
@@ -466,7 +478,7 @@ function freeMode(api) {
 /* Жауап дұрыс болса, тәжірибе оны көзбен растайды */
 const PROOF = { guess(api, id) { world.W.hung = 4; first().load = weight(4); sound.rustle(); return settle(api, id).then(() => { dot(); V.lines = [ruler("mid")]; }); }, async pair(api, id) { const s = world.W.springs[1]; s.to = 8; V.follow = true; await api.waiter.until(() => s.x === 8, id); V.pts = [...V.pts, [8, 32]]; sound.dot(); } };
 ui = createLesson({ id: "spring", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree(api) { reset(); byId("scene").closest(".stage").classList.remove("wide"); freeMode(api); }, onTask(t) { reset(); byId("scene").closest(".stage").classList.toggle("wide", Boolean(t.wide)); }, onSolved(t) { if (t.type === "marks") V.marks = allMarks(); if (t.type === "weigh") V.secret = false; if (PROOF[t.type]) run(ui, (id) => PROOF[t.type](ui, id)); } });
-const picture = () => { const W = world.W, one = W.springs[0], xs = world.xs(); return { z: BOARD_Z, hide: V.secret, per: V.chart.mf > 60 ? 1.5 / V.chart.mf : 0.034, springs: W.springs.map((s, i) => ({ x: xs[i], y: world.endY(s.x), f: Math.round(world.force(s) * 2) / 2, pull: s.to !== null ? Math.round(world.force(s) * 2) / 2 : s.load, side: i ? 1 : -1 })), dx: W.mode === "one" && !V.marks.length ? { zero: ZERO, y: world.endY(one.x), cm: one.x, z: BOARD_Z } : null, marks: [...V.marks, ...(V.mark ? [{ ...V.mark, live: true }] : [])].map((q) => ({ y: world.endY(q.cm), text: q.text, live: q.live })) }; };
+const picture = () => { const W = world.W, one = W.springs[0], xs = world.xs(); return { hand: W.springs.some((s) => s.to !== null), z: BOARD_Z, hide: V.secret, per: V.chart.mf > 60 ? 1.5 / V.chart.mf : 0.034, springs: W.springs.map((s, i) => ({ x: xs[i], y: world.endY(s.x), f: Math.round(world.force(s) * 2) / 2, pull: s.to !== null ? Math.round(world.force(s) * 2) / 2 : s.load, side: i ? 1 : -1 })), dx: W.mode === "one" && !V.marks.length ? { zero: ZERO, y: world.endY(one.x), cm: one.x, z: BOARD_Z } : null, marks: [...V.marks, ...(V.mark ? [{ ...V.mark, live: true }] : [])].map((q) => ({ y: world.endY(q.cm), text: q.text, live: q.live })) }; };
 function sketch() { const s = world.W.springs.find((q) => q.to !== null) || first(), f = world.force(s), live = V.follow && s.x > 0.05 && f >= 0; return { ...V.chart, lines: V.lines, pts: V.pts, trail: V.trail, back: V.back, guess: V.guess ? [LINE_X, V.guess] : null, now: live ? [Math.round(s.x * 5) / 5, Math.round(f * 5) / 5] : null }; }
 startLab({
   font: ["400 30px Pangolin"], home: () => world.home(),

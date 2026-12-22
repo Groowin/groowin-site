@@ -2,6 +2,7 @@ import { hangingForce, weight, lift, near, shipState, LIQUID, SHIP } from "./mod
 import { LOADS, STEPS, TASKS, FATES } from "./lesson.mjs";
 import { createSound } from "./sound.mjs";
 import { createWorld, POOL } from "./world.mjs";
+import { createNav } from "../ортақ/nav.mjs";
 
 const $ = (id) => document.getElementById(id), num = (v, d = 1) => v.toFixed(d).replace(".", ","), N = (v) => `${num(v)} Н`;
 const parse = (s) => (/^\s*\d+([.,]\d+)?\s*$/.test(s) ? Number(s.replace(",", ".")) : NaN), wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -93,8 +94,9 @@ const VIEW = {
 
 /* Телефонда жаңа тапсырма әрқашан модельдің дәл астынан басталады */
 const toTop = () => { const top = document.querySelector(".top").offsetHeight; if (matchMedia("(max-width:860px)").matches && scrollY > top) scrollTo({ top, behavior: "smooth" }); };
+const nav = createNav({ count: TASKS.length, now: () => Math.min(index, TASKS.length), go: (i) => { sound.click(); open(i); } });
 async function open(i) {
-  run++; const id = run; waiting.splice(0).forEach((w) => w.no(new Stopped())); index = i; misses = 0; const t = TASKS[i], box = $("task"); steps(); canMove(false); $("down").classList.remove("call"); W.showUp = !!t?.up; W.showDown = false; hold = 0; dragging = null; document.body.classList.remove("typing");
+  run++; const id = run; waiting.splice(0).forEach((w) => w.no(new Stopped())); index = i; misses = 0; const t = TASKS[i], box = $("task"); steps(); nav(); canMove(false); $("down").classList.remove("call"); W.showUp = !!t?.up; W.showDown = false; hold = 0; dragging = null; document.body.classList.remove("typing");
   const prev = TASKS[i - 1]; if (prev && prev.s !== t?.s) { finished.add(prev.s); steps(); }
   if (!t) return finish();
   box.replaceChildren(el("h2", "", t.text)); if (t.hint) box.append(el("p", "hint", t.hint)); const slot = el("div"); slot.id = "note"; slot.className = "note"; slot.setAttribute("role", "status");

@@ -1,7 +1,8 @@
 /* Сабақ қозғалтқышы: тапсырма, жауап тексеру, кезең, жазба. Мәтін мен 3D әр зертханада өз алдына. */
 import { byId, el, parseNumber, createWaiter, createReveal, createPacer, markDone } from "./flow.mjs";
+import { createNav } from "./nav.mjs";
 /* Сан мен бірлігі екі жолға бөлінбейді */
-const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г)\/(с)/g, "$1/\u2060$2");
+const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|м|км|см|см³|с|н|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г)\/(с)/g, "$1/\u2060$2");
 export function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, onFree, onSolved }) {
   const waiter = createWaiter(), reveal = createReveal(), log = new Map(), body = byId("task"), note = byId("note"), next = byId("next"), extra = byId("extra"); let list = [], frozen = false;
   Object.assign(S, { task: 0, free: false, busy: false });
@@ -23,7 +24,8 @@ export function createLesson({ id, steps, tasks, state: S, sound, types = {}, on
     },
     fail(text) { sound.bad(); api.say("bad", text); },
     go(i) {
-      waiter.next(); const t = tasks[i], first = i === tasks.findIndex((q) => q.step === t.step); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
+      /* Алдыңғысы шешілмей келсе, кезеңнің басынан бастап көріністі қалпына келтіреді */
+      const t = tasks[i], start = tasks.findIndex((q) => q.step === t.step), first = i === start, jump = !(frozen && i === S.task + 1); waiter.next(); Object.assign(S, { task: i, free: false, busy: false }); frozen = false; list = []; if (jump) for (let k = start; k < i; k++) onTask(tasks[k], k === start || Boolean(tasks[k].scene)); onTask(t, first || Boolean(t.scene)); show(t); mark(); toTop();
     },
     free() { waiter.next(); Object.assign(S, { free: true, busy: false }); frozen = false; list = []; clear(); onFree(api); mark(); toTop(); },
     head(title, hint) { body.replaceChildren(el("h2", "", tie(title))); if (hint) body.append(el("p", "hint", tie(hint))); },
@@ -40,8 +42,9 @@ export function createLesson({ id, steps, tasks, state: S, sound, types = {}, on
     },
   };
   api.builtin = builtin;
-  function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); }
+  function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); nav(); }
   function toTop() { byId("card").scrollTop = 0; if (matchMedia("(max-width:860px)").matches) scrollTo({ top: 0, behavior: "smooth" }); }
+  const nav = createNav({ count: tasks.length, now: () => (S.free ? tasks.length : S.task), go: (i) => { sound.click(); if (i < tasks.length) api.go(i); else api.free(); } });
   steps.forEach((n, i) => { const li = el("li"); li.append(api.button("", n, () => { sound.click(); api.go(tasks.findIndex((t) => t.step === i)); })); byId("steps").append(li); });
   next.addEventListener("click", () => { sound.click(); if (api.last) api.free(); else api.go(S.task + 1); });
   byId("sound").addEventListener("click", (e) => { const on = sound.toggle(); e.currentTarget.setAttribute("aria-pressed", String(on)); e.currentTarget.setAttribute("aria-label", on ? "Дыбысты өшіру" : "Дыбысты қосу"); });

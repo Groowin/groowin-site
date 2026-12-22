@@ -58,6 +58,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 @media (max-width:480px){.cam #zin,.cam #zout{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .view{transition:background 2s}.eve .view{background:linear-gradient(#5f7fb5,#e9a582 78%,transparent)}
+.nav{display:flex;align-items:center;gap:2px;font-weight:600;font-size:16px;white-space:nowrap}.nav span{min-width:52px;text-align:center}.nav .ic{background:none}.nav .ic:disabled{opacity:.3;cursor:default}@media (max-width:860px){.nav{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -88,7 +89,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
     <section class="log" aria-label="Журнал"><h2>Журнал</h2><dl id="log"></dl></section>
   </aside>
 </main>
-<script type="module">/* Архимед күшінің есебі. Ұзындық — дм, көлем — дм³ (1 дм³ = 1000 см³), масса — кг, күш — Н. */
+<script type="module">/* Мұғалімге: тапсырмаларды слайд сияқты ауыстыру. PageUp / PageDown — презентация пультінің батырмалары. now() → 0…count, count — еркін бөлім */
+function createNav({ count, now, go }) {
+  const box = document.createElement("div"), text = document.createElement("span"), turn = (d) => { const i = now() + d; if (i >= 0 && i <= count) go(i); }, arrow = (d, name, path) => { const b = document.createElement("button"); b.type = "button"; b.className = "ic"; b.title = name; b.setAttribute("aria-label", name); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.addEventListener("click", () => turn(d)); return b; };
+  const back = arrow(-1, "Алдыңғы тапсырма (Page Up)", "M15 5l-7 7 7 7"), ahead = arrow(1, "Келесі тапсырма (Page Down)", "M9 5l7 7-7 7"); box.className = "nav"; box.append(back, text, ahead); document.querySelector("header .place").after(box);
+  addEventListener("keydown", (e) => { const d = { PageUp: -1, PageDown: 1 }[e.key]; if (!d || e.repeat) return; e.preventDefault(); turn(d); });
+  return () => { const i = now(); text.textContent = i < count ? `${i + 1} / ${count}` : "Еркін"; back.disabled = i === 0; ahead.disabled = i >= count; };
+}
+
+/* Архимед күшінің есебі. Ұзындық — дм, көлем — дм³ (1 дм³ = 1000 см³), масса — кг, күш — Н. */
 const G = 9.8;
 /* Тығыздықтар: 7-сынып оқулығындағы кестелер, кг/дм³ */
 const LIQUID = { water: 1, glycerin: 1.26 };
@@ -389,6 +398,7 @@ function createWorld(canvas) {
 
 
 
+
 const $ = (id) => document.getElementById(id), num = (v, d = 1) => v.toFixed(d).replace(".", ","), N = (v) => `${num(v)} Н`;
 const parse = (s) => (/^\s*\d+([.,]\d+)?\s*$/.test(s) ? Number(s.replace(",", ".")) : NaN), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const TOP_Y = 2.2, QUAY_X = -5, HOME_X = 0.4, sound = createSound();
@@ -479,8 +489,9 @@ const VIEW = {
 
 /* Телефонда жаңа тапсырма әрқашан модельдің дәл астынан басталады */
 const toTop = () => { const top = document.querySelector(".top").offsetHeight; if (matchMedia("(max-width:860px)").matches && scrollY > top) scrollTo({ top, behavior: "smooth" }); };
+const nav = createNav({ count: TASKS.length, now: () => Math.min(index, TASKS.length), go: (i) => { sound.click(); open(i); } });
 async function open(i) {
-  run++; const id = run; waiting.splice(0).forEach((w) => w.no(new Stopped())); index = i; misses = 0; const t = TASKS[i], box = $("task"); steps(); canMove(false); $("down").classList.remove("call"); W.showUp = !!t?.up; W.showDown = false; hold = 0; dragging = null; document.body.classList.remove("typing");
+  run++; const id = run; waiting.splice(0).forEach((w) => w.no(new Stopped())); index = i; misses = 0; const t = TASKS[i], box = $("task"); steps(); nav(); canMove(false); $("down").classList.remove("call"); W.showUp = !!t?.up; W.showDown = false; hold = 0; dragging = null; document.body.classList.remove("typing");
   const prev = TASKS[i - 1]; if (prev && prev.s !== t?.s) { finished.add(prev.s); steps(); }
   if (!t) return finish();
   box.replaceChildren(el("h2", "", t.text)); if (t.hint) box.append(el("p", "hint", t.hint)); const slot = el("div"); slot.id = "note"; slot.className = "note"; slot.setAttribute("role", "status");

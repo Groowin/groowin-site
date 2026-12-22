@@ -4,6 +4,7 @@ import { createSound } from "./sound.mjs";
 import { createLens } from "./lens.mjs";
 import { createWorld } from "./world.mjs";
 import { byId, el, fmt, parseNumber, createWaiter, ignoreStopped, createReveal, createPacer, markDone } from "../ортақ/flow.mjs";
+import { createNav } from "../ортақ/nav.mjs";
 
 const HOME = RULER - 1, sound = createSound(), waiter = createWaiter(), reveal = createReveal(), log = new Map();
 const S = { task: 0, ruler: "coarse", item: "plate", jar: "A", size: JARS.A, n: 10, xs: [], landed: 0, push: HOME, busy: false, L: 0, tries: 0, seen: [], free: false };
@@ -34,6 +35,7 @@ const body = byId("task"), note = byId("note"), hint = (t) => (typeof t.hint ===
 let nodes = {};
 function say(kind, text) { note.className = `note ${kind}`; note.textContent = text || ""; if (text) reveal.show(byId("next").hidden ? note : byId("next")); }
 function button(cls, text, act) { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", act); return b; }
+const nav = createNav({ count: TASKS.length, now: () => (S.free ? TASKS.length : S.task), go: (i) => { sound.click(); if (i < TASKS.length) go(i); else free(); } });
 function go(i) {
   waiter.next(); const t = TASKS[i], first = TASKS.findIndex((q) => q.step === t.step); Object.assign(S, { task: i, tries: 0, free: false, busy: false }); freeze = false;
   if (i === first || t.scene) { S.seen = []; lay(t.scene || TASKS.slice(0, i).findLast((q) => q.scene).scene); }
@@ -97,7 +99,7 @@ function freeAnswer(v) { if (!near(v, endOf(), 0.5)) { sound.bad(); say("bad", "
 
 /* ── Жазба мен кезеңдер ── */
 function remember(k, v) { log.set(k, v); const d = byId("log"); d.replaceChildren(); for (const [a, b] of log) d.append(el("dt", "", a), el("dd", "", b)); }
-function steps() { const cur = S.free ? STEPS.length : TASKS[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); }
+function steps() { nav(); const cur = S.free ? STEPS.length : TASKS[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); }
 function toTop() { byId("card").scrollTop = 0; if (matchMedia("(max-width:860px)").matches) scrollTo({ top: 0, behavior: "smooth" }); }
 
 /* ── Іске қосу ── */
