@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const ok = (a, b) => assert.ok(M.near(a, b, 1e-9), `${a} ≠ ${b}`), S = M.makeShot;
+test("20 м мұнарадан көлденең: 2 с, қашықтық v·2", () => { for (const vx of [5, 10, 15, 20, 30]) { const s = S({ vx, h: 20 }); ok(M.flight(s), 2); ok(M.range(s), 2 * vx); } });
+test("алға тең, төмен 5 және 15 м", () => { const q = M.seconds(S({ vx: 10, h: 20 })); assert.deepEqual(q.map((p) => [p.x, p.y]), [[0, 20], [10, 15], [20, 0]]); });
+test("түсу уақыты алға жылдамдыққа тәуелсіз", () => ok(M.flight(S({ vx: 0, h: 20 })), M.flight(S({ vx: 30, h: 20 }))));
+test("15 және 20 м/с: 4 с, 60 м, ең биігі 20 м, шыңында тек алға", () => { const s = S({ vx: 15, vy: 20 }); ok(M.flight(s), 4); ok(M.range(s), 60); ok(M.peak(s), 20); ok(M.at(s, 2).vy, 0); ok(M.at(s, 2).vx, 15); });
+test("дуал: 40 м-ге тек 10/20 асады, 20/10 соғылады", () => { const w = { x: 20, h: 12 }, a = S({ vx: 10, vy: 20 }), b = S({ vx: 20, vy: 10 }); ok(M.range(a), 40); ok(M.range(b), 40); assert.equal(M.hitWall(a, w), null); ok(M.hitWall(b, w), 1); });
+test("кез келген тарту алаңнан асып кетпейді, 5-тен қадам", () => { for (const h of [0, 20]) for (let x = -10; x < 60; x += 3) for (let y = -10; y < 40; y += 3) { const v = M.aim(x, y, h), s = S({ ...v, h }); assert.ok(v.vx % 5 === 0 && v.vy % 5 === 0 && v.vx >= 0 && M.range(s) <= M.FIELD + 1e-9, JSON.stringify(v)); } });
+test("15/20 тартуға болады", () => assert.deepEqual(M.aim(16, 21, 0), { vx: 15, vy: 20 }));
