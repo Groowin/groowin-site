@@ -7,7 +7,13 @@
 <meta name="description" content="7-сынып физикасы: Архимед күшін Ақтау портының 3D моделінде өлшеп, кемеге жүк тиеу.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
-<style>:root{--ink:#10273f;--soft:#4c6277;--line:#d5e1e8;--sea:#0b6c8f;--sea2:#e3f3f7;--red:#cf3a26;--sun:#ffc62e;--ok:#187a4b;--okb:#e2f5ea;--badb:#fdeae6;--w:#fff;font-family:Onest,"Segoe UI",system-ui,sans-serif}
+<style>.coach{position:fixed;left:0;top:0;z-index:60;width:min(320px,calc(100vw - 20px));padding:14px 16px 12px;border-radius:16px;background:#fff;color:#1c1b22;box-shadow:0 10px 34px #0006,0 0 0 2px #1c1b22;font:600 18px/1.35 var(--font,Golos Text),"Segoe UI",system-ui,sans-serif}.coach p{margin:0}.coach small{display:block;font-size:14px;font-weight:600;color:#5c5a66;margin-bottom:2px}
+.coach:before{content:"";position:absolute;left:var(--tail);width:16px;height:16px;margin-left:-8px;background:#fff;border:solid #1c1b22;border-width:2px 0 0 2px;display:none}.coach[data-side=top]:before{display:block;top:-10px;transform:rotate(45deg)}.coach[data-side=bottom]:before{display:block;bottom:-10px;transform:rotate(225deg)}
+.coach-row{display:flex;align-items:center;gap:8px;margin-top:10px}.coach button{min-height:44px;border-radius:12px;font:inherit;font-size:16px;cursor:pointer}.coach-ok{padding:0 18px;background:#1c1b22;color:#fff}.coach-no{padding:0 10px;margin-left:auto;background:none;color:#1c1b22;text-decoration:underline;text-underline-offset:4px}
+.coach-ring{position:fixed;z-index:59;pointer-events:none;box-shadow:0 0 0 3px #fff,0 0 0 7px #1c1b22;animation:coachRing 1.4s ease-in-out infinite}@keyframes coachRing{50%{transform:scale(1.05)}}
+.coach-help2{display:none}@media (min-width:861px) and (max-width:1100px){header{gap:8px;padding-inline:14px}header .nav span{min-width:46px}}@media (max-width:860px){.coach-help{display:none!important}.coach-help2{display:block;min-height:48px;align-self:flex-start;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:4px}}
+@media (prefers-reduced-motion:reduce){.coach-ring{animation:none}}
+:root{--ink:#10273f;--soft:#4c6277;--line:#d5e1e8;--sea:#0b6c8f;--sea2:#e3f3f7;--red:#cf3a26;--sun:#ffc62e;--ok:#187a4b;--okb:#e2f5ea;--badb:#fdeae6;--w:#fff;font-family:Onest,"Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
 html{height:100%;-webkit-text-size-adjust:100%}
 body{min-height:100%;color:var(--ink);background:linear-gradient(#bfe6f4,#e6f4f3 55%,#fbeccb);font-size:18px;line-height:1.45;display:flex;flex-direction:column}
@@ -90,12 +96,52 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
     <section class="log" aria-label="Журнал"><h2>Журнал</h2><dl id="log"></dl></section>
   </aside>
 </main>
-<script type="module">/* Мұғалімге: тапсырмаларды слайд сияқты ауыстыру. PageUp / PageDown — презентация пультінің батырмалары. now() → 0…count, count — еркін бөлім */
+<script type="module">/* «Қайда басады?» нұсқауы: бірінші ашқанда үш қысқа кеңес, кейін оқушы тоқтап қалса ғана біреуі шығады. «Енді көрсетпе» барлық зертханаға бірден сақталады. */
+const GUIDE_KEY = "alaqan-guide", IDLE = 10000;
+const guideStore = { get off() { try { return localStorage.getItem(GUIDE_KEY) === "off"; } catch { return false; } }, stop() { try { localStorage.setItem(GUIDE_KEY, "off"); } catch { /* жад жабық болса, осы бет жабылғанша ғана есте тұрады */ } } };
+const CONTROL = "input,button,canvas,[role=slider]";
+function createGuide() {
+  const $ = (id) => document.getElementById(id), make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; if (tag === "button") e.type = "button"; return e; };
+  const ring = make("div", "coach-ring"), card = make("div", "coach"), count = make("small", ""), text = make("p", ""), ok = make("button", "coach-ok", "Түсіндім"), never = make("button", "coach-no", "Енді көрсетпе"), row = make("div", "coach-row"); card.setAttribute("role", "status"); row.append(ok, never); card.append(count, text, row); ring.hidden = card.hidden = true; document.body.append(ring, card);
+  let tour = -1, single = false, off = guideStore.off, last = performance.now(), told = false, toldNext = false, began = false, pressed = false, timer = 0;
+  const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 4 && r.top < innerHeight - 4; }, inView = (e) => { const r = e.getBoundingClientRect(), v = $("view").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > v.left && x < v.right && y > v.top && y < v.bottom; };
+  /* Қазір неге қол тигізу керек: «Келесі» → тұтқа → тапсырмадағы батырма → көріністің өзі */
+  function target() {
+    const next = $("next"); if (next && !next.hidden) return { el: next, text: "Осыны бассаң, келесі тапсырма ашылады." };
+    const grip = [...document.querySelectorAll(".grip:not([hidden]):not(.off)")].find(inView); if (grip) return { el: grip, round: true, text: grip.dataset.tip || "Осы шеңберді ұстап, сүйре." };
+    const first = $("task").querySelector("input:not(:disabled),button:not(:disabled)"); if (first) { const pick = first.closest(".pick,.match"); if (first.tagName === "INPUT") return { el: first, text: "Жауабыңды осында жазып, «Тексеру» бас." }; return pick ? { el: pick, text: "Дұрыс деп ойлағаныңды бас." } : { el: first, text: "Осы батырманы бас." }; }
+    const lone = [...document.querySelectorAll(".stage button:not(:disabled):not(.ic)")].find(seen); return lone ? { el: lone, text: "Осы батырманы бас." } : { el: $("view"), wide: true, text: "Тапсырмада айтылған затты көріністен ұстап, сүйре." };
+  }
+  const STOPS = [() => ({ el: $("task").querySelector("h2") || $("task"), upto: $("task").querySelector(".hint"), text: "Не істеу керегі осында жазылады." }), target, () => ({ el: $("view"), wide: true, text: "Бос жерді сүйресең, көрініс айналады. " + (matchMedia("(hover:hover)").matches ? "Тінтуірдің дөңгелегі жақындатады." : "Екі саусақ жақындатады.") })];
+  const now = () => (single ? target() : STOPS[tour]?.()), open = () => !card.hidden;
+  function place() {
+    if (!open()) return; const t = now(); if (!t?.el) { close(); return; } if (text.textContent !== t.text) text.textContent = t.text;
+    const a = t.el.getBoundingClientRect(), b = t.upto?.getBoundingClientRect(), r = b ? new DOMRect(a.left, a.top, a.width, b.bottom - a.top) : a, w = card.offsetWidth, h = card.offsetHeight, gap = 14, pad = t.round ? 0 : 6; ring.hidden = Boolean(t.wide) || !seen(t.el); Object.assign(ring.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px`, borderRadius: t.round ? "50%" : "16px" });
+    const below = r.bottom + gap + h < innerHeight - 6, x = Math.min(innerWidth - w - 10, Math.max(10, r.left + r.width / 2 - w / 2)), y = t.wide ? (innerWidth > 860 ? r.bottom - h - 16 : r.bottom + 10) : below ? r.bottom + gap : r.top - h - gap; card.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.min(innerHeight - h - 8, Math.max(8, y)))}px)`; card.dataset.side = t.wide ? "" : below ? "top" : "bottom"; card.style.setProperty("--tail", `${Math.min(w - 26, Math.max(26, r.left + r.width / 2 - x))}px`); requestAnimationFrame(place);
+  }
+  function show() { count.textContent = single ? "" : `${tour + 1} / ${STOPS.length}`; count.hidden = single; if (!open()) { card.hidden = false; place(); } }
+  function close() { card.hidden = ring.hidden = true; clearTimeout(timer); }
+  function advance() { close(); if (single) return; tour += 1; if (tour < STOPS.length) timer = setTimeout(show, 250); else tour = -1; }
+  function begin() { close(); single = false; tour = 0; document.querySelector("#task h2")?.scrollIntoView({ block: "nearest" }); show(); }
+  ok.addEventListener("click", advance); never.addEventListener("click", () => { off = true; tour = -1; guideStore.stop(); close(); });
+  addEventListener("pointerdown", (e) => { last = performance.now(); pressed = true; if (!open() || card.contains(e.target)) return; if (single || e.target.closest(CONTROL)) { if (!single && tour === 0) tour = 1; const go = !single; close(); if (go && ++tour < STOPS.length) { clearTimeout(timer); timer = setTimeout(show, 2500); } else if (go) tour = -1; } }, true);
+  for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { last = performance.now(); pressed = false; }, true); addEventListener("keydown", (e) => { last = performance.now(); if (e.key === "Escape" && open()) { tour = -1; close(); } }, true);
+  /* Түймесі: компьютерде жоғарыда, телефонда карточканың соңында */
+  const help = make("button", "ic coach-help"), help2 = make("button", "coach-help2", "Қайда басу керек?"); help.title = "Қайда басу керек?"; help.setAttribute("aria-label", "Қайда басу керек?"); help.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9a3.6 3.6 0 1 1 5.2 3.2c-1.2.7-1.7 1.3-1.7 2.6M12 18.6v.1"/></svg>'; ($("home") || $("sound")).before(help); $("log").closest(".log").after(help2); for (const b of [help, help2]) b.addEventListener("click", begin);
+  setInterval(() => {
+    if ($("load")) { last = performance.now(); return; } if (off || open() || tour >= 0 || document.hidden) return; if (!began) { began = true; if (performance.now() - last > 700) begin(); else began = false; return; }
+    if (pressed || told || performance.now() - last < IDLE) return; const t = target(); if (t.wide || document.activeElement?.tagName === "INPUT" || (t.el.id === "next" && toldNext)) return; if (!seen(t.el)) return; told = true; toldNext ||= t.el.id === "next"; single = true; show();
+  }, 400);
+  return { task() { last = performance.now(); told = false; if (single) close(); } };
+}
+
+
+/* Мұғалімге: тапсырмаларды слайд сияқты ауыстыру. PageUp / PageDown — презентация пультінің батырмалары. now() → 0…count, count — еркін бөлім */
 function createNav({ count, now, go }) {
   const box = document.createElement("div"), text = document.createElement("span"), turn = (d) => { const i = now() + d; if (i >= 0 && i <= count) go(i); }, arrow = (d, name, path) => { const b = document.createElement("button"); b.type = "button"; b.className = "ic"; b.title = name; b.setAttribute("aria-label", name); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.addEventListener("click", () => turn(d)); return b; };
   const back = arrow(-1, "Алдыңғы тапсырма (Page Up)", "M15 5l-7 7 7 7"), ahead = arrow(1, "Келесі тапсырма (Page Down)", "M9 5l7 7-7 7"); box.className = "nav"; box.append(back, text, ahead); document.querySelector("header .place").after(box);
   addEventListener("keydown", (e) => { const d = { PageUp: -1, PageDown: 1 }[e.key]; if (!d || e.repeat) return; e.preventDefault(); turn(d); });
-  return () => { const i = now(); text.textContent = i < count ? `${i + 1} / ${count}` : "Еркін"; back.disabled = i === 0; ahead.disabled = i >= count; };
+  const guide = createGuide(); return () => { guide.task(); const i = now(); text.textContent = i < count ? `${i + 1} / ${count}` : "Еркін"; back.disabled = i === 0; ahead.disabled = i >= count; };
 }
 
 /* Архимед күшінің есебі. Ұзындық — дм, көлем — дм³ (1 дм³ = 1000 см³), масса — кг, күш — Н. */
