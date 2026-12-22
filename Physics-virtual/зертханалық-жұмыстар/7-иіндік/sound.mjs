@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Оркестрдің баптауы: анда-санда ішекті аспап дыбысы */
+const strings = (a) => { const play = () => { if (a.ready && !document.hidden) for (const [f, d] of [[220, 0], [330, 260], [440, 520]]) setTimeout(() => a.tone("sawtooth", f, f * 1.003, 0.9, 0.004), d); setTimeout(play, 7000 + Math.random() * 5000); }; setTimeout(play, 1800); };
+export function createSound() { const a = createAudio(strings); return Object.assign(a, { place() { a.tone("triangle", 190, 110, 0.14, 0.06); a.burst(500, 260, 0.1, 0.04); }, creak() { a.tone("sawtooth", 120, 95, 0.2, 0.015); }, ratchet() { a.tone("square", 540, 430, 0.03, 0.02); }, stuck() { a.tone("triangle", 95, 80, 0.2, 0.06); }, tada() { [523, 659, 784].forEach((f, i) => setTimeout(() => a.tone("triangle", f, f, 0.25, 0.03), i * 90)); } }); }
