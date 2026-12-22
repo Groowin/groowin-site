@@ -8,7 +8,7 @@ export const pathAt = (ride, time) => ride.reduce(([s, left], leg) => { const t 
 export const path = (ride) => pathAt(ride, duration(ride));
 export const averageSpeed = (ride) => path(ride) / duration(ride);
 /* Графиктің сынық сызығы: [уақыт, жол] */
-export const corners = (ride, upTo = duration(ride)) => { const ends = ride.reduce((list, leg) => [...list, list.at(-1) + leg.t], [0]); return [...ends.filter((t) => t < upTo), upTo].map((t) => [t, pathAt(ride, t)]); };
+export const corners = (ride, upTo = duration(ride)) => { const ends = ride.reduce((list, leg) => [...list, list.at(-1) + leg.t], [0]); const start = ride[0].t < 1e-3 ? ends[1] : 0; return [...ends.filter((t) => t >= start && t < upTo), upTo].map((t) => [t, pathAt(ride, t)]); };
 /* Әр 10 секунд сайын қалған белгілер */
 export const beats = (ride, upTo) => Array.from({ length: Math.floor(Math.min(upTo, duration(ride)) / BEAT + 1e-6) + 1 }, (_, i) => [i * BEAT, pathAt(ride, i * BEAT)]);
 /* Қолмен жүргізу: бастапқы орын мен әр қадамдағы қозғалыс жаңа бөлік болып жалғанады */

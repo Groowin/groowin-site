@@ -13,3 +13,4 @@ test("берілген графиктерді батырмалармен құр�
 test("кез келген құрама сапар арқанға сыяды", () => { const top = Math.max(...M.SPEEDS); assert.ok(M.path(M.byLegs([top, top, top])) <= M.LENGTH); });
 test("нүктелер: 2 м/с үшін 40, 80, 120 м", () => { assert.ok(M.pointsFit([40, 80, 120])); assert.ok(!M.pointsFit([40, 80, 100])); });
 test("қолмен жүргізу: график қол қозғалысын дәл қайталайды, кері де жүреді", () => { let r = M.handStart(60); for (const s of [80, 120, 120, 90]) r = M.handMove(r, s, 5); assert.ok(Math.abs(M.duration(r) - 20) < 1e-3); [[0.001, 60], [5, 80], [10, 120], [15, 120], [20, 90]].forEach(([t, s]) => assert.ok(Math.abs(M.pathAt(r, t) - s) < 0.1)); });
+test("қолмен ортадан бастағанда график нөлден тік сызық сызбайды", () => { const c = M.corners(M.handMove(M.handStart(120), 140, 5)); assert.ok(c[0][1] > 119 && c.at(-1)[1] > 139); assert.deepEqual(M.corners(M.RIDES.even)[0], [0, 0]); });

@@ -278,7 +278,7 @@ const pathAt = (ride, time) => ride.reduce(([s, left], leg) => { const t = Math.
 const path = (ride) => pathAt(ride, duration(ride));
 const averageSpeed = (ride) => path(ride) / duration(ride);
 /* Графиктің сынық сызығы: [уақыт, жол] */
-const corners = (ride, upTo = duration(ride)) => { const ends = ride.reduce((list, leg) => [...list, list.at(-1) + leg.t], [0]); return [...ends.filter((t) => t < upTo), upTo].map((t) => [t, pathAt(ride, t)]); };
+const corners = (ride, upTo = duration(ride)) => { const ends = ride.reduce((list, leg) => [...list, list.at(-1) + leg.t], [0]); const start = ride[0].t < 1e-3 ? ends[1] : 0; return [...ends.filter((t) => t >= start && t < upTo), upTo].map((t) => [t, pathAt(ride, t)]); };
 /* Әр 10 секунд сайын қалған белгілер */
 const beats = (ride, upTo) => Array.from({ length: Math.floor(Math.min(upTo, duration(ride)) / BEAT + 1e-6) + 1 }, (_, i) => [i * BEAT, pathAt(ride, i * BEAT)]);
 /* Қолмен жүргізу: бастапқы орын мен әр қадамдағы қозғалыс жаңа бөлік болып жалғанады */
@@ -418,7 +418,7 @@ const S = { legs: [2, 2, 2] }, sound = createSound(), pad = byId("pad"), G = { s
 function prepare(ride, more = {}) { world.set(ride, Boolean(more.marks)); Object.assign(G, { shown: false, marks: false, others: null, target: null, points: null }, more); setPoint = null; handFree = false; HAND.on = false; pad.classList.remove("on"); }
 /* Сапарды басынан аяғына дейін көрсетеді, график бірге сызылады */
 async function play() { const id = ui.waiter.next(); G.shown = true; ui.lock(true); sound.depart(); world.play(); await ui.waiter.until(() => !world.W.on, id); await ui.waiter.pause(250, id); ui.lock(false); }
-function launch(label, api, done) { const b = api.button("go", label, () => { if (!S.busy) play().then(done).catch(ignoreStopped); }); api.body.append(b); api.onRefresh(() => { b.disabled = S.busy; }); return b; }
+function launch(label, api, done, before) { const b = api.button("go", label, () => { if (S.busy) return; before?.(); play().then(done).catch(ignoreStopped); }); api.body.append(b); api.onRefresh(() => { b.disabled = S.busy; }); return b; }
 /* Үш бөліктің жылдамдығын таңдау */
 function legs(api, changed) {
   const box = el("div", "legs"); S.legs.forEach((_, i) => { const row = el("div", "leg"), o = el("div", "opts"), name = `${i * LEG_TIME}–${(i + 1) * LEG_TIME} с`; row.setAttribute("role", "group"); row.setAttribute("aria-label", name); for (const v of SPEEDS) { const b = api.button("", String(v), () => { S.legs = S.legs.map((q, k) => (k === i ? v : q)); sound.click(); changed(); api.refresh(); }); b.setAttribute("aria-label", v ? `${v} м/с` : "тоқтау"); o.append(b); api.onRefresh(() => { b.disabled = S.busy || api.frozen; b.setAttribute("aria-pressed", String(S.legs[i] === v)); }); } row.append(el("span", "", name), o); box.append(row); }); api.body.append(el("p", "unit", "Жылдамдық, м/с"), box);
@@ -435,7 +435,7 @@ const types = {
 };
 function freeMode(api) {
   api.head(FREE.title, FREE.hint); const fresh = () => { prepare(byLegs(S.legs), { marks: true }); handFree = true; api.say("", ""); }; legs(api, fresh); fresh();
-  launch("Жүргізу", api, () => { const r = world.W.ride, v = averageSpeed(r), whole = Math.abs(v * 10 - Math.round(v * 10)) < 1e-6; api.say("good", `Орташа жылдамдық: ${path(r)} : ${duration(r)} ${whole ? "=" : "≈"} ${fmt(v, 1)} м/с.`); }); api.refresh();
+  launch("Жүргізу", api, () => { const r = world.W.ride, v = averageSpeed(r), whole = Math.abs(v * 10 - Math.round(v * 10)) < 1e-6; api.say("good", `Орташа жылдамдық: ${path(r)} : ${duration(r)} ${whole ? "=" : "≈"} ${fmt(v, 1)} м/с.`); }, fresh); api.refresh();
 }
 ui = createLesson({
   id: "speed", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree: freeMode,
