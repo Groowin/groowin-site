@@ -71,7 +71,7 @@ function jarTap(n) {
   const t = task(); if (S.busy || freeze) return; sound.click();
   if (t.type === "pour") { if (n === t.scene.jar) doPour(); else say("bad", `Бізге ${t.scene.jar} құтысы керек.`); }
   if (t.type === "free") { setJar(n); clearRow(); S.L = 0; freeRow(); }
-  if (t.type === "tryjars") pour(n).then(() => { if (!S.seen.includes(n)) S.seen = [...S.seen, n]; refresh(); if (S.seen.length === 3) solved("Үшеуі де 6–7 мм шамасында. Көзге бірдей."); }).catch(ignoreStopped);
+  if (t.type === "tryjars") pour(n).then(() => { if (!S.seen.includes(n)) S.seen = [...S.seen, n]; refresh(); if (S.seen.length === 3) solved("Үшеуі де шамамен 6–7 мм. Сызғыш 0,3 мм айырманы анық көрсетпейді."); }).catch(ignoreStopped);
   if (t.type === "string") string(n).catch(ignoreStopped);
 }
 async function string(n) {

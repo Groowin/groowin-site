@@ -9,10 +9,10 @@ export const maxError = (division) => division / 2;
 export const averageSize = (length, count) => length / count;
 export const errorOfOne = (division, count) => maxError(division) / count;
 export const near = (value, target, tolerance) => Number.isFinite(value) && Math.abs(value - target) <= tolerance + 1e-9;
-/* xs — моншақтардың сол шеттері. Жаңа моншақ кішкене саңылаумен түседі, бірақ толық қатар сызғыштан аспайды */
+/* xs — моншақтардың сол шеттері. Біріншісі тірекке тиіп, қалғандары кішкене саңылаумен түседі; толық қатар сызғыштан аспайды */
 export function addBead(xs, d, capacity, random) {
   const end = xs.length ? xs.at(-1) + d : 0, left = capacity - xs.length; if (left <= 0) return xs;
-  const slack = Math.max(0, RULER - 4 - end - left * d) / left; return [...xs, end + Math.min(0.15 + random() * 1.1, slack)];
+  const slack = Math.max(0, RULER - 4 - end - left * d) / left; const gap = xs.length ? Math.min(0.15 + random() * 1.1, slack) : 0; return [...xs, end + gap];
 }
 /* Итергіштің сол қыры p-ға келгенде моншақтар сол жақтағы тірекке қарай жылжиды */
 export function pushRow(xs, d, p) {

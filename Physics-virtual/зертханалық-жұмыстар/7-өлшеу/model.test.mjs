@@ -6,6 +6,7 @@ const row = (d, n, r = Math.random) => { let xs = []; for (let i = 0; i < n; i++
 test("аспаптық қателік — бөлік құнының жартысы", () => { eq(M.maxError(5), 2.5); eq(M.maxError(1), 0.5); eq(M.errorOfOne(1, 20), 0.025); });
 test("бір моншақты өлшегенде 6,4 пен 6,7 ажыратылмайды, 20 моншақпен ажыратылады", () => { const gap = M.JARS.B - M.JARS.A; assert.ok(M.errorOfOne(1, 1) > gap); assert.ok(M.errorOfOne(1, 20) * 2 < gap); });
 test("төгілген қатар сызғыштан аспайды, моншақтар бірін-бірі баспайды", () => { for (const d of Object.values(M.JARS)) for (const r of [() => 0, () => 1, Math.random]) { const xs = row(d, 20, r); assert.equal(xs.length, 20); assert.ok(M.rowEnd(xs, d) <= M.RULER - 3); xs.forEach((x, i) => assert.ok(!i || x >= xs[i - 1] + d - 1e-9)); } });
+test("бір моншақ нөлге тіреліп түседі, ұзындығы диаметріне тең", () => { for (const d of Object.values(M.JARS)) eq(M.rowEnd(M.addBead([], d, 1, () => 1), d), d); });
 test("сыйымдылықтан артық моншақ қосылмайды", () => assert.equal(M.addBead(row(6.4, 10), 6.4, 10, Math.random).length, 10));
 test("итергіш қатарды түйістіреді, L/N нақты диаметрді береді", () => { for (const d of Object.values(M.JARS)) { const xs = M.pushRow(row(d, 20), d, 0); eq(M.looseness(xs, d), 0, 1e-6); eq(M.averageSize(M.rowEnd(xs, d), 20), d, 1e-6); eq(xs[0], 0, 1e-6); } });
 test("жартылай итергенде тек жеткен моншақтар жылжиды", () => { const xs = M.pushRow([1, 9, 30], 6, 34); eq(xs[2], 28); eq(xs[1], 9); });
