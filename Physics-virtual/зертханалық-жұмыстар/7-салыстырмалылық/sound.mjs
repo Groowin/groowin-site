@@ -1,7 +1,2 @@
 import { createAudio } from "../ортақ/audio.mjs";
-/* Қыс түні: баяу жел. Пойыз жүргенде рельс тықылы */
-const night = (a) => { const wind = () => { if (a.ready && !document.hidden) a.burst(340 + Math.random() * 180, 200, 2.6, 0.03, 0.7); setTimeout(wind, 2500 + Math.random() * 1500); }; wind(); };
-export function createSound() {
-  const a = createAudio(night);
-  return Object.assign(a, { rail() { a.burst(180, 90, 0.09, 0.22, 1.2); setTimeout(() => a.burst(165, 85, 0.09, 0.16, 1.2), 130); }, horn() { for (const f of [311, 392]) a.tone("triangle", f, f * 0.99, 0.55, 0.05); }, toss: () => a.tone("sine", 420, 880, 0.2, 0.06) });
-}
+export function createSound() { const a = createAudio(); return Object.assign(a, { rail() { a.burst(320, 170, 0.07, 0.1); a.burst(280, 150, 0.07, 0.07); a.tone("sine", 210, 190, 0.1, 0.02, 0.09); }, roll: () => a.burst(520, 420, 0.08, 0.014), toss() { a.burst(900, 1900, 0.09, 0.06); a.tone("sine", 320, 640, 0.09, 0.05); }, land: () => a.burst(420, 160, 0.09, 0.09), brake: () => a.burst(2600, 900, 0.4, 0.03, 2) }); }
