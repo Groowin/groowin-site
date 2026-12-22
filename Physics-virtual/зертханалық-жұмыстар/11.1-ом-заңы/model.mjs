@@ -42,6 +42,9 @@ export function solve({ volts, closed, r, wires, fused = false }) {
   };
 }
 
+/* Жауап аспап дәлдігімен (жарты бөлік шамасы) сәйкес пе */
+export const fitsReading = (ohm, volts, amps) => ohm > 0 && Math.abs(volts / ohm - amps) <= 0.03;
+
 export const PLAN = [["S+", "K1"], ["K2", "A+"], ["A-", "R1"], ["R2", "S-"], ["V+", "R1"], ["V-", "R2"]];
 
 /* Екі клемма сымдар арқылы қосылған ба (басқа клемма арқылы жалғаса да дұрыс) */
@@ -54,7 +57,7 @@ export function joined(wires, p, q) {
 /* Тізбек дұрыс: кілт қосулы кезде I = U/R, U = E, ал ажыратқанда ток жоқ */
 export function works(wires) {
   const on = solve({ volts: 6, closed: true, r: 10, wires }), off = solve({ volts: 6, closed: false, r: 10, wires });
-  return Math.abs(on.amps - 0.6) < 0.01 && Math.abs(on.volts - 6) < 0.05 && Math.abs(on.source - 0.6) < 0.01 && Math.abs(off.amps) < 0.01 && Math.abs(off.source) < 0.01;
+  return Math.abs(on.amps - 0.6) < 0.01 && Math.abs(on.volts - 6) < 0.05 && Math.abs(on.source - 0.6) < 0.01 && Math.abs(off.amps) < 0.01 && Math.abs(off.source) < 0.01 && Math.abs(off.volts) < 0.05;
 }
 
 export function diagnose({ wires, volts, closed, r, fused }) {

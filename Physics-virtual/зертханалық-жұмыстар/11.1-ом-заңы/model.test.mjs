@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { solve, works, diagnose, joined, PLAN } from "./model.mjs";
+import { solve, works, diagnose, joined, fitsReading, PLAN } from "./model.mjs";
 const near = (a, b, e = 0.002) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const on = { volts: 6, closed: true, r: 10, wires: PLAN };
 test("дұрыс тізбекте I = U/R", () => { for (const r of [5, 10, 20, 6, 8, 12, 15]) for (let u = 0; u <= 6; u += 0.5) { const s = solve({ ...on, r, volts: u }); near(s.amps, u / r); near(s.volts, u, 0.01); } });
@@ -16,3 +16,6 @@ test("вольтметр жалғанбаған", () => assert.equal(diagnose({ 
 test("вольтметр кері", () => assert.equal(diagnose({ ...on, wires: [...PLAN.slice(0, 4), ["V-", "R1"], ["V+", "R2"]] }), "volts-reversed"));
 test("тізбек ашық", () => assert.equal(diagnose({ ...on, wires: PLAN.slice(0, 3) }), "open"));
 test("дұрыс тізбекте ескерту жоқ", () => assert.equal(diagnose(on), ""));
+test("вольтметр резисторға емес, қорек көзіне жалғанса, дұрыс емес", () => assert.equal(works([...PLAN.slice(0, 4), ["V+", "S+"], ["V-", "S-"]]), false));
+test("шкаладан оқылған мәнмен есептелген кедергі қабылданады", () => { for (const r of [6, 8, 12, 15]) for (let u = 3; u <= 6; u += 0.5) { const read = Math.round(u / r / 0.05) * 0.05; assert.ok(fitsReading(u / read, u, u / r), `${r} Ом, ${u} В`); assert.ok(fitsReading(r, u, u / r)); } });
+test("қате кедергі қабылданбайды", () => { for (const [v, r] of [[6, 8], [8, 6], [12, 8], [15, 6], [0, 6], [-6, 6]]) assert.equal(fitsReading(v, 6, 6 / r), false); });

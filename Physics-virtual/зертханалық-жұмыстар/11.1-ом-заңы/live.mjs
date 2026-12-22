@@ -1,4 +1,4 @@
-import { solve, works, diagnose, joined, PLAN } from "./model.mjs";
+import { solve, works, diagnose, joined, fitsReading, PLAN } from "./model.mjs";
 import { project, POSTS, HOME, SOCKET, RESISTORS, LEVER, METERS, needleAngle, leverSvg, kz } from "./shared.mjs";
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
@@ -139,11 +139,11 @@ function guide() {
   if (S.step === 3) {
     if (S.law.length < 2) return { text: "U мен R-ді өз орнына қой." };
     if (!S.predicted) return { text: "Заңмен есепте: ток күші қанша болады?" };
-    if (S.checked) return { text: "Аспап та 0,2 А көрсетті. Заң дұрыс!", next: "Келесі" };
+    if (S.checked && p.done) return { text: "Аспап та 0,2 А көрсетті. Заң дұрыс!", next: "Келесі" };
     return mount("r3") || power(4) || { text: "Амперметрге қара." };
   }
   if (S.found) return { text: "Зертханалық жұмыс бітті!", next: "Қайта бастау", run: restart };
-  return mount("rx") || (!S.closed ? { text: "Кілтті қос." } : S.volts < 1 ? { text: "Кернеуді өзің таңда." } : { text: "U мен I-ді аспаптардан оқы да, R-ді есепте." });
+  return mount("rx") || (!S.closed ? { text: "Кілтті қос." } : S.volts < 3 ? { text: "Кернеуді өзің таңда, 3 В-тан кем болмасын: тіл көбірек ауытқыса, дәлірек оқылады." } : { text: "U мен I-ді аспаптардан оқы да, R-ді есепте." });
 }
 function drawTask() {
   const g = guide(), b = $("#taskBtn");
@@ -180,13 +180,13 @@ const PAGES = [
       <p class="plain">Жалғанды: <b>${p.ok.filter(Boolean).length} / 6</b></p>${p.done ? `<p class="rule">Амперметр тізбектей, вольтметр параллель жалғанады.</p>` : ""}`;
   },
   () => {
-    const keys = Object.keys(S.byVolts).map(Number), all = keys.length === VOLT_COLUMNS.length, live = !all && S.closed && !S.fused && S.mounted === "r1" && VOLT_COLUMNS.find((u) => reads(u) && S.byVolts[u] === undefined);
+    const keys = Object.keys(S.byVolts).map(Number), all = keys.length === VOLT_COLUMNS.length, live = !all && progress().done && S.closed && !S.fused && S.mounted === "r1" && VOLT_COLUMNS.find((u) => reads(u) && S.byVolts[u] === undefined);
     return `<h2>Ток күші кернеуге қалай тәуелді?</h2><p>R = 5 Ом, өзгермейді</p>${table("U, В", "I, А", VOLT_COLUMNS, S.byVolts, live)}${live ? field("А") + `<p class="plain">Амперметрдің бір бөлігі 0,05 А.</p>` : ""}
       ${chart({ xmax: 6, xstep: 1, ymax: 1.2, ystep: 0.3, xname: "U, В", points: keys.map((u) => [u, S.byVolts[u], S.last === `U, В${u}`]), curve: all && { from: 0, to: 6, f: (u) => u / 5 } })}
       ${all ? `<div class="ask"><p>Кернеу 2 есе артса, ток күші…</p>${options("u", [["өзгермейді"], ["2 есе артады", 1], ["2 есе кемиді"]])}</div>` : ""}${S.asked.u ? `<p class="rule">2 есе артады. Ток күші кернеуге тура пропорционал: I ~ U</p>` : ""}`;
   },
   () => {
-    const keys = Object.keys(S.byOhms).map(Number), all = keys.length === OHM_COLUMNS.length, live = !all && S.closed && !S.fused && reads(FIXED_VOLTS) && S.mounted !== "rx" && now.amps > 0 && S.byOhms[ohms()] === undefined && ohms();
+    const keys = Object.keys(S.byOhms).map(Number), all = keys.length === OHM_COLUMNS.length, live = !all && progress().done && S.closed && !S.fused && reads(FIXED_VOLTS) && S.mounted !== "rx" && now.amps > 0 && S.byOhms[ohms()] === undefined && ohms();
     return `<h2>Ток күші кедергіге қалай тәуелді?</h2><p>U = 6 В, өзгермейді</p>${table("R, Ом", "I, А", OHM_COLUMNS, S.byOhms, live)}${live ? field("А") : ""}
       ${chart({ xmax: 24, xstep: 4, ymax: 1.2, ystep: 0.3, xname: "R, Ом", points: keys.map((r) => [r, S.byOhms[r], S.last === `R, Ом${r}`]), curve: all && { from: 5, to: 24, f: (r) => 6 / r } })}
       ${all ? `<div class="ask"><p>Кедергі 2 есе артса, ток күші…</p>${options("r", [["2 есе артады"], ["өзгермейді"], ["2 есе кемиді", 1]])}</div>` : ""}${S.asked.r ? `<p class="rule">2 есе кемиді. Ток күші кедергіге кері пропорционал: I ~ 1/R</p>` : ""}`;
@@ -197,9 +197,9 @@ const PAGES = [
       ${whole ? `<p class="rule">Тізбек бөлігіндегі ток күші кернеуге тура, кедергіге кері пропорционал. Бұл — Ом заңы.</p><p>Тексерейік: U = 4 В, R = 20 Ом.</p>${S.predicted ? `<p>I = 4 / 20 = 0,2 А ${S.checked ? `<span class="ok">✓ аспап растады</span>` : ""}</p>` : field("А")}` : `<div class="tiles">${["R", "U"].map((t) => `<button data-tile="${t}" ${S.law.includes(t) ? "disabled" : ""}>${t}</button>`).join("")}</div>`}`;
   },
   () => {
-    const on = S.mounted === "rx" && now.amps > 0.02 && !S.found, mark = S.mistakes <= 1 ? 5 : S.mistakes <= 4 ? 4 : 3;
+    const on = S.mounted === "rx" && progress().done && reads(S.volts) && now.volts > 2.9 && !S.found, whole = progress().done && S.asked.u && S.asked.r && S.checked, mark = S.mistakes <= 1 ? 5 : S.mistakes <= 4 ? 4 : 3;
     const digit = { 5: "M66 14H34L28 52C44 42 72 50 70 76C68 104 34 106 24 90", 4: "M56 12L20 68H76M58 44V104", 3: "M26 22C40 6 70 14 66 36C64 50 48 54 42 54C60 54 74 64 70 82C64 106 30 104 22 88" }[mark];
-    return `<h2>Жұмбақ резистордың кедергісін тап</h2><p>R = U / I</p>${S.found ? `<p class="rule">R = ${S.mystery} Ом. Дұрыс!</p><div class="grade"><svg viewBox="0 0 96 116" role="img" aria-label="Баға ${mark}"><path d="${digit}"/></svg><b>${{ 5: "Өте жақсы!", 4: "Жақсы!", 3: "Жаман емес. Қайталап көр!" }[mark]}</b></div>`
+    return `<h2>Жұмбақ резистордың кедергісін тап</h2><p>R = U / I</p>${S.found ? `<p class="rule">R = ${S.mystery} Ом. Дұрыс!</p>${!whole ? "" : `<div class="grade"><svg viewBox="0 0 96 116" role="img" aria-label="Баға ${mark}"><path d="${digit}"/></svg><b>${{ 5: "Өте жақсы!", 4: "Жақсы!", 3: "Жаман емес. Қайталап көр!" }[mark]}</b></div>`}`
       : on ? `<form class="answer" id="answer"><span>R =</span><input id="read" inputmode="decimal" autocomplete="off" aria-label="Кедергі"><span>Ом</span><button class="go">Тексеру</button></form>` : ""}`;
   },
 ];
@@ -216,7 +216,7 @@ function wrong(text) { S = { ...S, mistakes: S.mistakes + 1 }; sound("bad"); not
 function answer(value) {
   const v = Number(value.replace(",", ".")); if (!value.trim() || !Number.isFinite(v)) return note("Сан жаз, мысалы 0,35.");
   if (S.step === 4) {
-    if (Math.abs(v - S.mystery) > S.mystery * 0.05) return wrong("Дәл емес. Кернеуді ток күшіне бөл: R = U / I.");
+    if (!fitsReading(v, now.volts, now.amps)) return wrong("Дәл емес. U мен I-ді шкаладан қайта оқы да, бөл: R = U / I.");
     S = { ...S, found: true };
   } else if (S.step === 3) {
     if (Math.abs(v - 0.2) > 0.004) return wrong("Қайта есепте: 4-ті 20-ға бөл.");
