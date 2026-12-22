@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Кешкі лагерь: шегіртке мен үкінің үні */
+const evening = (a) => { const cricket = () => { if (a.ready && !document.hidden) for (let k = 0; k < 3; k++) setTimeout(() => a.tone("sine", 4300, 4250, 0.045, 0.004), k * 75); setTimeout(cricket, 900 + Math.random() * 1700); }, owl = () => { if (a.ready && !document.hidden) { a.tone("sine", 420, 390, 0.28, 0.012); setTimeout(() => a.tone("sine", 410, 350, 0.5, 0.012), 420); } setTimeout(owl, 13000); }; setTimeout(cricket, 1200); setTimeout(owl, 6000); };
+export function createSound() { const a = createAudio(evening); return Object.assign(a, { gas() { a.burst(2600, 1500, 0.35, 0.03); }, hiss() { a.burst(5200, 2600, 0.5, 0.03); }, crackle() { a.burst(1500 + Math.random() * 1500, 800, 0.05, 0.022); }, ignite() { a.burst(420, 1100, 0.45, 0.035); }, tick() { a.tone("triangle", 880, 700, 0.06, 0.03); } }); }

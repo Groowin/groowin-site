@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BOIL, C, FUELS, METALS, START, burnt, heatFor, heated, kettleEnd, level, settled, share, specific } from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("1 кг суды 40 °C қыздыруға 168 кДж керек", () => near(heatFor(C.water, 1, 40), 168000));
+test("масса екі есе көп болса, екі есе аз қызады", () => near(heated(START, C.water, 1, 50) - START, 2 * (heated(START, C.water, 2, 50) - START)));
+test("май судан 2,1 есе көп қызады, су 100 °C-тан аспайды", () => { near((heated(START, C.oil, 1, 30, 300) - START) / (heated(START, C.water, 1, 30) - START), 2.1, 1e-9); assert.equal(heated(START, C.water, 1, 1e5), BOIL); });
+test("калориметр темірмен 30 °C-қа қызады", () => near(settled(METALS.iron), 30, 0.05));
+test("жылу алмасқанда энергия сақталады, ақыры ортақ температура", () => { let t = [BOIL, START]; for (let i = 0; i < 900; i++) { t = share(t, METALS.iron, 1 / 60); near(METALS.iron * 0.26 * t[0] + 840 * t[1], METALS.iron * 0.26 * 100 + 840 * 20, 1e-6); } near(t[0], t[1], 0.01); });
+test("алынған жылудан металдың c-сы табылады", () => { const c = specific(heatFor(C.water, 0.2, 10), 0.26, 70); near(c, 460, 3); });
+test("100 г отын: ағаш < шымтезек < көмір", () => { const [a, b, c] = Object.values(FUELS).map((q) => kettleEnd(q)); near(a, 37.9, 0.1); near(b, 45, 0.1); near(c, 68.2, 0.1); near(burnt(FUELS.wood, 2), 2e7); });
+test("радиусы 7,5 см ыдыста 1 кг су 5,7 см", () => near(level(1, 0.75), 0.566, 0.001));
