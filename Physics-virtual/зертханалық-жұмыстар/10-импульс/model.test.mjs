@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { HATCH_TIME, JET, MAN, PORTION, PORTIONS, PUSH, SHIP, TANK, WRENCH, burst, comma, docking, joined2, meeting, momentum, ramp, reachTime, recoil, travel } from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), pair = (more) => ({ xa: -5, va: 2, ma: 100, xb: 1, vb: 0, mb: 100, gap: 1.6, ...more });
+test("лақтырғанда қосынды импульс нөл", () => { for (const u of [-6, -5, 2.5, 6]) near(momentum(TANK, u) + momentum(MAN, recoil(MAN, TANK, u)), 0); near(recoil(MAN, TANK, -5), 1); });
+test("итеру кезінде де екі импульс бір-біріне тең", () => { for (const t of [0, 0.2, PUSH, 3]) near(TANK * -5 * ramp(t) + MAN * recoil(MAN, TANK, -5) * ramp(t), 0); });
+test("жол — жылдамдықтың интегралы", () => { let s = 0; for (let i = 0; i < 20000; i++) s += ramp((i + 0.5) / 10000) / 10000; near(s, travel(2), 1e-6); });
+test("түйіскенде импульс сақталады, кинетикалық энергия азаяды", () => { const v = joined2(100, 4, 300, 0); near(v, 1); near(100 * 4, 400 * v); assert.ok(400 * v * v / 2 < 100 * 16 / 2); near(joined2(100, 2, 100, 0), 1); near(joined2(100, 2, 200, -1), 0); });
+test("түйісу сәтінде орын үзілмейді", () => { for (const d of [pair(), pair({ va: 4, mb: 300 }), pair({ vb: -1, mb: 200 }), pair({ va: 5, xb: -3 })]) { const t = meeting(d.xa, d.va, d.xb, d.vb, d.gap), p = docking(d, t - 1e-7), q = docking(d, t + 1e-7); near(p.a, q.a, 1e-5); near(p.b, q.b, 1e-5); near(p.b - p.a, d.gap, 1e-5); } });
+test("жете алмаса, түйіспейді", () => assert.equal(meeting(-5, 1, 1, 2, 1.6), Infinity));
+test("әр порцияда импульс сақталады, жылдамдық барған сайын көбірек артады", () => { let s = { v: 0, m: SHIP, left: PORTIONS }, was = 0; for (let i = 0; i < PORTIONS; i++) { const n = burst(s); near(s.m * s.v, n.m * n.v + PORTION * n.gas); near(s.v - n.gas, JET); assert.ok(n.v - s.v > was); was = n.v - s.v; s = n; } near(burst({ v: 0, m: SHIP, left: 5 }).v, 1); assert.equal(s.left, 0); assert.ok(s.v > 6 && s.v < 7); });
+test("люк: баллон жеткізеді, кілт пен теріс бағыт жеткізбейді", () => { assert.ok(reachTime(recoil(MAN, TANK, 6), -1) < HATCH_TIME); assert.ok(reachTime(recoil(MAN, TANK, 2), -1) > HATCH_TIME); assert.ok(reachTime(recoil(MAN, WRENCH, 6), -1) > HATCH_TIME); assert.equal(reachTime(recoil(MAN, TANK, -6), -1), Infinity); });
+test("сандар", () => { assert.equal(comma(-1.2), "−1,2"); assert.equal(comma(4), "4"); });

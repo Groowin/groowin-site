@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Скафандр ішіндегі тыныс пен станцияның бәсең сигналы */
+const radio = (a) => { const play = () => { if (a.ready && !document.hidden) { a.burst(420, 700, 0.9, 0.007); setTimeout(() => a.burst(700, 380, 1.1, 0.006), 1300); if (Math.random() < 0.3) setTimeout(() => a.tone("sine", 1180, 1180, 0.08, 0.008), 2600); } setTimeout(play, 4200 + Math.random() * 1500); }; setTimeout(play, 1400); };
+export function createSound() { const a = createAudio(radio); return Object.assign(a, { stretch(v) { a.tone("triangle", 180 + v * 45, 190 + v * 45, 0.04, 0.02); }, push() { a.tone("sine", 210, 90, 0.35, 0.07); a.burst(300, 160, 0.25, 0.04); }, clunk() { a.tone("square", 130, 60, 0.12, 0.05); setTimeout(() => a.tone("triangle", 420, 380, 0.18, 0.04), 90); }, gas() { a.burst(2600, 900, 0.6, 0.07); } }); }
