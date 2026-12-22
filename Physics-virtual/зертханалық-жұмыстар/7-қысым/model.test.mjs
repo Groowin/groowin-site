@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BEASTS, BLOCK, NEST, PEG, POSES, closeTo, footArea, grouped, nearNumber, nestHolds, pegPressure, perCell, pressure, sandHeight, sinkDepth } from "./model.mjs";
+test("бір тас үш қырымен: 3000, 6000, 9000 Па", () => assert.deepEqual(POSES.map((p) => pressure(BLOCK, footArea(p))), [3000, 6000, 9000]));
+test("әр қырының көлемі бірдей", () => POSES.forEach(([a, b, c]) => assert.equal(a * b * c, 6)));
+test("бір торға түсетін күш × 100 = қысым", () => { for (const p of POSES) assert.equal(perCell(BLOCK, footArea(p)) * 100, pressure(BLOCK, footArea(p))); });
+test("екі тас — екі есе қысым", () => assert.equal(pressure(2 * BLOCK, 6), 6000));
+test("түйе 30 000 Па, жылқы 100 000 Па", () => { const p = (b) => pressure(b.force, b.cells); assert.equal(p(BEASTS.camel), 30000); assert.equal(p(BEASTS.horse), 100000); });
+test("қысым артса, із тереңдейді", () => { let last = 0; for (const p of [3000, 6000, 9000, 30000, 100000]) { assert.ok(sinkDepth(p) > last); last = sinkDepth(p); } });
+test("қазықтың жалпақ жағы тақырға кірмейді, үшкірі кіреді", () => { assert.ok(closeTo(pegPressure(PEG.push, PEG.flat), 1e5) && pegPressure(PEG.push, PEG.flat) < PEG.clay); assert.ok(closeTo(pegPressure(PEG.push, PEG.sharp), 2e7, 1) && pegPressure(PEG.push, PEG.sharp) > PEG.clay); });
+test("ұяға 10 дм тақтай жетеді, 9 дм жетпейді", () => { assert.ok(nestHolds(10)); assert.ok(!nestHolds(9)); assert.equal(pressure(NEST.load, 60), 2000); });
+test("құм беті: із іші төмен, шеті көтеріңкі, алыста тегіс", () => { const p = [{ x: 0, z: 0, w: 2, d: 2, sink: 0.3 }]; assert.equal(sandHeight(0, 0, p), -0.3); assert.ok(sandHeight(1.17, 0, p) > 0); assert.equal(sandHeight(3, 0, p), 0); assert.equal(sandHeight(0.1, 0, [{ x: 0, z: 0, r: 0.2, sink: 0.1 }]), -0.1); });
+test("үшкір қазықтың шұңқыры конус", () => { const p = [{ x: 0, z: 0, r: 0.27, cone: 3.6, sink: 1.1 }]; assert.equal(sandHeight(0, 0, p), -1.1); assert.ok(closeTo(sandHeight(0.1, 0, p), -0.74)); assert.ok(sandHeight(0.4, 0, p) > 0); });
+test("екі тасты қабаттаса 6000, қатар қойса 3000 Па қалады", () => { assert.equal(pressure(360, 6), 6000); assert.equal(pressure(360, 12), 3000); });
+test("үлкен сандар үштен бөлініп жазылады", () => { assert.equal(grouped(100000), "100\u00a0000"); assert.equal(grouped(9000), "9000"); assert.ok(nearNumber(9000, 9000) && !nearNumber(9100, 9000)); });

@@ -2,7 +2,8 @@
 export const byId = (id) => document.getElementById(id);
 export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 export const fmt = (v, d = 1) => v.toFixed(d).replace(".", ",");
-export const parseNumber = (s) => (/^\s*\d+([.,]\d+)?\s*$/.test(s) ? Number(s.replace(",", ".")) : NaN);
+/* «30 000» деп бос орынмен жазса да оқиды */
+export const parseNumber = (raw) => { const s = raw.replace(/(\d)\s(?=\d{3}(?!\d))/g, "$1"); return /^\s*\d+([.,]\d+)?\s*$/.test(s) ? Number(s.replace(",", ".")) : NaN; };
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Кезең ауысқанда ескі қимылдар осы қатемен тоқтайды */
 export class Stopped extends Error {}
