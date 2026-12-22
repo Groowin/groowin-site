@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BEADS, BLOCK, HEAT_TIME, HOT, MELT, RODS, ROOM, WARM, coldRod, cooled, draught, exchange, heatRod, jiggle, kelvin, rodAt, rubbed, tinStep } from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("бірдей су массалары 50 °C-та теңеседі, қосынды өзгермейді", () => { let t = [HOT, ROOM]; for (let i = 0; i < 2000; i++) { t = exchange(t, 0.02); near(t[0] + t[1], 100, 1e-9); } near(t[0], 50, 1e-3); });
+test("ыстық пен салқын ешқашан орын ауыстырмайды", () => { const [a, b] = exchange([HOT, ROOM], 1000); assert.ok(a >= b); });
+test("2 м үйкесе, тиын 15 °C қызады", () => { near(rubbed(ROOM, 2), WARM); assert.ok(cooled(40, 10) < 40 && cooled(40, 1e4) >= ROOM); });
+const hot = (name, time) => { let t = coldRod(); for (let i = 0; i < time; i++) t = heatRod(t, RODS[name], BLOCK, 1); return t; }, fallen = (t) => BEADS.filter((b) => rodAt(t, b) >= MELT).length;
+test("мыстан бәрі, темірден бірқаншасы, ағаштан ешқайсысы түспейді", () => { const c = fallen(hot("copper", HEAT_TIME)), f = fallen(hot("iron", HEAT_TIME)), w = fallen(hot("wood", HEAT_TIME)); assert.equal(c, 4); assert.equal(f, 2); assert.equal(w, 0); });
+test("өзек температурасы шегінен шықпайды", () => { for (const v of heatRod(hot("copper", 50), RODS.copper, BLOCK, 60)) assert.ok(v >= ROOM && v <= BLOCK); });
+test("50 °C – 323 К, қызған сайын бөлшек қаттырақ тербеледі", () => { assert.equal(kelvin(50), 323); assert.ok(jiggle(35) > jiggle(20)); });
+test("жылы ауа пештің үстінде ғана көтеріледі", () => { assert.ok(draught(0, 0.2) > 0.7); assert.ok(draught(0.5, 0.2) < 0.01); assert.equal(draught(0, -0.1), 0); });
+test("қара банка ақтан, жақыны алысынан жылдам қызады", () => { const run = (n, d) => { let t = ROOM; for (let i = 0; i < 600; i++) t = tinStep(t, n, d, 1 / 60); return t; }; assert.ok(run("black", 0.5) > run("white", 0.5) + 10); assert.ok(run("black", 0.5) > run("black", 1)); });
