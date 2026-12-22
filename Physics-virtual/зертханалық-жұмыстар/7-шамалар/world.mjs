@@ -1,22 +1,17 @@
 import * as THREE from "three";
 import { PIER, WALKERS, ROCK, CHEST, RING, CELL, ringPoints } from "./model.mjs";
 import { seeded, paint, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
+import { person } from "../ортақ/people.mjs";
 import { createStage } from "../ортақ/stage.mjs";
 
 const rnd = seeded(71), G = 1.55, O = [-2.35, 1.95], PZ = 6.1, PX = -8.9, P = (x, y, h = 0.1) => new THREE.Vector3(O[0] + x * G, h, O[1] - y * G);
-const M = { wood: paint("#a8754a", 0.75), wood2: paint("#7c5231", 0.8), white: paint("#ffffff", 0.55), red: paint("#e23d28", 0.4), rock: paint("#9d9187", 0.95, 0, { flatShading: true }), trunk: paint("#7a4d2b", 0.9), gold: paint("#ffc531", 0.3, 0.7), sand: paint("#f3ddb0", 0.95), skin: paint("#f0c39b", 0.7), blue: paint("#1f5fd1", 0.6), dark: paint("#27343d", 0.7) };
+const M = { wood: paint("#a8754a", 0.75), wood2: paint("#7c5231", 0.8), white: paint("#ffffff", 0.55), red: paint("#e23d28", 0.4), rock: paint("#9d9187", 0.95, 0, { flatShading: true }), trunk: paint("#7a4d2b", 0.9), gold: paint("#ffc531", 0.3, 0.7), sand: paint("#f3ddb0", 0.95), blue: paint("#1f5fd1", 0.6) };
 const COLORS = { a: "#1450c8", b: "#e2590a", c: "#6b2fb3", r: "#c4163f" };
 
 function ripple() {
   const n = 256, c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"), im = g.createImageData(n, n), w = Array.from({ length: 16 }, () => { const k = 1 + Math.floor(rnd() * 4), l = Math.floor(rnd() * 9) - 4; return [k, l, rnd() * 6.28, 1 / Math.hypot(k, l) ** 1.3]; });
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let dx = 0, dy = 0; for (const [k, l, p, a] of w) { const v = Math.cos((k * x + l * y) / n * 6.2832 + p) * a; dx += v * k; dy += v * l; } const i = (y * n + x) * 4; im.data[i] = 128 + dx * 13; im.data[i + 1] = 128 + dy * 13; im.data[i + 2] = 255; im.data[i + 3] = 255; }
   g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.2, 2.2); return t;
-}
-/* Адам: дене, бас, қол-аяқ; аяқ-қолы жүргенде тербеледі */
-function person(shirt, size, hat) {
-  const g = new THREE.Group(), body = new THREE.Group(), limbs = []; g.add(body); const cloth = paint(shirt, 0.75); addMesh(new THREE.CapsuleGeometry(0.2, 0.36, 6, 16), cloth, body, 0, 0.98, 0); addMesh(new THREE.SphereGeometry(0.2, 22, 18), M.skin, body, 0, 1.56, 0); addMesh(new THREE.SphereGeometry(0.212, 22, 12, 0, 6.3, 0, 1.35), hat, body, 0, 1.6, 0); addMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 22), hat, body, 0, 1.6, 0);
-  for (const [x, y, len, r, mat, s] of [[-0.1, 0.72, 0.5, 0.085, M.dark, 1], [0.1, 0.72, 0.5, 0.085, M.dark, -1], [-0.27, 1.2, 0.36, 0.06, cloth, -1], [0.27, 1.2, 0.36, 0.06, cloth, 1]]) { const l = new THREE.Group(); l.position.set(x, y, 0); addMesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat, l, 0, -len / 2, 0); body.add(l); limbs.push([l, s]); }
-  g.scale.setScalar(size); g.rotation.y = Math.PI / 2; return { g, body, walk(t, on) { for (const [l, s] of limbs) l.rotation.x = on ? Math.sin(t) * 0.6 * s : l.rotation.x * 0.85; body.position.y = on ? Math.abs(Math.sin(t)) * 0.05 : 0; } };
 }
 function boat() {
   const g = new THREE.Group(), s = new THREE.Shape(); s.moveTo(-0.72, -0.3); s.lineTo(0.2, -0.34); s.quadraticCurveTo(0.7, -0.24, 0.95, 0); s.quadraticCurveTo(0.7, 0.24, 0.2, 0.34); s.lineTo(-0.72, 0.3); s.closePath();

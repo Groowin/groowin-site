@@ -130,6 +130,16 @@ const joined = (list) => mergeGeometries(list.map((g) => { const n = g.index ? g
 function addMesh(geo, mat, parent, x = 0, y = 0, z = 0, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent?.add(m); return m; }
 function drawnTexture(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
+
+
+const SKIN = paint("#f0c39b", 0.7), TROUSERS = paint("#27343d", 0.7);
+/* Адам: дене, бас, қол-аяқ; аяқ-қолы жүргенде тербеледі */
+function person(shirt, size, hat) {
+  const g = new THREE.Group(), body = new THREE.Group(), limbs = []; g.add(body); const cloth = paint(shirt, 0.75); addMesh(new THREE.CapsuleGeometry(0.2, 0.36, 6, 16), cloth, body, 0, 0.98, 0); addMesh(new THREE.SphereGeometry(0.2, 22, 18), SKIN, body, 0, 1.56, 0); addMesh(new THREE.SphereGeometry(0.212, 22, 12, 0, 6.3, 0, 1.35), hat, body, 0, 1.6, 0); addMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 22), hat, body, 0, 1.6, 0);
+  for (const [x, y, len, r, mat, s] of [[-0.1, 0.72, 0.5, 0.085, TROUSERS, 1], [0.1, 0.72, 0.5, 0.085, TROUSERS, -1], [-0.27, 1.2, 0.36, 0.06, cloth, -1], [0.27, 1.2, 0.36, 0.06, cloth, 1]]) { const l = new THREE.Group(); l.position.set(x, y, 0); addMesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat, l, 0, -len / 2, 0); body.add(l); limbs.push([l, s]); }
+  g.scale.setScalar(size); g.rotation.y = Math.PI / 2; return { g, body, walk(t, on) { for (const [l, s] of limbs) l.rotation.x = on ? Math.sin(t) * 0.6 * s : l.rotation.x * 0.85; body.position.y = on ? Math.abs(Math.sin(t)) * 0.05 : 0; } };
+}
+
 /* Диорама сахнасы: рендерер, жарық, айналатын камера. Әр зертхана өз заттарын scene ішіне қояды. */
 
 
@@ -196,6 +206,7 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
       t.rows.forEach(([name], i) => { const r = el("div", "row"), o = el("div", "opts"); r.setAttribute("role", "group"); r.setAttribute("aria-label", name); t.options.forEach((x, k) => { const b = api.button("", x, () => { got[i] = k; sound.click(); r.classList.remove("wrong"); o.querySelectorAll("button").forEach((q, n) => q.setAttribute("aria-pressed", String(n === k))); check.disabled = got.includes(-1); }); b.setAttribute("aria-pressed", "false"); o.append(b); }); r.append(el("span", "", name), o); box.append(r); }); body.append(box, check);
     },
   };
+  api.builtin = builtin;
   function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); }
   function toTop() { byId("card").scrollTop = 0; if (matchMedia("(max-width:860px)").matches) scrollTo({ top: 0, behavior: "smooth" }); }
   steps.forEach((n, i) => { const li = el("li"); li.append(api.button("", n, () => { sound.click(); api.go(tasks.findIndex((t) => t.step === i)); })); byId("steps").append(li); });

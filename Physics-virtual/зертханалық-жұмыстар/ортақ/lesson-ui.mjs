@@ -39,6 +39,7 @@ export function createLesson({ id, steps, tasks, state: S, sound, types = {}, on
       t.rows.forEach(([name], i) => { const r = el("div", "row"), o = el("div", "opts"); r.setAttribute("role", "group"); r.setAttribute("aria-label", name); t.options.forEach((x, k) => { const b = api.button("", x, () => { got[i] = k; sound.click(); r.classList.remove("wrong"); o.querySelectorAll("button").forEach((q, n) => q.setAttribute("aria-pressed", String(n === k))); check.disabled = got.includes(-1); }); b.setAttribute("aria-pressed", "false"); o.append(b); }); r.append(el("span", "", name), o); box.append(r); }); body.append(box, check);
     },
   };
+  api.builtin = builtin;
   function mark() { const cur = S.free ? steps.length : tasks[S.task].step; byId("steps").querySelectorAll("button").forEach((b, i) => { b.classList.toggle("done", i < cur); if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); }
   function toTop() { byId("card").scrollTop = 0; if (matchMedia("(max-width:860px)").matches) scrollTo({ top: 0, behavior: "smooth" }); }
   steps.forEach((n, i) => { const li = el("li"); li.append(api.button("", n, () => { sound.click(); api.go(tasks.findIndex((t) => t.step === i)); })); byId("steps").append(li); });

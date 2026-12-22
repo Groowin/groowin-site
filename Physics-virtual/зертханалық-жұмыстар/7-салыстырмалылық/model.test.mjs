@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const all = Object.entries(M.RUNS), times = (r) => [0, 0.25, 0.5, 0.75, 1].map((k) => k * r.T);
+test("платформадағы орын − пойыздың орны = вагондағы орын, кез келген сәтте", () => { for (const [n, r] of all) for (const t of times(r)) assert.ok(M.near(M.onPlatform(r, t) - M.trainAt(r, t), M.inWagon(r, t)), n); });
+test("отырған жолаушы: вагонда 0 м, платформада 8 м", () => { const r = M.RUNS.sit; assert.equal(M.inWagon(r, r.T), M.inWagon(r, 0)); assert.equal(M.shift(r), 8); assert.equal(M.speed(r), 2); });
+test("алға жүрсе 12 м, 3 м/с; артқа жүрсе 1 м/с", () => { assert.equal(M.shift(M.RUNS.ahead), 12); assert.equal(M.speed(M.RUNS.ahead), 3); assert.equal(M.speed(M.RUNS.back), 1); });
+test("пойыз жылдамдығымен артқа жүрсе, платформаға қатысты орнында тұрады", () => { const r = M.RUNS.still; for (const t of times(r)) assert.equal(M.onPlatform(r, t), 7); });
+test("жолаушы вагон ішінде қалады, вагон платформа белдеуінен шықпайды", () => { for (const [n, r] of all) for (const t of times(r)) { const x = M.inWagon(r, t); assert.ok(x >= 0.5 && x <= M.WAGON - 0.5, n); assert.ok(M.trainAt(r, t) + M.WAGON <= 16, n); } });
+test("еркін режимде де вагоннан шықпайды", () => { for (const v of [-3, -2, -1, 0, 1, 2, 3]) { const T = M.safeTime(v); assert.ok(T >= 1, String(v)); assert.ok(Math.abs(v) * T <= M.WAGON / 2 - 0.5); } });
+test("доп бір секундта қолға қайта түседі, төбеге тимейді", () => { assert.equal(M.FLIGHT, 1); assert.equal(M.ballHeight(0), M.ballHeight(M.FLIGHT)); assert.equal(M.ballHeight(0.5), 2.25); });
+test("доптың ізі: вагонда тік сызық, платформада 2 м-лік доға", () => { const r = M.RUNS.ball; assert.equal(M.inWagon(r, 0), M.inWagon(r, 1)); assert.equal(M.shift(r), 2); });
