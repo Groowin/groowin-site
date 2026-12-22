@@ -10,10 +10,17 @@ export const vector = (dir, meters) => DIRS[dir].map((v) => v * meters / CELL + 
 export const total = (moves) => moves.reduce((p, [d, m]) => add(p, vector(d, m)), [0, 0]);
 export const magnitude = ([x, y]) => Math.hypot(x, y) * CELL;
 export const pathLength = (moves) => moves.reduce((s, [, m]) => s + m, 0);
+export const RING = 200;
+export const inLake = ([x, y]) => x >= BOUNDS.x[0] && x <= BOUNDS.x[1] && y >= BOUNDS.y[0] && y <= BOUNDS.y[1] && Math.hypot(x - 1.5, y - 1.25) <= 4.4;
+/* Бастапқы нүктеден бірдей қашықтықтағы сегіз орын */
+export const ringPoints = (meters) => Array.from({ length: 8 }, (_, i) => i * Math.PI / 4).map((a) => [Math.cos(a), Math.sin(a)].map((v) => Number((v * meters / CELL).toFixed(6)) + 0));
+/* Бір түзудің бойындағы көрсеткілер бірін-бірі жаппауы үшін қай қадамды қанша ысыру керек */
+const vertical = (d) => DIRS[d][0] === 0;
+export const sideShift = (moves, i) => (i > 0 && vertical(moves[i][0]) === vertical(moves[i - 1][0]) ? 0.2 * i : 0);
 /* Жол бойындағы бірінші кедергі: жартас не жаға. Кедергісіз болса null */
 export function blocked(moves) {
   let p = [0, 0];
-  for (const [d, m] of moves) for (let k = 0; k < m / CELL; k++) { p = add(p, DIRS[d]); if (p[0] === ROCK[0] && p[1] === ROCK[1]) return { at: p, by: "rock" }; if (p[0] < BOUNDS.x[0] || p[0] > BOUNDS.x[1] || p[1] < BOUNDS.y[0] || p[1] > BOUNDS.y[1] || Math.hypot(p[0] - 1.5, p[1] - 1.25) > 4.4) return { at: p, by: "shore" }; }
+  for (const [d, m] of moves) for (let k = 0; k < m / CELL; k++) { p = add(p, DIRS[d]); if (p[0] === ROCK[0] && p[1] === ROCK[1]) return { at: p, by: "rock" }; if (!inLake(p)) return { at: p, by: "shore" }; }
   return null;
 }
 export const same = (a, b) => a[0] === b[0] && a[1] === b[1];

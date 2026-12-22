@@ -7,5 +7,8 @@ test("қарама-қарсы векторлар азаяды", () => assert.dee
 test("қосу реті нәтижені өзгертпейді", () => assert.deepEqual(M.total([["E", 300], ["N", 400]]), M.total([["N", 400], ["E", 300]])));
 test("солтүстікке сосын шығысқа жүрсе, жартасқа тіреледі", () => assert.equal(M.blocked([["N", 300], ["E", 400]]).by, "rock"));
 test("шығысқа сосын солтүстікке жүрсе, сандыққа жетеді", () => { const m = [["E", 400], ["N", 300]]; assert.equal(M.blocked(m), null); assert.ok(M.same(M.total(m), M.CHEST)); });
-test("сабақтағы жолдардың бәрі су үстінде", () => { for (const m of [[["E", 300]], [["E", 400], ["W", 200]], [["E", 300], ["N", 400]]]) assert.equal(M.blocked(m), null); });
+test("сабақтағы жолдардың бәрі су үстінде", () => { for (const m of [[["E", 200]], [["E", 400], ["W", 200]], [["E", 300], ["N", 400]]]) assert.equal(M.blocked(m), null); });
 test("көл шетінен шықса, жаға тоқтатады", () => assert.equal(M.blocked([["W", 300]]).by, "shore"));
+test("шеңбердегі сегіз орынның бәрі су үстінде, жартастан алыс", () => { const p = M.ringPoints(M.RING); assert.equal(p.length, 8); for (const q of p) { assert.ok(M.inLake(q), String(q)); assert.ok(Math.hypot(q[0] - M.ROCK[0], q[1] - M.ROCK[1]) > 0.8); assert.ok(Math.abs(M.magnitude(q) - M.RING) < 0.01); } });
+test("төрт бағыттың бәріне 200 м жүзуге болады", () => { for (const d of Object.keys(M.DIRS)) assert.equal(M.blocked([[d, M.RING]]), null, d); });
+test("параллель қадам ғана ысырылады", () => { assert.equal(M.sideShift([["E", 400], ["W", 200]], 1), 0.2); assert.equal(M.sideShift([["E", 300], ["N", 400]], 1), 0); assert.equal(M.sideShift([["E", 300]], 0), 0); });
