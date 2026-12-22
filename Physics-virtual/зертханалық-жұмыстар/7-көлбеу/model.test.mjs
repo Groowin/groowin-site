@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BOAT, HEIGHT, LENGTHS, MAX, canPull, efficiency, ideal, nearestLength, pose, pull, risen, rub, spent, useful } from "./model.mjs";
+test("үйкеліссіз күш: 3 м көлбеуде 200 Н", () => assert.equal(ideal(3), 200));
+test("3 м: сүйретсе 400 Н, дөңгелекпен 250 Н", () => { assert.equal(rub(3, "skid"), 200); assert.equal(pull(3, "skid"), 400); assert.equal(rub(3, "wheels"), 50); assert.equal(pull(3, "wheels"), 250); });
+test("3 м: ПӘК 50 % және 80 %", () => { assert.equal(spent(3, "skid"), 1200); assert.equal(efficiency(3, "skid"), 50); assert.equal(efficiency(3, "wheels"), 80); });
+test("ұзын көлбеуде күш аз, бірақ ПӘК те аз", () => { for (const w of ["skid", "wheels"]) for (let i = 1; i < LENGTHS.length; i++) { assert.ok(pull(LENGTHS[i], w) < pull(LENGTHS[i - 1], w)); assert.ok(efficiency(LENGTHS[i], w) < efficiency(LENGTHS[i - 1], w)); } });
+test("ПӘК 100 %-дан аспайды", () => { for (const w of ["skid", "wheels"]) for (const L of LENGTHS) assert.ok(efficiency(L, w) < 100 && spent(L, w) > useful()); });
+test("тік көлбеуде сүйретуге қол жетпейді, 3 м-де жетеді", () => { assert.ok(pull(2, "skid") > MAX && !canPull(2, "skid")); assert.ok(canPull(3, "skid") && canPull(2, "wheels")); });
+test("қайық пирске тегіс жатады, секірмейді", () => { for (const L of LENGTHS) { const end = pose(L, L); assert.ok(Math.abs(end.a) < 1e-9 && end.y === HEIGHT && Math.abs(end.x - BOAT / 2) < 1e-9); let old = pose(0, L); for (let s = 0.02; s <= L; s += 0.02) { const p = pose(s, L); assert.ok(Math.hypot(p.x - old.x, p.y - old.y) < 0.03, `${L} ${s}`); old = p; } } });
+test("ұзындық тұрақты мәндерге түседі", () => { assert.equal(nearestLength(3.4), 3); assert.equal(nearestLength(9), 4); assert.equal(nearestLength(0), 2); });
+test("4 м дөңгелекпен: 200 Н, 800 Дж, 75 %", () => { assert.equal(pull(4, "wheels"), 200); assert.equal(spent(4, "wheels"), 800); assert.equal(efficiency(4, "wheels"), 75); assert.equal(risen(4, 4), HEIGHT); });

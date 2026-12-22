@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Көл жағасы: толқын сыбдыры, анда-санда шағала */
+const shore = (a) => { const wave = () => { if (a.ready && !document.hidden) a.burst(500, 240, 1.8, 0.018); setTimeout(wave, 3600 + Math.random() * 1500); }, gull = () => { if (a.ready && !document.hidden) [0, 230].forEach((d) => setTimeout(() => a.tone("triangle", 1250, 820, 0.18, 0.008), d)); setTimeout(gull, 9000 + Math.random() * 7000); }; setTimeout(wave, 700); setTimeout(gull, 4000); };
+export function createSound() { const a = createAudio(shore); return Object.assign(a, { ratchet() { a.tone("square", 620, 480, 0.025, 0.018); }, creak() { a.tone("sawtooth", 130, 95, 0.22, 0.02); }, wood() { a.tone("triangle", 210, 130, 0.14, 0.06); a.burst(600, 300, 0.08, 0.04); }, bell() { [880, 1174].forEach((f, i) => setTimeout(() => a.tone("sine", f, f, 0.3, 0.03), i * 120)); } }); }
