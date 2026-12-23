@@ -1,53 +1,41 @@
-import { EDGE, NEAR, AIM_STEP, W_MAX, TAU, sameWay, snapAim, snapRadius, spot, turn } from "./model.mjs";
-import { STEPS, TASKS, FREE, TURNS } from "./lesson.mjs";
+import { NU, R, clamp, drop, omega, period, point, pull, speed, tangent, turnBetween } from "./model.mjs";
 import { createSound } from "./sound.mjs";
-import { createOverlay } from "./gauge.mjs";
-import { createWorld, DROP_T, DROP_TIME, SLOW } from "./world.mjs";
-import { el, byId, fmt, ignoreStopped } from "../ортақ/flow.mjs";
-import { createLesson, orbit, startLab } from "../ортақ/lesson-ui.mjs";
-import { createGrips } from "../ортақ/grips.mjs";
-
-const S = {}, sound = createSound(), RIM = 0.342, REST = 0.35; let show = {}, aim = null, world, ui, overlay, onSpin = null, onPlace = null, clock = null, click = 0, hand = { angle: 0, last: 0, w: 0, moved: 0 };
-const metre = () => (world.screen(EDGE, 0)[0] - world.screen(0, 0)[0]) / EDGE, on = (r, a) => world.screen(...spot(r, a));
-const GRIPS = {
-  /* Шинадан ұстау: дөңгелек саусаққа ілесіп бұрылады, жібергенде сол жылдамдықпен айналады */
-  rim: { name: "Дөңгелек шинасы", at: () => on(RIM, world.W.held ? hand.angle : REST),
-    start() { const W = world.W; Object.assign(W, { held: true, w: 0 }); hand = { angle: REST, last: W.phi, w: 0, moved: 0 }; return { from: on(RIM, REST) }; },
-    move({ from }, dx, dy) { const [cx, cy] = world.screen(0, 0), a = Math.atan2(cy - from[1] - dy, from[0] + dx - cx), d = turn(a, hand.angle); hand.angle = a; hand.moved += Math.abs(d); world.W.phi += d; world.W.turned += Math.abs(d); },
-    nudge(dir) { world.W.phi -= dir * 0.3; hand.angle -= dir * 0.3; hand.w = -dir * Math.PI; hand.moved += 0.3; }, up() { const W = world.W; W.held = false; W.w = Math.abs(hand.w) < 0.4 ? 0 : Math.max(-W_MAX, Math.min(W_MAX, hand.w)); if (hand.moved > 0.05) onSpin?.(); }, say: () => "айналдыру үшін сырғыт" },
-  mark: { name: "Қызыл жапсырма", drop: true, at: () => world.screen(...world.redAt()), start() { const W = world.W; W.w = 0; W.turned = 0; ui.say("", ""); show = { ...show, place: true }; return W.r; },
-    move(from, dx, dy) { const { phi } = world.W; radius(from + (dx * Math.cos(phi) - dy * Math.sin(phi)) / metre()); }, nudge: (dir) => radius(world.W.r + dir * NEAR), up() { show = { ...show, place: false }; onPlace?.(world.W.r); }, say: () => `${Math.round(world.W.r * 100)} сантиметр` },
-  aim: { name: "Бағыттауыштың ұшы", at: () => { const [x, y] = spot(EDGE + 0.04, aim?.point || 0), k = aim ? 0.2 : 0; return world.screen(x + Math.cos(aim?.angle || 0) * k, y + Math.sin(aim?.angle || 0) * k); }, start: () => { ui.say("", ""); return GRIPS.aim.at(); },
-    move(from, dx, dy) { const [x, y] = on(EDGE + 0.04, aim.point); point(Math.atan2(y - from[1] - dy, from[0] + dx - x)); }, nudge: (dir) => point(aim.angle - dir * AIM_STEP), up() {}, say: () => `${Math.round(((aim?.angle || 0) * 180 / Math.PI % 360 + 360) % 360)} градус` },
-};
-function radius(r) { const next = snapRadius(r); if (Math.abs(next - world.W.r) > 0.001) sound.stick(); world.W.r = next; }
-function point(a) { const next = snapAim(a); if (!sameWay(next, aim.angle)) sound.click(); aim = { ...aim, angle: next }; }
-const grips = createGrips(byId("hands"), GRIPS, () => S.busy);
-function question(t, api, type) { api.head(t.ask, ""); api.builtin[type](t, api); if (type === "number" && matchMedia("(hover:hover)").matches) api.body.querySelector("input").focus({ preventScroll: true }); }
-const types = {
-  spin(t, api) { api.onTick = () => { if (!api.frozen && world.W.turned > TAU) api.solved(t.good); }; },
-  watch(t, api) {
-    const b = api.button("go", "Бастау", () => { if (!clock) { world.set(); world.go(); clock = { t: 0 }; b.textContent = "Тоқтату"; api.say("", ""); return; } const { t: time } = clock, laps = world.W.turned / TAU; clock = null; b.textContent = "Бастау"; if (Math.abs(laps - TURNS) > 0.4) { world.W.w = 0; api.fail(laps < TURNS ? `${TURNS} айналым әлі толмады. Қайта өлше.` : "Асып кетті. Қайта өлше."); return; } S.time = Math.round(time * 10) / 10; question({ ...t, ask: `${TURNS} айналымға ${fmt(S.time, 1)} с кетті. ${t.ask}` }, api, "number"); }); api.body.append(b);
-  },
-  place(t, api) { let asked = false; onPlace = async (r) => { world.go(); const id = api.waiter.next(); api.lock(true); try { await api.waiter.pause(1400, id); api.lock(false); if (asked || api.frozen) return; const wrong = t.test(r); if (wrong) { Object.assign(world.W, { w: 0, phi: 0, turned: 0 }); api.fail(wrong); return; } grips.arm([]); if (t.ask) { asked = true; question(t, api, "choice"); } else api.solved(t.good); } catch (e) { ignoreStopped(e); } }; },
-  aim(t, api) {
-    const b = api.button("go", t.action, async () => { if (S.busy || api.frozen) return; const right = sameWay(aim.angle, t.want), id = api.waiter.next(); api.say("", ""); api.lock(true); try { if (t.drop) { sound.splash(); world.W.drop = { phi: aim.point, t: 0 }; world.W.w = -TAU / DROP_T / SLOW; await api.waiter.pause(DROP_TIME * 1000, id); world.W.w = 0; } api.lock(false); if (!right) { api.fail(t.bad); return; } show = { ...show, square: Boolean(t.drop) }; grips.arm([]); b.hidden = true; api.solved(t.good); } catch (e) { ignoreStopped(e); } }); api.body.append(b); api.onRefresh(() => { b.disabled = S.busy; });
-  },
-};
-function freeMode(api) { api.head(FREE.title, FREE.hint); const b = api.button("go", "Тоқтату", () => { world.W.w = 0; world.W.phi = 0; world.W.turned = 0; grips.arm(["rim", "mark"]); }); api.body.append(b); world.set({ phi: 0 }); show = { trail: true, arrows: true, inward: true, read: true }; onSpin = () => grips.arm(world.W.w ? ["rim"] : ["rim", "mark"]); grips.arm(["rim", "mark"]); }
-function clear() { onSpin = null; onPlace = null; clock = null; aim = null; }
-ui = createLesson({
-  id: "circle", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree(api) { clear(); api.onTick = null; freeMode(api); },
-  onTask(t) { clear(); ui.onTick = null; const slide = t.type === "place"; world.set({ phi: slide ? 0 : Math.PI / 2, r: t.start || EDGE, twin: Boolean(t.twin) }); if (t.run) world.go(); if (t.type === "aim") { world.W.phi = t.from === t.want ? 0 : Math.PI; aim = { point: Math.PI / 4, angle: snapAim(t.from) }; } show = { trail: t.type !== "aim", arrows: Boolean(t.arrows), inward: Boolean(t.inward), angle: Boolean(t.angle), radius: Boolean(t.radius), turnView: Boolean(t.turnView), spinSign: t.type !== "spin" && !t.turnView }; grips.arm({ spin: ["rim"], place: ["mark"], aim: ["aim"] }[t.type] || []); },
+import { HUB, M1, createWorld } from "./world.mjs";
+import { byId } from "../ортақ/flow.mjs";
+import { plain } from "../ортақ/free-plot.mjs";
+import { createFree } from "../ортақ/free-ui.mjs";
+import { orbit } from "../ортақ/lesson-ui.mjs";
+/* nu — қазіргі жиілік, goal — таңдалған жиілік, dir — айналу бағыты, line — y(t) жазбасы */
+const RED = "#c81f17", BLUE = "#1660c4", GOLD = "#a86400", V_LONG = 0.52, A_LONG = 0.036, WINDOW = 4, sound = createSound(), C = { r: 0.25, nu: 0, goal: 0.5, dir: 1, angle: 0.8, t: 0, held: "", was: [0, 0], line: [], drip: null, path: [], ticks: 0 };
+let world, clock = 0; const cm = (r) => `${plain(r * 100, 0)}\u00a0см`, hz = (v) => `${plain(v, 2)}\u00a0Гц`, mps = (v) => `${plain(v, 2)}\u00a0м/с`;
+function splash() { if (C.nu < 0.05) return; const [x, y] = point(C.angle, C.r), [a, b] = tangent(C.angle, C.dir), v = speed(C.nu, C.r); Object.assign(C, { drip: { x, y, vx: a * v, vy: b * v, t: 0 }, path: [] }); sound.splash(); }
+/* Авто: жиілігін, сосын радиусын өзгертеді, соңында тамшы үзіледі */
+async function auto(a) {
+  const nu = (to, sec) => a.glide(C.goal, to, sec, (v) => { C.goal = v; ui.refresh(); }), r = (to, sec) => a.glide(C.r, to, sec, (v) => { C.r = v; ui.refresh(); }); await a.wait(4); await nu(1, 1.5); await a.wait(3); await nu(2, 1.5); await a.wait(3); await nu(1, 1.5); await r(0.1, 2); await a.wait(2.5); await r(0.3, 2.5); await a.wait(2); await a.until(() => Math.abs(turnBetween(C.angle, -0.5)) < 0.2); splash(); await a.wait(3);
+}
+function move(dt) {
+  if (!dt || C.held) return; C.nu += clamp(C.goal - C.nu, -dt * 1.6, dt * 1.6); C.angle += omega(C.nu) * C.dir * dt; C.t += dt; C.line.push([C.t, Math.sin(C.angle) * C.r * 100]); while (C.line.length > 2 && C.line[0][0] < C.t - WINDOW) C.line.shift(); const n = Math.floor(C.angle / (2 * Math.PI)); if (n !== C.ticks) { C.ticks = n; if (C.nu > 0.05) sound.lap(); }
+  if (C.drip) { C.drip.t += dt; const p = drop(C.drip, C.drip.t); if (!C.path.length || C.drip.t > C.path.length * 0.022) C.path.push(p); if (HUB[1] + p[1] * M1 < 0.05 || C.drip.t > 2) C.drip.over = true; }
+}
+function story() {
+  if (C.held === "bead") return [`Радиусы ${cm(C.r)}`, "Моншақты осьтен алыстатсаң, бір айналымда ұзағырақ жол жүреді.", RED]; if (C.held) return ["Доңғалақты қолыңмен айналдырып тұрсың", "Неғұрлым тез сермеп жіберсең, жиілігі соғұрлым үлкен болады.", ""]; if (C.nu < 0.02) return ["Доңғалақ тоқтап тұр", "Доңғалақты қолыңмен айналдыр не жиілігін таңда.", ""];
+  if (C.drip) return ["Тамшы жанаманың бойымен ұшып шықты", "Жылдамдық әр нүктеде жанамамен бағытталған: ақ сызық. Сосын тамшыны ауырлық күші төмен иеді.", BLUE]; return [`Бір айналымға ${plain(period(C.nu), 2)} с кетеді`, "Жылдамдықтың шамасы өзгермейді, бағыты үздіксіз өзгереді. Сондықтан центрге бағытталған үдеу бар.", GOLD];
+}
+const ui = createFree({
+  id: "circle", sound, auto, speeds: [0.1, 0.25, 0.5, 1], speed: 0.5, reset: () => Object.assign(C, { r: 0.25, nu: 0.5, goal: 0.5, dir: 1, angle: 0.8, t: 0, held: "", line: [], drip: null, path: [], ticks: 0 }),
+  panel: [{ kind: "range", id: "often", label: "Жиілігі ν", min: NU.min, max: NU.max, step: 0.05, get: () => C.goal, set: (v) => { C.goal = v; C.drip = null; }, show: hz }, { kind: "range", id: "arm", label: "Радиусы r", min: R.min * 100, max: R.max * 100, step: 1, get: () => Math.round(C.r * 100), set: (v) => { C.r = v / 100; C.drip = null; }, show: () => cm(C.r) }, { kind: "choice", id: "way", label: "Бағыты", options: { 1: "Солға", "-1": "Оңға" }, get: () => C.dir, set: (v) => { C.dir = Number(v); C.drip = null; } }, { kind: "push", id: "water", label: "Моншақтан", items: { splash: ["Тамшы шашу", splash] } }],
+  side: [{ kind: "plot", id: "wave", x: "t, с", y: "Моншақтың биіктігі y, см" }, { kind: "plot", id: "growth", x: "ν, Гц", y: "Үдеуі a, м/с²" }, { kind: "facts", items: { period: ["Периоды T"], v: ["Жылдамдығы v = 2πrν", BLUE], a: ["Центрге тартқыш үдеуі a = v² : r", GOLD] } }],
+  tips: [() => ({ el: ui.spot(HUB[0], HUB[1], 0, 2.4), round: true, text: "Доңғалақты ұстап, айналдырып жібер." }), () => ({ el: ui.spot(HUB[0] + Math.cos(C.angle) * C.r * M1, HUB[1] + Math.sin(C.angle) * C.r * M1, 0, 0.35), round: true, text: "Қызыл моншақты спицаның бойымен жылжыт." }), () => ({ el: byId("splash"), text: "Осы түйме моншақтан су тамшысын ұшырады." }), () => ({ el: byId("speed"), text: "Уақытты баяулатып көруге болады." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
 });
-startLab({
-  font: ["700 30px Rubik"], home: () => world.home(),
-  create(canvas) {
-    world = createWorld(canvas); overlay = createOverlay(byId("over")); orbit(canvas, world.stage); ui.go(0);
-    return { stage: world.stage, tick(dt) {
-      const W = world.W; if (W.held && dt > 0) { hand.w += ((W.phi - hand.last) / dt - hand.w) * Math.min(1, dt * 14); hand.last = W.phi; } const laps = Math.floor(W.turned / TAU); world.tick(dt); if (clock) { clock.t += dt; if (Math.floor(W.turned / TAU) > laps) sound.lap(); } const n = Math.floor(W.phi / (Math.PI / 6)); if (n !== click) { click = n; if (W.w || W.held) sound.ratchet(); }
-      byId("time").hidden = !clock; if (clock) byId("time").textContent = `${fmt(clock.t, 1)} с · айналым ${Math.floor(W.turned / TAU + 0.02)}`; grips.tick(); ui.onTick?.();
-      const moving = Math.abs(W.w) > 0; overlay({ ...show, read: show.read && moving, w: W.w, r: W.r, phi: W.phi, turned: W.turned, twin: W.twin, aim, drop: W.drop && { ...W.drop } }, world.screen); ui.waiter.tick();
-    } };
-  },
-});
+const toHub = (x, y) => { const c = world.screen(...HUB), k = Math.abs(world.screen(HUB[0] + 1, HUB[1])[0] - c[0]) * M1; return [Math.atan2(c[1] - y, x - c[0]), Math.hypot(x - c[0], y - c[1]) / k]; }, hand = {
+  hover: (x, y) => (world.hand(x, y) ? "pointer" : "grab"), down(x, y) { sound.start(); const what = world.hand(x, y); if (!what) return false; ui.hands(); Object.assign(C, { held: what, drip: null, was: [toHub(x, y)[0], performance.now()], spin: 0 }); return true; },
+  drag(x, y) { const [a, r] = toHub(x, y), now = performance.now(); if (C.held === "bead") C.r = clamp(Math.round(r * 100) / 100, R.min, R.max); const d = turnBetween(C.was[0], a), gap = Math.max(8, now - C.was[1]) / 1000; C.angle += d; C.spin += (d / gap - C.spin) * Math.min(1, gap / 0.06); C.was = [a, now]; if (C.held === "wheel" && Math.abs(C.spin) > 1) sound.ratchet(); ui.refresh(); },
+  up() { if (C.held === "wheel") { const still = performance.now() - C.was[1] > 120, nu = still ? 0 : clamp(Math.abs(C.spin) / (2 * Math.PI), 0, NU.max); C.goal = Math.round(nu * 20) / 20; C.nu = C.goal; if (nu) C.dir = Math.sign(C.spin); } C.held = ""; ui.refresh(); },
+};
+const curve = (r) => Array.from({ length: 41 }, (_, i) => [NU.max * i / 40, pull(NU.max * i / 40, r)]), GHOSTS = [0.1, 0.2, 0.3].map((r) => ({ points: curve(r), ghost: true, name: `r = ${r * 100} см` }));
+function readings() {
+  const v = speed(C.nu, C.r), a = pull(C.nu, C.r), spin = !C.held && C.nu > 0.02; ui.say(...story()); ui.clock(`${plain(C.t)}\u00a0с`); ui.fact("period", spin ? `${plain(period(C.nu), 2)}\u00a0с` : "–"); ui.fact("v", mps(spin ? v : 0), v / 3.8); ui.fact("a", `${plain(spin ? a : 0)}\u00a0м/с²`, a / 48);
+  ui.plots.wave({ runs: [{ points: C.line, color: RED }], xr: [Math.max(0, C.t - WINDOW), Math.max(WINDOW, C.t)], yr: [-30, 30], lines: [{ y: 0, text: "", color: "#8a97a3" }] }); ui.plots.growth({ runs: [...GHOSTS, { points: curve(C.r), color: GOLD, open: true }], xr: [0, NU.max], yr: [0, 50], dots: [{ x: C.nu, y: a, r: 7, color: GOLD }] });
+  const [x, y] = [HUB[0] + Math.cos(C.angle) * C.r * M1, HUB[1] + Math.sin(C.angle) * C.r * M1], [tx, ty] = tangent(C.angle, C.dir), n = v * V_LONG + 0.55, c = Math.cos(C.angle), q = Math.sin(C.angle), at = (along, out) => world.screen(x + tx * along + c * out, y + ty * along + q * out, 0.3), slow = C.nu * ui.F.speed < 0.7 || ui.F.paused; ui.tag("v", at(n, 0.45), spin && slow ? `v = ${plain(v, 2)} м/с` : "", BLUE); ui.tag("a", C.held ? at(0, 0.5) : at(-0.75, -0.55), spin && slow ? `a = ${plain(a)} м/с²` : C.held === "bead" ? `r = ${cm(C.r)}` : "", C.held ? RED : GOLD);
+}
+ui.start({ font: ["700 18px Commissioner"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { move(ui.tick(dt)); const spin = !C.held && C.nu > 0.02, [tx, ty] = tangent(C.angle, C.dir), v = spin ? speed(C.nu, C.r) * V_LONG : 0, a = spin ? pull(C.nu, C.r) * A_LONG : 0; Object.assign(world.W, { angle: C.angle, r: C.r, v: [tx * v, ty * v], a: [-Math.cos(C.angle) * a, -Math.sin(C.angle) * a], drip: C.drip && !C.drip.over ? drop(C.drip, C.drip.t) : null, path: C.drip ? C.path : [], from: C.drip, shown: hz(C.held ? 0 : C.nu) }); world.tick(dt); clock += dt; if (clock > 0.03) { clock = 0; readings(); } } });

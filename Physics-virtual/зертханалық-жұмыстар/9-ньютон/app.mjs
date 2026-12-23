@@ -1,67 +1,42 @@
-import { V_MAX, BOX, GROUND, SHOVE, SLED, F_STEP, F_MAX, handAt, rope } from "./model.mjs";
-import { STEPS, TASKS, FREE } from "./lesson.mjs";
+import { F_MAX, GROUND, M_MAX, PLATE, SLED, V_MAX, accel, clamp, drag, step } from "./model.mjs";
 import { createSound } from "./sound.mjs";
-import { createOverlay, createTablo } from "./gauge.mjs";
-import { createWorld } from "./world.mjs";
-import { el, byId, fmt, ignoreStopped } from "../ортақ/flow.mjs";
-import { createLesson, orbit, startLab } from "../ортақ/lesson-ui.mjs";
-import { createGrips } from "../ортақ/grips.mjs";
-
-const S = {}, sound = createSound(), RUN = 3, STEADY = 0.35, YANK_FROM = -3, SQUEEZE = 0.35, KID = -0.9, PUSH = 120, STOP_GAP = 1.6; let world, ui, overlay, tablo, both = false, hidden = false, flags = [], history = [], metre = 0, onRelease = null, onForce = null, onDrop = null, tick = null;
-const scale = () => world.screen(1, 0)[0] - world.screen(0, 0)[0];
-function pull(f) { const W = world.W; if (f === W.f) return; W.f = f; W.hand = handAt(f); sound.stretch(Math.abs(f)); onForce?.(f); }
-function slack() { Object.assign(world.W, { f: 0, hand: handAt(0), held: false }); }
-const GRIPS = {
-  /* Арқан: қол қанша созса, күш сонша; қол алынса, күш жоқ */
-  rope: { name: "Арқан сақинасы", drop: true, at: () => world.screen(world.sx(world.W.x) + world.W.hand, world.ROPE_Y), start() { world.W.held = true; ui.say("", ""); return world.W.hand; }, /* held: өлшеу біткен соң әлі басулы тұрған қол күшті қайтармасын */ move: (from, dx) => { if (world.W.held) pull(rope(from + dx / scale(), both)); }, nudge(dir) { world.W.held = true; pull(Math.max(both ? -F_MAX : 0, Math.min(F_MAX, world.W.f + dir * F_STEP))); }, up() { if (!world.W.auto) slack(); onRelease?.(); }, say: () => `${world.W.f} ньютон` },
-  crate: { name: "Қорап", drop: true, at: () => world.screen(world.W.crate?.x || 0, (world.W.crate?.y || 0) + 0.3), start: () => ({ ...world.W.crate }), move(from, dx, dy) { Object.assign(world.W.crate, { x: Math.max(-3.2, Math.min(3.6, from.x + dx / scale())), y: Math.max(0, Math.min(2.2, from.y - dy / scale())) }); }, nudge(dir, axis) { const c = world.W.crate; if (axis === "y") c.y = Math.max(0, c.y + dir * 0.3); else c.x += dir * 0.4; }, up: () => onDrop?.(), say: () => "шанаға қой" },
-  sled: { name: "Шана", at: () => world.screen(world.sx(world.W.x) + 0.95, 0.42), start: () => world.W.to, move(from, dx) { world.W.to = Math.max(YANK_FROM, Math.min(3.6, from + dx / scale())); }, nudge: () => { world.W.to = 2.5; }, up: () => onRelease?.(), say: () => "оңға жұлқы" },
-  kid: { name: "Қызыл конькиші", drop: true, at: () => world.screen(world.W.pair?.a || 0, 0.95), start: () => { ui.say("", ""); return world.W.pair.a; }, move: (from, dx) => squeeze(from + dx / scale()), nudge: (dir) => squeeze(world.W.pair.a + dir * 0.12), up: () => onRelease?.(), say: () => `${push()} ньютон` },
-};
-function squeeze(x) { const p = world.W.pair, was = push(); p.a = Math.max(KID, Math.min(KID + SQUEEZE, x)); if (push() !== was) sound.stretch(push() / 2); }
-const push = () => { const p = world.W.pair; return p && !p.go ? Math.round((p.a - KID) / SQUEEZE * PUSH / 20) * 20 : 0; }, grips = createGrips(byId("hands"), GRIPS, () => S.busy);
-function clear() { onRelease = onForce = onDrop = tick = null; both = hidden = false; flags = []; }
-function question(t, api, type) { grips.arm([]); api.head(t.ask, ""); api.builtin[type](t, api); if (type === "number" && matchMedia("(hover:hover)").matches) api.body.querySelector("input").focus({ preventScroll: true }); }
-/* Өлшеу: күш орнығады → 3 с бұлжымай әсер етеді → сұрақ */
-function measure(t, api, base) {
-  let steady = 0, run = false; const again = (text) => { run = false; steady = 0; slack(); world.set({ ...base, frozen: true }); api.fail(text); }; world.set({ ...base, frozen: true }); grips.arm(["rope"]);
-  onForce = () => { steady = 0; if (run && world.W.f !== t.force) Object.assign(world.W, { f: t.force, hand: handAt(t.force) }); }; onRelease = () => { if (run) again("Ерте жібердің. 3 с бойы ұстап тұр."); else if (steady || world.W.held) steady = 0; };
-  tick = (dt) => { const W = world.W; if (!run) { if (W.held && W.f === t.force) { steady += dt; if (steady > STEADY) { run = true; W.frozen = false; sound.good(); } } return; } if (W.time < RUN - 1e-6) return; tick = onForce = onRelease = null; slack(); W.v = t.force / W.m * RUN; sound.beat(); question(t, api, "number"); };
+import { SLED_X, TUG_X, createWorld } from "./world.mjs";
+import { byId } from "../ортақ/flow.mjs";
+import { plain } from "../ортақ/free-plot.mjs";
+import { createFree } from "../ортақ/free-ui.mjs";
+import { orbit } from "../ортақ/lesson-ui.mjs";
+/* s — шананың жолы мен жылдамдығы, f — күш, full — тартқыш ең үлкен жылдамдығына жетті */
+const RED = "#c8241b", BLUE = "#1660c4", BROWN = "#8a5a12", REACH = 0.021, WINDOW = 20, N = { s: { x: 0, v: 0 }, f: 0, m: 40, ground: "ice", t: 0, line: [], held: false, from: [0, 0], full: false, beat: 0 }, sound = createSound();
+let world, clock = 0; const rub = () => GROUND[N.ground].rub, name = () => `${plain(N.top || N.f, 0)} Н, ${N.m} кг`, now = () => accel(N.s.v, N.f, N.m, rub());
+function again() { if (N.t > 1 && N.s.x > 0.5) { ui.keep({ name: `${name()}${N.ground === "snow" ? ", қар" : ""}`, points: N.line.filter(([t]) => t <= WINDOW) }); sound.halt(); } Object.assign(N, { s: { x: 0, v: 0 }, t: 0, line: [], full: false, top: N.f }); }
+function pull(f) { N.f = f; N.full = false; N.top = Math.max(N.top || 0, f); }
+/* Авто: 2-заң (екі масса), 1-заң (күшті алып тастау), сосын қар */
+async function auto(a) {
+  const show = (change) => { Object.assign(N, change); ui.refresh(); }, tow = async (f, sec) => { await a.glide(0, f, 0.6, (v) => { pull(Math.round(v)); ui.refresh(); }); await a.wait(sec); }, free = async (sec) => { pull(0); ui.refresh(); await a.wait(sec); };
+  show({ m: 20 }); await a.wait(1); await tow(40, 4); await free(4); again(); show({ m: 80 }); sound.load(); await a.wait(1); await tow(40, 7); await free(2.5); again(); show({ ground: "snow", m: 20 }); await a.wait(1); await tow(40, 5); await free(1); await a.until(() => N.s.v === 0); await a.wait(1.5);
 }
-const types = {
-  feel(t, api) { let free = 0; grips.arm(["rope"]); tick = (dt) => { const W = world.W; free = !W.f && W.v >= 1.9 ? free + dt : 0; if (free > 2) { tick = null; question(t, api, "choice"); } }; onRelease = () => { if (world.W.v < 1.9) api.fail("Көбірек жылдамдат: ұзағырақ тарт."); }; },
-  surf(t, api) {
-    const done = new Set(), box = el("div", "opts"), names = { sand: "Құм", snow: "Қар", ice: "Мұз" }; world.set({ still: 5.4 });
-    for (const [g, name] of Object.entries(names)) { const b = api.button("", name, async () => { if (S.busy) return; const id = api.waiter.next(); world.set({ still: 5.4, ground: g, v: SHOVE }); history = []; sound.shove(); api.lock(true); try { await api.waiter.until(() => !world.W.v || world.W.x > 12.5, id); const W = world.W, away = W.x > 12; flags = [...flags.filter((q) => q.g !== g), { g, x: away ? 10.9 : W.x, text: away ? "Мұз: кетіп қалды" : `${name}: ${fmt(W.x, 0)} м`, away }]; done.add(g); api.lock(false); if (done.size === 3) question(t, api, "choice"); } catch (e) { ignoreStopped(e); } }); box.append(b); api.onRefresh(() => { b.disabled = S.busy; b.setAttribute("aria-pressed", String(done.has(g))); }); } api.body.append(box);
-  },
-  yank(t, api) { const put = () => { world.set({ mode: "yank", still: 0, x: YANK_FROM, to: YANK_FROM, box: { x: YANK_FROM, v: 0, y: 0, fall: 0, off: false } }); grips.arm(["sled"]); }; let fell = 0; put(); tick = (dt) => { if (!world.W.box.off) return; if (!fell) { fell = 0.001; sound.knock(); grips.arm([]); } fell += dt; if (fell > 0.9) { tick = null; question(t, api, "choice"); } }; onRelease = async () => { if (world.W.box.off || world.W.to - YANK_FROM < 0.6) return; const id = api.waiter.next(); api.lock(true); try { await api.waiter.pause(700, id); api.lock(false); if (world.W.box.off) return; put(); api.fail("Қорап бірге кетті. Енді қатты жұлқы."); } catch (e) { ignoreStopped(e); } }; },
-  hold(t, api) { let calm = 0; world.set({ ground: t.ground }); grips.arm(["rope"]); tick = (dt) => { const W = world.W; calm = W.f === F_STEP && W.v > 0.3 ? calm + dt : 0; if (calm > 2) { tick = null; W.auto = true; grips.arm([]); W.held = false; api.solved(t.good); } }; },
-  measure(t, api) { hidden = Boolean(t.cover); measure(t, api, { cover: Boolean(t.cover), m: t.mass || SLED }); },
-  load(t, api) { const start = { x: -2.3, y: 0 }; world.set({ crate: { ...start }, frozen: true }); grips.arm(["crate"]); onDrop = () => { const c = world.W.crate; if (Math.abs(c.x) > 1.15 || c.y < 0.2) { Object.assign(c, start); api.fail("Шананың үстіне қой."); return; } onDrop = null; sound.knock(); api.say("", ""); api.head(t.then, t.thenHint); measure(t, api, { loads: 1, m: SLED + BOX }); }; },
-  push(t, api) {
-    const [va, vb] = t.speeds, fresh = () => ({ pair: { a: KID, b: 0.55, va, vb, t: 0, end: 1, go: false, names: t.masses.map((m) => (m ? `${m} кг` : "? кг")) } }); world.set(fresh()); grips.arm(["kid"]);
-    onRelease = async () => { const p = world.W.pair; if (push() < PUSH) { p.a = KID; api.fail("Тығызырақ жақындат."); return; } p.go = true; sound.shove(); const id = api.waiter.next(); grips.arm([]); try { await api.waiter.until(() => p.t >= p.end, id); await api.waiter.pause(500, id); question(t, api, t.number ? "number" : "choice"); } catch (e) { ignoreStopped(e); } };
-  },
-  stop(t, api) { let before = 0; const put = () => { before = 0; slack(); world.set({ zone: t.zone }); history = []; grips.arm(["rope"]); }; both = true; put(); tick = () => { const W = world.W, crossed = before && before * W.v <= 0; before = W.v; if (crossed && Math.abs(W.x - t.zone) < STOP_GAP) { tick = null; slack(); W.v = 0; W.frozen = true; grips.arm([]); sound.cheer(); api.solved(t.good); } else if (W.x > t.zone + 5 || W.x < -3) { const over = W.x > 0; grips.arm([]); put(); api.fail(over ? "Асып кетті. Ертерек солға тарт." : "Кері кетті. Оңға тартып қайта баста."); } }; },
-};
-function freeMode(api) {
-  api.head(FREE.title, FREE.hint); both = true; let ground = "ice", loads = 0; const fresh = () => { slack(); history = []; world.set({ ground, loads, m: SLED + loads * BOX }); grips.arm(["rope"]); api.refresh(); };
-  const row = (title, list, get, put) => { const r = el("div", "row"), o = el("div", "opts"); for (const [v, name] of list) { const b = api.button("", name, () => { put(v); sound.click(); fresh(); }); o.append(b); api.onRefresh(() => b.setAttribute("aria-pressed", String(get() === v))); } r.append(el("span", "", title), o); api.body.append(r); }; row("Жол", [["ice", "Мұз"], ["snow", "Қар"]], () => ground, (v) => { ground = v; }); row("Қорап", [[0, "0"], [1, "1"], [2, "2"]], () => loads, (v) => { loads = v; }); fresh();
+function move(dt) {
+  if (!dt) return; N.s = step(N.s, dt, N.f, N.m, rub()); if (N.s.v >= V_MAX && N.f && !N.held && !N.full) { N.full = true; N.f = rub() * N.m; ui.refresh(); } if (N.s.v > 0 || N.f > 0 || N.t > 0) { N.t += dt; if (!N.line.length || N.t - N.line.at(-1)[0] > 0.08) N.line.push([N.t, N.s.v]); if (N.line[0][0] < N.t - WINDOW - 1) N.line.shift(); } N.beat += dt; if (N.beat > 0.14) { N.beat = 0; if (N.s.v > 0.2) sound.slide(N.s.v, N.ground === "snow"); if (N.f > 0) sound.motor(N.f); }
 }
-ui = createLesson({ id: "newton", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree(api) { clear(); freeMode(api); }, onTask() { clear(); slack(); history = []; world.set(); grips.arm([]); }, onSolved() { hidden = false; } });
-/* Табло мен бағыттауыштарға не көрсетілетіні */
-function picture() {
-  const W = world.W; if (W.pair) { const f = push(); return { pair: { ...W.pair, f } }; } const still = W.still !== null, rub = W.v && GROUND[W.ground] && !still ? GROUND[W.ground] * W.m : 0, far = W.zone - W.x; return { sled: world.sx(W.x), v: W.mode === "yank" ? 0 : Math.round(W.v * 10) / 10, f: W.f, rub: Math.sign(W.v) * rub, tall: W.loads > 0 || W.cover, flags: flags.map((q) => ({ ...q, x: world.sx(q.x) })), far: W.zone && far > 1.3 ? far : 0 };
+function story() {
+  const a = now(), v = N.s.v, fr = drag(v, N.f, N.m, rub()); if (N.full) return [`Тартқыштың ең үлкен жылдамдығы: ${V_MAX} м/с`, "Енді қосынды күш нөлге тең, жылдамдық өзгермейді. «Тоқтату» түймесін басып, қайта баста.", ""];
+  if (!N.f && !v) return ["Шана тыныштықта тұр", "Күш әрекет етпесе, дене өздігінен қозғалмайды. Тартқышты ұстап, оңға қарай тарт.", ""]; if (!N.f) return rub() ? ["Қардың үйкелісі шананы тежейді", `Тежейтін күш ${plain(fr, 0)} Н, үдеуі ${plain(a, 2)} м/с².`, BROWN] : ["1-заң: күш жоқ, бірақ шана тоқтамайды", `Мұзда үйкеліс жоқтың қасы: жылдамдығы ${plain(v)} м/с болып сақталады.`, ""];
+  if (!v && a <= 0) return ["Шана орнынан қозғалмайды", `Үйкеліс күші ${plain(rub() * N.m, 0)} Н-ға дейін жетеді. Одан үлкен күшпен тарт.`, BROWN]; return [rub() ? `2-заң: a = (F – Fүйк) : m = ${plain(a, 2)} м/с²` : `2-заң: a = F : m = ${plain(a, 2)} м/с²`, `3-заң: екі динамометр де ${plain(N.f, 0)} Н көрсетеді. Арқан шана мен тартқышты тең күшпен қарама-қарсы тартады.`, RED];
 }
-function board() {
-  const W = world.W; if (W.pair) { const { go } = W.pair, f = `${go ? PUSH : push()} Н`; tablo.numbers([[go ? "Итергенде қызылға" : "Қызылға күш", f, "force"], [go ? "Итергенде көкке" : "Көкке күш", f, "force"]]); tablo.graph(history, false); return; }
-  if (W.mode === "yank") { tablo.numbers([["Шана v", `${fmt(W.v, 1)} м/с`, "speed"], ["Қорап v", `${fmt(W.box.v, 1)} м/с`, "mass"]]); tablo.graph(history, false); return; }
-  const plain = W.still !== null; tablo.numbers([["Жылдамдық v", `${fmt(W.v, 1)} м/с`, "speed"], !plain && ["Күш F", `${fmt(W.f, 0)} Н`, "force"], !plain && ["Масса m", hidden ? "? кг" : `${W.m} кг`, "mass"]]); const end = history.at(-1); if (end && W.time < end[0]) history = []; if (W.mode === "sled" && (W.v || W.f) && (!history.length || W.time - history.at(-1)[0] > 0.05)) history = [...history.slice(-160), [W.time, W.v, Boolean(W.f)]]; tablo.graph(history, W.mode === "sled");
-}
-startLab({
-  font: ["800 30px 'Exo 2'"], home: () => world.home(),
-  create(canvas) {
-    world = createWorld(canvas); overlay = createOverlay(byId("over")); tablo = createTablo(byId("tablo")); orbit(canvas, world.stage); ui.go(0);
-    return { stage: world.stage, tick(dt) { world.tick(dt); tick?.(dt); const W = world.W; if (W.held && W.f && Math.abs(W.v) >= V_MAX) { slack(); ui.say("bad", "Тым жылдам: арқан қолдан шығып кетті. Күш жоқ."); } const n = Math.floor(W.x * 2); if (n !== metre) { metre = n; if (W.mode === "sled" && Math.abs(W.v) > 0.1 && (W.held || W.time < 8)) sound.slide(Math.abs(W.v)); } grips.tick(); overlay(picture(), world.screen); board(); ui.waiter.tick(); } };
-  },
+const ui = createFree({
+  id: "newton", sound, auto, speeds: [0.5, 1, 2], speed: 1, reset: () => Object.assign(N, { s: { x: 0, v: 0 }, f: 0, top: 0, m: 40, ground: "ice", t: 0, line: [], held: false, full: false }),
+  panel: [{ kind: "range", id: "force", label: "Күш F", min: 0, max: F_MAX, step: 5, get: () => Math.round(N.f), set: pull, show: (v) => `${v}\u00a0Н` }, { kind: "range", id: "mass", label: "Масса m", min: SLED, max: M_MAX, step: PLATE, get: () => N.m, set: (m) => { if (m !== N.m) sound.load(); N.m = m; N.full = false; }, show: (v) => `${v}\u00a0кг` }, { kind: "choice", id: "ground", label: "Табаны астында", options: { ice: "Мұз", snow: "Қар" }, get: () => N.ground, set: (v) => { N.ground = v; N.full = false; } }, { kind: "push", id: "sled", label: "Шана", items: { stop: ["Тоқтату", () => { again(); pull(0); N.top = 0; }] } }],
+  side: [{ kind: "plot", id: "pace", x: "t, с", y: "Жылдамдығы v, м/с" }, { kind: "plot", id: "law", x: "F, Н", y: "Үдеуі a, м/с²" }, { kind: "facts", items: { f: ["Шанаға түсетін күш F", RED], back: ["Тартқышқа түсетін күш", BLUE], rub: ["Үйкеліс күші", BROWN] } }],
+  tips: [() => ({ el: ui.spot(world.W.tug + 0.35, 0.65, 0, 0.95), round: true, text: "Тартқышты ұстап, оңға қарай тарт. Жіберсең, күш жоғалады." }), () => ({ el: byId("mass"), text: "Шанаға жүк қосып, үдеуін салыстыр." }), () => ({ el: byId("ground"), text: "Мұз бен қарда қалай тоқтайтынын көр." }), () => ({ el: byId("stop"), text: "Осы түйме шананы бастапқы орнына қайтарады. Графигі қалады." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
 });
+const hand = {
+  hover: (x, y) => (world.hand(x, y) ? "ew-resize" : "grab"), down(x, y) { sound.start(); if (!world.hand(x, y)) return false; ui.hands(); Object.assign(N, { held: true, from: [x, N.f] }); return true; },
+  drag(x) { const k = Math.abs(world.screen(1, 0)[0] - world.screen(0, 0)[0]); pull(Math.round(clamp(N.from[1] + (x - N.from[0]) / k / REACH, 0, F_MAX))); ui.refresh(); }, up() { N.held = false; pull(0); ui.refresh(); },
+};
+const law = (m) => { const least = Math.min(F_MAX, rub() * m); return [[0, 0], [least, 0], [F_MAX, Math.max(0, F_MAX - rub() * m) / m]]; };
+function readings() {
+  const a = now(), fr = drag(N.s.v, N.f, N.m, rub()), start = Math.max(0, N.t - WINDOW); ui.say(...story()); ui.clock(`${plain(N.t)}\u00a0с`); ui.fact("f", `${plain(N.f, 0)}\u00a0Н`, N.f / F_MAX); ui.fact("back", `${plain(N.f, 0)}\u00a0Н`, N.f / F_MAX); ui.fact("rub", `${plain(fr, 0)}\u00a0Н`, fr / F_MAX);
+  ui.plots.pace({ runs: [...(start ? [] : ui.F.old), { points: N.line.filter(([t]) => t >= start), color: RED }], xr: [start, start + WINDOW], yr: [0, V_MAX] }); ui.plots.law({ runs: [...[20, 40, 80].filter((m) => m !== N.m).map((m) => ({ points: law(m), ghost: true, name: `${m} кг` })), { points: law(N.m), color: BLUE, open: true, name: `${N.m} кг` }], xr: [0, F_MAX], yr: [0, 3], dots: N.f ? [{ x: N.f, y: Math.max(0, a), r: 7, color: RED }] : [] });
+  ui.tag("f", world.screen(SLED_X + 1.06 + N.f * 0.013, 1.32, 0.3), N.f > 3 ? "F" : "", RED); ui.tag("back", world.screen(world.W.tug - 0.82 - N.f * 0.013, 1.32, 0.3), N.f > 3 ? "F′" : "", BLUE); ui.tag("v", world.screen(SLED_X - 0.15, 1.98, 0), `${N.m} кг, v = ${plain(N.s.v)} м/с`);
+}
+ui.start({ font: ["700 18px Nunito"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const q = ui.tick(dt); move(q); const to = TUG_X + N.f * 0.012; Object.assign(world.W, { x: N.s.x, v: q ? N.s.v * ui.F.speed : 0, f: N.f, rub: drag(N.s.v, N.f, N.m, rub()), m: N.m, ground: N.ground, tug: world.W.tug + (to - world.W.tug) * Math.min(1, dt * 10) }); world.tick(dt); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
