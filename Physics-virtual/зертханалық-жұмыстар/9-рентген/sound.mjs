@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Әуежай: ұшақтың алыс гуілі, хабарлама қоңырауы */
+const airport = (a) => { const jet = () => { if (a.ready && !document.hidden) a.burst(170, 90, 6, 0.016, 0.5); setTimeout(jet, 11000); }, chime = () => { if (a.ready && !document.hidden) [659, 523, 784].forEach((f, i) => a.tone("sine", f, f, 0.9, 0.006, i * 0.35)); setTimeout(chime, 24000); }; setTimeout(jet, 700); setTimeout(chime, 5000); };
+export function createSound() { const a = createAudio(airport); return Object.assign(a, { knob: () => a.tone("triangle", 520, 420, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); a.tone("square", 220, 140, 0.03, 0.03); }, scan: () => a.tone("sine", 990, 990, 0.09, 0.035), match: () => { a.tone("sine", 659, 659, 0.2, 0.05); a.tone("sine", 988, 988, 0.35, 0.05, 0.1); }, done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }
