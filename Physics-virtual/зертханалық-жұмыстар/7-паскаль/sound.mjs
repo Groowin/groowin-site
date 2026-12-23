@@ -1,4 +1,4 @@
 import { createAudio } from "../ортақ/audio.mjs";
-/* Ертістің суы */
-const river = (a) => { const wave = () => { if (a.ready && !document.hidden) a.burst(300 + Math.random() * 200, 700, 1.8, 0.012, 0.5); setTimeout(wave, 2400 + Math.random() * 2200); }; setTimeout(wave, 900); };
-export function createSound() { const a = createAudio(river); return Object.assign(a, { splash() { a.burst(1500, 700, 0.16, 0.05); }, press() { a.tone("sine", 95, 120, 0.2, 0.06); }, gate() { a.tone("triangle", 110, 70, 0.5, 0.07); a.burst(400, 200, 0.5, 0.05); }, valve() { a.tone("triangle", 320, 260, 0.14, 0.05); a.tone("triangle", 260, 320, 0.14, 0.04); }, horn() { a.tone("sawtooth", 146, 146, 0.9, 0.04); a.tone("sawtooth", 185, 185, 0.9, 0.03); } }); }
+/* Өзен шуылы */
+const river = (a) => { const flow = () => { if (a.ready && !document.hidden) a.burst(620, 420, 3, 0.02, 0.5); setTimeout(flow, 2400 + Math.random() * 900); }; setTimeout(flow, 800); };
+export function createSound() { const a = createAudio(river); return Object.assign(a, { pump() { a.burst(500, 220, 0.3, 0.09); a.tone("sine", 160, 90, 0.2, 0.06); }, creak: () => a.tone("sawtooth", 95, 70, 0.4, 0.025), gate() { a.tone("triangle", 85, 55, 0.7, 0.1); a.burst(300, 160, 0.7, 0.08); }, pour: () => a.burst(1100, 600, 0.22, 0.05), horn() { for (const f of [196, 247]) a.tone("sawtooth", f, f, 0.7, 0.03); } }); }

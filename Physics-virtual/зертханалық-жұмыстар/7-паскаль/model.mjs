@@ -1,35 +1,29 @@
-/* Паскаль заңы, гидравликалық пресс, қатынас ыдыстар. Күш — Н, аудан — см², қысым — Па */
-export const PRESS = { small: 10, big: 400, car: 12000, stroke: 40 };
-export const pascals = (force, cm2) => force * 10000 / cm2;
-export const pressForce = (force, small, big) => force * big / small;
-export const neededForce = (load, small, big) => load * small / big;
-export const liftOf = (stroke, small, big) => stroke * small / big;
-/* Қатынас ыдыстар: a, b — деңгей, A, B — табан ауданы */
-export const evenLevel = (a, b, A, B) => (a * A + b * B) / (A + B);
-export const flowStep = (a, b, A, B, share) => { const m = evenLevel(a, b, A, B); return Math.abs(a - b) < 0.004 ? [m, m] : [a + (m - a) * share, b + (m - b) * share]; };
-/* U тәрізді түтік: су мен май, шекарадан жоғары бағандардың қысымы тең */
-export const WATER = 1000, OIL = 800, TUBE = 30;
-export const waterOver = (oil) => oil * OIL / WATER;
-export const tubeLevels = (oil) => { const d = waterOver(oil); return { left: TUBE + d / 2, right: TUBE - d / 2, top: TUBE - d / 2 + oil }; };
-export const LOCK = { low: 0.7, high: 3.1 };
-/* Кеме: тұмсығы солға қараған; қақпалар жоғарғы су жаққа (солға) ашылады */
-export const DOCK = { gate: 3.2, bow: 1.5, stern: 1.3, leaf: 2.2 };
-const standsIn = (boat, from, to) => boat - DOCK.bow < to && boat + DOCK.stern > from;
-export const doorBusy = (boat, side) => (side === "low" ? standsIn(boat, DOCK.gate - DOCK.leaf, DOCK.gate + 0.2) : standsIn(boat, -DOCK.gate - DOCK.leaf, -DOCK.gate + 0.2));
+/* Паскаль заңы, сұйық бағанының қысымы, қатынас ыдыстар, гидравликалық пресс, шлюз. Күш — Н, аудан — см², қысым — Па */
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const G = 9.8;
+export const FLUIDS = { oil: { name: "Май", rho: 900, color: "#d9a02c", opacity: 0.5 }, water: { name: "Су", rho: 1000, color: "#2f93b8", opacity: 0.45 }, glycerin: { name: "Глицерин", rho: 1260, color: "#c98fb0", opacity: 0.42 } };
+export const pascals = (force, cm2) => force * 1e4 / cm2;
+export const columnPressure = (rho, h) => rho * G * h;
+/* U тәрізді түтік: шекарадан жоғары су мен май бағандарының қысымы тең; ұзындықтар — см */
+export const LIGHT = 800, WATER = 1000, FILL = 20;
+export const waterOver = (oil) => oil * LIGHT / WATER;
+export const tubeLevels = (oil) => { const d = waterOver(oil); return { left: FILL + d / 2, right: FILL - d / 2, top: FILL - d / 2 + oil }; };
+/* Гидравликалық пресс: бір басқанда кіші поршень STROKE см жүреді */
+export const PRESS = { small: 10, car: 12000, stroke: 40, top: 20, beat: 0.45 };
+export const pressForce = (force, big) => force * big / PRESS.small;
+export const canLift = (force, big) => pressForce(force, big) >= PRESS.car;
+export const liftPerStroke = (big) => PRESS.stroke * PRESS.small / big;
+/* Шлюз камерасы: жоғарғы не төменгі сумен қатынасады, деңгейлер теңелгенде ғана қақпа ашылады */
+export const LOCK = { low: 0.8, high: 2.7, rate: 0.55 };
+export const lockLevel = (level, side, dt) => { if (side === "shut") return level; const goal = LOCK[side], d = goal - level; return Math.abs(d) <= LOCK.rate * dt ? goal : level + Math.sign(d) * LOCK.rate * dt; };
+export const gateOpen = (level, side) => side !== "shut" && level === LOCK[side];
+export const DOCK = { gate: 2.1, half: 0.95, end: 5 };
 /* Кеме қай аралықта жүре алады: жабық қақпадан өтпейді */
-export function boatRange(s) {
-  const { gate, bow, stern } = DOCK, inLow = s.boat > gate, inHigh = s.boat < -gate;
-  const min = inLow && !s.low ? gate + 0.2 + bow : !inHigh && !s.high ? -gate + 0.2 + bow : -6.4, max = inHigh && !s.high ? -gate - 0.2 - stern : !inLow && !s.low ? gate - 0.2 - stern : 6.2; return [min, max];
+export function boatRange(x, open) {
+  const { gate, half, end } = DOCK, free = gate + half, room = gate - half - 0.12, where = x < -gate ? "high" : x > gate ? "low" : "in";
+  const left = where === "high" ? -end : where === "in" ? (open === "high" ? -end : -room) : open === "low" ? -room : free, right = where === "low" ? end : where === "in" ? (open === "low" ? end : room) : open === "high" ? room : -free;
+  return [left, right];
 }
-export const poolAt = (s) => (s.boat > DOCK.gate ? LOCK.low : s.boat < -DOCK.gate ? LOCK.high : s.level);
-/* Шлюз ережесі: бос жол — "", әйтпесе не бөгет екені айтылады */
-export function lockRule(what, s) {
-  const { low, high, valve, drain, level, boat } = s, full = Math.abs(level - LOCK.high) < 0.03, empty = Math.abs(level - LOCK.low) < 0.03;
-  if ((what === "low" || what === "high") && doorBusy(boat, what)) return "Кеме қақпаның жолында тұр. Алдымен кемені жылжыт.";
-  if (what === "low" && !low) { if (valve || high) return "Жоғарыдан су келіп тұр. Алдымен кран мен жоғарғы қақпаны жап."; if (!empty) return "Камерадағы су биік. Су қақпаны қысып тұр, ашылмайды."; }
-  if (what === "high" && !high) { if (drain) return "Су төменге ағып жатыр. Алдымен төменгі кранды жап."; if (!full) return "Жоғарғы су биік, камерадағы су төмен. Деңгейлер теңелмейінше қақпа ашылмайды."; }
-  if (what === "valve" && !valve) { if (low) return "Төменгі қақпа ашық: су ағып кетеді. Алдымен оны жап."; if (drain) return "Төменгі кран ашық: су ағып кетеді. Алдымен оны жап."; }
-  if (what === "drain" && !drain && (high || valve)) return "Жоғарыдан су келіп тұр. Алдымен жоғарғы қақпа мен кранды жап."; return "";
-}
-export const closeTo = (v, r) => Math.abs(v - r) <= Math.abs(r) * 0.005;
-export const spaced = (v) => { const s = String(Math.round(v)); return s.length < 5 ? s : s.replace(/\B(?=(\d{3})+$)/g, "\u00a0"); };
+/* Қақпа аузында кеме тұрса, қақпаны жабуға болмайды */
+export const inDoor = (x) => Math.abs(Math.abs(x) - DOCK.gate) < DOCK.half + 0.05;
+export const boatLevel = (x, level) => (x < -DOCK.gate ? LOCK.high : x > DOCK.gate ? LOCK.low : level);
