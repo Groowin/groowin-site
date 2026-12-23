@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Концерт залы: алыстан естілетін күбір, пульттің ызыңы */
+const hush = (a) => { const breath = () => { if (a.ready && !document.hidden) a.burst(260, 180, 2.4, 0.008, 0.5); setTimeout(breath, 2600); }; setTimeout(breath, 400); };
+export function createSound() { const a = createAudio(hush); return Object.assign(a, { knob: () => a.tone("triangle", 460, 350, 0.05, 0.05), click: () => { a.burst(1700, 800, 0.04, 0.13); a.tone("square", 240, 150, 0.03, 0.03); }, spark: () => { a.burst(4200, 1500, 0.12, 0.16, 0.7); a.tone("sine", 220, 440, 0.25, 0.04); }, half: (up) => a.tone("sine", up ? 330 : 247, up ? 330 : 247, 0.09, 0.03), match: () => { a.tone("sine", 660, 660, 0.2, 0.05); a.tone("sine", 990, 990, 0.35, 0.05, 0.1); }, done() { a.tone("sine", 784, 784, 0.14, 0.05); a.tone("sine", 1175, 1175, 0.24, 0.05, 0.13); } }); }
