@@ -26,3 +26,9 @@ export const outcome = (v) => { const a = axis(v); return a < 0 ? "away" : 2 * a
 /* Орбитаның ең алыс нүктесі мен периоды (минутпен) */
 export const farthest = (v) => (axis(v) < 0 ? Infinity : Math.max(LAUNCH, 2 * axis(v) - LAUNCH));
 export const lap = (v, p) => 2 * Math.PI * axis(v) ** 1.5 * Math.sqrt(p.radius * 1000 / p.g) / 60;
+/* ---- «Союз» зымыранының орбитаға шығуы: [t, с; биіктігі, км; жылдамдығы, км/с; асқын жүк, есе]. Сандары шамамен ---- */
+const CLIMB = [[0, 0, 0, 1.4], [3, 0.02, 0.013, 1.4], [6, 0.08, 0.027, 1.4], [10, 0.22, 0.046, 1.5], [20, 0.95, 0.1, 1.6], [30, 2.3, 0.17, 1.7], [60, 10, 0.5, 2.2], [90, 26, 1, 3], [118, 48, 1.75, 4.1], [118.01, 48, 1.75, 1.5], [180, 100, 2.4, 1.8], [240, 143, 3.2, 2.3], [287, 168, 3.9, 2.7], [287.01, 168, 3.9, 0.9], [360, 188, 4.75, 1.2], [440, 198, 5.95, 1.8], [528, 200, 7.8, 2.9], [528.01, 200, 7.8, 0], [600, 200, 7.8, 0]];
+export const CLIMB_END = 600, BURNOUT = 528, SPLITS = { side: 118, nose: 157, core: 287, craft: 536 };
+export function climb(t) { const q = clamp(t, 0, CLIMB_END), i = Math.max(1, CLIMB.findIndex((r) => r[0] >= q)), a = CLIMB[i - 1], b = CLIMB[i], u = (q - a[0]) / (b[0] - a[0]), [, h, v, load] = a.map((x, k) => x + (b[k] - x) * u); return { t: q, h, v, load: t > 0 ? load : 1 }; }
+/* Биіктікте g азаяды: g·(R : (R + h))² */
+export const gAt = (p, h) => p.g * (p.radius / (p.radius + h)) ** 2;

@@ -13,3 +13,5 @@ test("g мен радиустан массасы шығады: g = GM : r²", ()
 test("бірінші және екінші ғарыштық жылдамдық", () => { near(M.firstSpeed(earth), 7.9, 0.01); near(M.secondSpeed(earth), 11.2, 0.03); });
 test("баяу доп құлайды, v₁ — орбита, 1,5·v₁ — кетіп қалады", () => { assert.equal(M.outcome(0.8), "hit"); assert.equal(M.outcome(1), "orbit"); assert.equal(M.outcome(1.2), "orbit"); assert.equal(M.outcome(1.5), "away"); });
 test("орбитада айналған доп орнына қайтады", () => { let b = M.launch(1); const T = 2 * Math.PI * (1 / (2 / M.LAUNCH - 1)) ** 1.5; for (let i = 0; i < 2000; i++) b = M.fly(b, T / 2000); near(b.x, 0, 0.01); near(b.y, M.LAUNCH, 0.01); near(M.lap(1, earth), 87, 5); });
+test("зымыран тоқтаусыз биіктейді, орбитада v₁-ге жетеді", () => { let was = M.climb(0); for (let t = 5; t <= M.CLIMB_END; t += 5) { const s = M.climb(t); assert.ok(s.h >= was.h && s.v >= was.v); was = s; } near(was.v, M.firstSpeed(earth), 0.15); near(M.climb(60).h, 10); });
+test("орбитада g бар, бірақ асқын жүк нөл", () => { near(M.gAt(earth, 200), 9.2, 0.05); near(M.climb(560).load, 0); assert.ok(M.climb(117).load > 4); near(M.climb(0).load, 1); });
