@@ -94,7 +94,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;hei
   <div class="bar" id="bar"></div>
 </main>
 <script type="module">import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";const INTRO = {"lead":"Сегіз планета бір жұлдызды айналады. Олардың қозғалысын Кеплер үш заңмен түсіндірді.","points":{"system":"Планеталар қандай ретпен орналасқан?","oval":"Планета қай жерде жылдам ұшады?","third":"Алыс планетаның жылы неге ұзақ?","sizes":"Жер басқа планеталардан кіші ме?","star":"Күннің іші қандай?"}};
 /* Зертханалардың ортақ мінез-құлқы: элемент жасау, сан оқу, күту, бетті жылжыту. Көрініс пен стиль — әр зертхананың өзінде. */
@@ -204,6 +204,8 @@ const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const paint = (color, roughness = 0.62, metalness = 0, more = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...more });
 const rounded = (w, h, d, r = 0.05, s = 3) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
 const placed = (geo, x, y, z, rx = 0, ry = 0, rz = 0) => { const g = geo.index ? geo.toNonIndexed() : geo; return g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1))); };
+/* Ортақ төбелерді біріктіріп, бетін тегіс көлеңкелейді */
+const smoothed = (geo) => { geo.deleteAttribute("uv"); geo.deleteAttribute("normal"); const g = mergeVertices(geo, 1e-4); g.computeVertexNormals(); return g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); };
 const joined = (list) => mergeGeometries(list.map((g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (!["position", "normal", "uv"].includes(k)) n.deleteAttribute(k); return n; }));
 function addMesh(geo, mat, parent, x = 0, y = 0, z = 0, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent?.add(m); return m; }
 function drawnTexture(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
@@ -228,12 +230,14 @@ function createStage(canvas, o = {}) {
   key.position.set(...at); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.normalBias = 0.03; key.shadow.bias = -0.0002; Object.assign(key.shadow.camera, { left: -box, right: box, top: box, bottom: -box, near: 1, far: 60 }); scene.add(key, new THREE.HemisphereLight(...(o.hemi || ["#dff0ff", "#b98f66", 0.6])));
   const view = { theta: 0, phi: 1, zoom: 1, target: new THREE.Vector3(), need: [16, 25], goal: null, w: 1, h: 1, free: 1 }, lim = { theta: 1, phi: [0.12, 1.42], zoom: [0.4, 1.35], ...o.limits }, tmp = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), aim = (x, y) => ray.setFromCamera(new THREE.Vector2(x / view.w * 2 - 1, 1 - y / view.h * 2), camera);
+  /* adapt: кадрлар баяуласа, сурет дәлдігі сатылап түседі (әлсіз компьютерде де қозғалыс тегіс) */
+  const SLOW_MS = 34, FRAMES = 30, LOWEST = 0.6, pace = { last: 0, sum: 0, n: 0 }, keepPace = () => { const now = performance.now(), gap = now - pace.last; pace.last = now; if (gap > 1000) return; pace.sum += gap; if (++pace.n < FRAMES) return; const slow = pace.sum / pace.n > SLOW_MS, ratio = renderer.getPixelRatio(); pace.sum = pace.n = 0; if (slow && ratio > LOWEST) renderer.setPixelRatio(Math.max(LOWEST, ratio * 0.8)); };
   return {
     scene, camera, renderer, view, key,
     /* side — оң жақта карточка жауып тұрған ен: көрініс қалған бөліктің ортасына жылжиды */
     resize(w, h, side = 0) { Object.assign(view, { w, h, free: (w - side) / h }); renderer.setSize(w, h, false); camera.aspect = w / h; if (side) camera.setViewOffset(w, h, side / 2, 0, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); if (view.shown) renderer.render(scene, camera); },
     look(v) { view.goal = v; }, rotate(dx, dy) { view.goal = null; view.theta = clamp(view.theta - dx * 0.006, -lim.theta, lim.theta); view.phi = clamp(view.phi - dy * 0.006, ...lim.phi); }, zoom(f) { view.goal = null; view.zoom = clamp(view.zoom * f, ...lim.zoom); },
-    draw(dt, render = true) { view.shown = true;
+    draw(dt, render = true) { view.shown = true; if (o.adapt && render) keepPace();
       const g = view.goal; if (g) { const q = Math.min(1, dt * 3); view.theta += (g.theta - view.theta) * q; view.phi += (g.phi - view.phi) * q; view.zoom += (1 - view.zoom) * q; view.target.lerp(tmp.set(...g.target), q); view.need = view.need.map((v, i) => v + (g.need[i] - v) * q); }
       const t = Math.tan(camera.fov * Math.PI / 360) * 2, d = Math.max(view.need[0] / t, view.need[1] / (t * view.free)) * view.zoom, s = Math.sin(view.phi); camera.position.set(view.target.x + d * s * Math.sin(view.theta), view.target.y + d * Math.cos(view.phi), view.target.z + d * s * Math.cos(view.theta)); camera.lookAt(view.target); if (render) renderer.render(scene, camera);
     },
@@ -614,7 +618,7 @@ const BALL_Y = 1.35, RINGS = { mercury: 0.5, venus: 0.75, earth: 1.02, mars: 1.2
 const ROW = (() => { let x = -2.45; const out = {}; for (const k of KEYS) { const r = PLANETS[k][3] * UNIT, side = k === "saturn" ? r * 1.65 : r; x += side; out[k] = x; x += side + 0.1; } return out; })();
 const probeAt = (r) => [STAR[0] + r * STAR_R * HALF, STAR[1], r * STAR_R * HALF];
 function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 1, env: 0, key: { color: "#ffffff", power: 0.01 }, hemi: ["#8fa6d8", "#0b1020", 0.3], limits: { theta: 6.3, phi: [0.25, 1.6], zoom: [0.3, 1.3] } }), { scene } = st; deepSky(scene, { milk: 0.42, tilt: 0.62, lift: 0.25 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 1, env: 0, key: { color: "#ffffff", power: 0.01 }, hemi: ["#8fa6d8", "#0b1020", 0.3], limits: { theta: 6.3, phi: [0.25, 1.6], zoom: [0.3, 1.3] } }), { scene } = st; deepSky(scene, { milk: 0.42, tilt: 0.62, lift: 0.25 });
   const VIEWS = { system: { theta: 0, phi: 1.13, target: [0, 1.3, 0], need: [3.5, 5.7] }, oval: { theta: 0, phi: 1.5, target: [0, 1.7, 0], need: [3.6, 5.2] }, third: { theta: 0, phi: 1.05, target: [0, 1.3, 0], need: [3.6, 4.9] }, sizes: { theta: 0, phi: 1.5, target: [0.15, 1.6, 0], need: [3.3, 6.4] }, star: { theta: 0.06, phi: 1.42, target: [-0.45, 1.75, 0], need: [3.1, 4.4] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, A = group(), B = group(), C = group(), D = group(), E = group(), flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o }), glow = (color, o = {}) => flat(color, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, ...o });
   const planet = (parent, key, R) => { const g = new THREE.Group(); parent.add(g); const ball = sunlit(g, R, planetMap(key), 0.05), own = ball.sun, ring = key === "saturn" || key === "uranus" ? planetRing(g, R, key === "uranus") : null; if (ring) { if (key === "saturn") ring.mesh.rotation.set(Math.PI / 2 - 0.42, 0.12, 0); else ring.mesh.rotation.set(0.2, 1.25, 0); ball.sun = (...d) => { own(...d); ring.sun(...d); }; } return { g, ball }; }, SOLAR = [255, 182, 78], sunBall = (parent, R, x, y, z = 0) => { const g = fireball(parent); g.position.set(x, y, z); return g.set(R, SOLAR); };
