@@ -4,6 +4,8 @@ import { BOARD_Y, EARTH_R, GLOBE, PILE_X, PLATE_Y, WAGON_X, createWorld } from "
 import { plain } from "../ортақ/plain.mjs";
 import { createShow } from "../ортақ/show-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
+import { createDive } from "../ортақ/dive.mjs";
+import { magnetRoom, wireRoom } from "../ортақ/insides.mjs";
 const RED = "#a3231a", BLUE = "#1f4f9c", GREEN = "#2f5c10", GOLD = "#7a4a00", PLUM = "#6a2380", sound = createSound(), TOP = 2.35, LOW = 0.62;
 const pile = () => Array.from({ length: PIECES }, () => "pile"), S = { look: "needles", pair: "one", x: 0, y: PLATE_Y, deg: 0, ang: 60, rad: 1.65, inner: true, I: 5, bx: 0.7, bz: 0.45, hx: 0, hy: TOP, amp: 0, turns: 200, core: true, piece: pile(), hold: "", grab: [0, 0] };
 let world, clock = 0;
@@ -51,4 +53,10 @@ function readings() {
   if (t === "earth") { ui.tag("gn", at(GLOBE[0] - 0.72, GLOBE[1] + EARTH_R + 0.05, 0), "солтүстік", BLUE); ui.tag("gs", at(GLOBE[0] - 0.72, GLOBE[1] - EARTH_R - 0.05, 0), "оңтүстік", RED); } if (t === "wire") ui.tag("cur", at(0.42, 2.2, 0), S.I ? "ток" : "", RED);
   if (t === "crane") { const h = count("held"); ui.tag("n", at(S.hx + 1.0, S.hy + 0.2, 0), h ? `${h} бөлік` : "", GREEN); ui.tag("cu", at(PILE_X, 0.02, 0.95), "мыс", GOLD); }
 }
-ui.start({ font: ["700 18px 'Fira Sans Condensed'"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); if (g) move(); sync(); world.tick(dt, g); if (world.W.landed > 2) sound.crash(); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
+/* «Ішіне кіру» есіктері */
+const DOORS = [
+  { tab: "bar", at: () => [S.x, S.y, 0.2], shift: [0, 58], room: magnetRoom, data: () => ({ order: 1 }), say: () => ["Магниттің іші", "Әр атом – кішкентай магнит. Мұнда бәрі бір жаққа қараған, сондықтан өрістері қосылып, күшейеді."] },
+  { tab: "wire", at: () => [0, 2.1, 0], shift: [110, 0], room: wireRoom, data: () => ({ I: S.I / 10, heat: 0.05 }), say: ({ I }) => (Math.abs(I) < 0.01 ? ["Ток жоқ", "Көк ұшқындар – еркін электрондар. Олар иондардың арасында бет-бетімен қозғалады."] : ["Электрондар бір жаққа ағып барады", "Өріс оларды ығыстырады, бұл – электр тогы. Жолай мыс иондарына соғылып, сымды қыздырады."]) },
+  { tab: "crane", when: () => S.core, at: () => [S.hx, S.hy, 0.3], shift: [0, 74], room: magnetRoom, data: () => ({ order: Math.min(1, S.amp * S.turns / 500) }), say: ({ order }) => (order < 0.05 ? ["Темір өзекше магниттелмеген", "Атомдар топ-топ болып әр жаққа қараған, өрістері бірін-бірі жояды."] : ["Ток атомдарды бұрып жатыр", "Орамның өрісі темір атомдарын бір жаққа бағыттайды. Сондықтан электромагнит күшейеді."]) },
+];
+ui.start({ font: ["700 18px 'Fira Sans Condensed'"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); createDive(ui, world.stage, DOORS, sound); return world; }, tick(dt) { const g = ui.tick(dt); if (g) move(); sync(); world.tick(dt, g); if (world.W.landed > 2) sound.crash(); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

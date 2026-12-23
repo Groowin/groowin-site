@@ -4,6 +4,8 @@ import { AIR_SPOT, BURNER_AWAY, DEEP, FLASK, JARS, createWorld, plungerV, plunge
 import { plain } from "../ортақ/plain.mjs";
 import { createShow } from "../ортақ/show-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
+import { createDive } from "../ортақ/dive.mjs";
+import { gasRoom } from "../ортақ/insides.mjs";
 const RED = "#b01242", BLUE = "#1f4fa3", GREEN = "#1d6a3a", GOLD = "#7a4c00", KIND = { helium: "Гелий", nitrogen: "Азот", carbon: "CO₂" }, SPOT = { nitro: "Азотта", ice: "Мұзда", air: "Ауада", hot: "Ыстықта" }, sound = createSound(), START_N = 20, FILLS = { few: 2.5, mid: 5, much: 7.5 };
 const S = { count: START_N, T: 300, kind: "nitrogen", stroke: 0, armed: false, V: 50, work: 5, hx: AIR_SPOT[0], hy: AIR_SPOT[1], Th: ROOM_T, spot: "air", V0: 4, tx: BURNER_AWAY, Tf: ROOM_T, p0: 101, first: 101, jet: 0, burn: false, men: 2, Tin: 283, v: 0, high: 0, out: 283, pullY: 0, top: 0, hold: "", grab: 0 };
 let world, clock = 0, roar = 0;
@@ -96,4 +98,9 @@ function readings() {
   if (t === "hor") { ui.tag("cl", at(FLASK[0] - 0.55, 3.66, 0), S.jet > 0.1 ? "газ шығып жатыр" : `клапан ${VALVE} кПа`, GOLD); }
   if (t === "fly") { const y = world.craftY(); ui.tag("fa", at(1.65, y + 4.05, 0), `F Архимед ${kn(lift(S.out, S.high))}`, GREEN); ui.tag("mg", at(1.65, y + 0.72, 0), `ауырлық ${kn(weight(S.Tin, S.men, S.high))}`, RED); ui.tag("ti", at(-1.75, y + 3.2, 0), `іші ${cel(S.Tin)}`, RED); ui.tag("hi", at(-1.35, y + 0.4, 0), met(S.high), BLUE); }
 }
-ui.start({ font: ["700 18px Cuprum"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
+/* «Ішіне кіру» есіктері */
+const DOORS = [
+  { tab: "kin", at: () => [0.1, 1.5, 0.6], shift: [0, 84], room: gasRoom, data: () => ({ T: world.W.T, kind: world.W.kind, dense: world.W.count / 40 }), say: ({ T }) => [`Газдың іші, ${Math.round(T)} К`, "Молекулалар үздіксіз соқтығысып ұшады. Көгі баяу, қызылы жылдам. Қабырғаға тиген әр соққы қысым туғызады."] },
+  { tab: "hor", at: () => [0, 1.75, 0.3], shift: [0, 96], room: gasRoom, data: () => ({ T: world.W.Tf, dense: 0.6 }), say: ({ T }) => [`Газдың іші, ${Math.round(T)} К`, "Молекулалар үздіксіз соқтығысып ұшады. Көгі баяу, қызылы жылдам. Қабырғаға тиген әр соққы қысым туғызады."] },
+];
+ui.start({ font: ["700 18px Cuprum"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); createDive(ui, world.stage, DOORS, sound); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

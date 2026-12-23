@@ -4,6 +4,8 @@ import { LOW_Y, PLUG_ON, SWITCH, TOOL_X, TOP_Y, TRACK, createWorld } from "./wor
 import { plain } from "../ортақ/plain.mjs";
 import { createShow } from "../ортақ/show-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
+import { createDive } from "../ортақ/dive.mjs";
+import { wireRoom } from "../ортақ/insides.mjs";
 const RED = "#a92412", BLUE = "#0f5c94", GREEN = "#19663f", PLUM = "#7d1f5e", GOLD = "#7a4c00", sound = createSound(), HOUR = 600, FAST = 10, RBIG = 20;
 const S = { emf: 12, r: 1, R: 5, key: true, plugged: [false, false, false, false], secs: 0, Ws: 0, limit: 10, up: true, late: 0, stuff: "nichrome", cur: 8, by: TOP_Y, in: false, Q: 0, t: 0, ready: false, hold: "", grab: [0, 0], at: [0, 0], moved: false };
 let world, clock = 0;
@@ -63,4 +65,8 @@ function readings() {
   if (t === "meter" || t === "fuse") { TOOLS.forEach((d, i) => ui.tag(`p${i}`, at(TOOL_X[i], 1.36, -0.6), `${d.name}, ${watt(d.P)}`, [GOLD, BLUE, RED, GREEN][i])); if (t === "fuse") ui.tag("lim", at(SWITCH[0] + 0.95, SWITCH[1], -1), `${S.limit} А`, RED); }
   if (t === "toast") ui.tag("tt", at(1.75, 1.95, 0.3), S.in || S.ready ? `${plain(S.t, 0)} с` : "", GREEN);
 }
-ui.start({ font: ["700 18px Geist"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); sync(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
+/* «Ішіне кіру» есіктері */
+const DOORS = [
+  { tab: "toast", at: () => [0, 1.35, 0.5], shift: [0, 60], room: wireRoom, data: () => ({ I: world.W.cur / 10, heat: Math.min(1, world.W.glow) }), say: ({ I }) => (Math.abs(I) < 0.01 ? ["Ток жоқ", "Көк ұшқындар – еркін электрондар. Олар иондардың арасында бет-бетімен қозғалады."] : ["Электрондар бір жаққа ағып барады", "Өріс оларды ығыстырады, бұл – электр тогы. Жолай иондарға соғылып, спиральді қыздырады."]) },
+];
+ui.start({ font: ["700 18px Geist"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); createDive(ui, world.stage, DOORS, sound); return world; }, tick(dt) { const g = ui.tick(dt); move(g); sync(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

@@ -4,6 +4,8 @@ import { BOWL, COOL_X, CUP, FAN, GLASS_X, LEFT_X, PAIL, POUR_X, RIGHT_X, STILL_X
 import { plain } from "../ортақ/plain.mjs";
 import { createShow } from "../ортақ/show-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
+import { createDive } from "../ортақ/dive.mjs";
+import { waterRoom } from "../ортақ/insides.mjs";
 const RED = "#a5371a", BLUE = "#0b6670", GREEN = "#22663c", GOLD = "#7a4a00", LIQ = { water: "Су", spirit: "Спирт", oil: "Май" }, FLUID = { water: "Су", spirit: "Спирт", ether: "Эфир" }, sound = createSound();
 const S = { liq: "water", wide: true, warm: 20, wind: 0, m: [START_G, START_G], p: PLACES.sea, t: 20, on: false, fluid: "water", dose: 200, q: 0, fire: false, air: 30, rho: 9, burst: 0, lx: PAIL[0], ly: PAIL[1], tilt: 0, poured: false, phi: 0.5, cup: ROOM, ice: 0, dew: 0, found: null, ix: BOWL[0], iy: BOWL[1], hold: "", grab: 0 };
 let world, clock = 0, pop = 0;
@@ -97,4 +99,9 @@ function readings() {
   if (t === "humid") { const tw = wetBulb(S.air, humidity(S.rho, S.air)); ui.tag("dry", at(1.32, 3.02, 0), `құрғақ ${deg(S.air)}`, RED); ui.tag("wet", at(2.2, 3.02, 0), `ылғал ${deg(tw)}`, BLUE); }
   if (t === "dew") { ui.tag("ct", at(0.62, world.at.cup(S.cup), 0), deg(S.cup, 1), RED); ui.tag("hy", at(1.8, 1.78, 0), `φ = ${pct(S.phi)}`, GOLD); }
 }
-ui.start({ font: ["700 18px Arsenal"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
+/* «Ішіне кіру» есіктері */
+const DOORS = [
+  { tab: "evap", when: () => S.liq === "water", at: () => [1.05, 1.3, 0.4], shift: [0, 0], room: waterRoom, data: () => ({ t: world.W.warm, boil: 0 }), say: ({ t, boil }) => (boil > 0.05 ? ["Су қайнап жатыр", "Буға айналған молекулалар көпіршік құрап, судың ішінен көтеріледі."] : [`Судың іші, ${Math.round(t)} °C`, "Молекулалар бір-біріне тартылып тұр. Беттегі ең жылдамдары ғана үзіліп, буға айналады."]) },
+  { tab: "boil", at: () => [0, 1.55, 0.4], room: waterRoom, data: () => ({ t: world.W.t, boil: world.W.seethe > 0.5 ? world.W.seethe : 0 }), say: ({ t, boil }) => (boil > 0.05 ? ["Су қайнап жатыр", "Буға айналған молекулалар көпіршік құрап, судың ішінен көтеріледі."] : [`Судың іші, ${Math.round(t)} °C`, "Молекулалар бір-біріне тартылып тұр. Беттегі ең жылдамдары ғана үзіліп, буға айналады."]) },
+];
+ui.start({ font: ["700 18px Arsenal"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); createDive(ui, world.stage, DOORS, sound); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

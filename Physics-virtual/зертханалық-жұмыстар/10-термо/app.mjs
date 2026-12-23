@@ -4,6 +4,8 @@ import { CYL_X, HUB, PUMP, SHOVEL_HOME, WHEEL, createWorld, pistonAt, plugPart, 
 import { plain } from "../ортақ/plain.mjs";
 import { createShow } from "../ортақ/show-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
+import { createDive } from "../ортақ/dive.mjs";
+import { cylinderRoom, gasRoom } from "../ортақ/insides.mjs";
 const RED = "#a3260f", BLUE = "#1c4f86", GREEN = "#1c6340", GOLD = "#7a4a00", MODE = { free: "Еркін", fixed: "Бекітулі", sealed: "Оқшау" }, NAMES = { suck: "Сору", press: "Сығу", burn: "Жұмыс", out: "Шығару" }, sound = createSound(), STILL = { T: ROOM, part: 1, lit: 0, ash: false, slow: false, peak: ROOM };
 const S = { mode: "free", Q: 0, owe: 0, V: V_START, sx: SHOVEL_HOME[0], sy: SHOVEL_HOME[1], coal: true, ratio: 15, push: null, phi: 0.35, run: false, rpm: 20, hot: 823, cold: 303, tap: 0, box: ROOM, back: ROOM, Q1: 0, Q2: 0, turn: 0, spin: 0, motor: false, last: 0, hold: "", grab: 0, ...STILL };
 let world, clock = 0, tactWas = "", beat = 0;
@@ -95,4 +97,9 @@ function readings() {
   if (t === "gain") { const s = share(S.hot, S.cold); ui.tag("q1", at(-2.3, 2.95, 0), `Q₁ = 1000 Дж, ${deg(S.hot)}`, RED); ui.tag("aa", at(WHEEL[0] + 0.95, 3.45, 0), `A = ${joule(s.A)}`, GREEN); ui.tag("q2", at(2.35, 2.2, 0), `Q₂ = ${joule(s.Q2)}, ${deg(S.cold)}`, BLUE); }
   if (t === "fridge") { ui.tag("bk", at(1.78, 3.35, 0), `тор ${deg(S.back)}`, RED); ui.tag("wk", at(PUMP[0], 0.08, 0.6), S.spin > 0.5 ? `жұмыс ${watt(S.Q1 - S.Q2)}` : "компрессор", GREEN); }
 }
-ui.start({ font: ["600 18px Oswald"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
+/* «Ішіне кіру» есіктері */
+const DOORS = [
+  { tab: "motor", at: () => [0, 3.1, 0.4], shift: [150, 0], room: cylinderRoom, data: () => ({ phi: world.W.phi }), say: () => ({ suck: ["1-такт. Сору", "Сол жақ клапан ашық: поршень төмен түсіп, жанғыш қоспаны сорады."], press: ["2-такт. Сығу", "Екі клапан да жабық. Поршень қоспаны сығып, қыздырады."], burn: ["3-такт. Жұмыс жүрісі", "Ұшқыннан қоспа тұтанды. Қызған газ поршеньді төмен итереді."], out: ["4-такт. Шығару", "Оң жақ клапан ашық: поршень жанған газды сыртқа айдайды."] })[world.W.tact] },
+  { tab: "first", at: () => [0, 1.85, 0.4], shift: [0, 0], room: gasRoom, data: () => ({ T: world.W.T, dense: 7 / world.W.V }), say: ({ T }) => [`Газдың іші, ${Math.round(T)} К`, "Молекулалар үздіксіз соқтығысып ұшады. Көгі баяу, қызылы жылдам. Қабырғаға тиген әр соққы қысым туғызады."] },
+];
+ui.start({ font: ["600 18px Oswald"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); createDive(ui, world.stage, DOORS, sound); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

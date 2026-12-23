@@ -4,6 +4,8 @@ import { COIL, FLOOR, KNEE, LAMP_X, UP, createWorld } from "./world.mjs";
 import { plain } from "../ортақ/plain.mjs";
 import { createShow } from "../ортақ/show-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
+import { createDive } from "../ортақ/dive.mjs";
+import { wireRoom } from "../ортақ/insides.mjs";
 const RED = "#a81e38", BLUE = "#214a9c", GREEN = "#14655c", PLUM = "#6b2391", GOLD = "#7a4d00", sound = createSound(), RMAX = 24, RMIN = 2;
 const S = { U: 12, r: [6, 6, 6], on: [true, true, true], ra: 6, rb: 12, e1: 9, e2: 3, r1: 4, r2: 8, hold: "", grab: [0, 0], lift: [0, 0] };
 let world, clock = 0;
@@ -60,4 +62,9 @@ function readings() {
   if (t === "node") { const m = pass(); ui.tag("na", at(-1.15, 0.45, -1.1), `I₁ = ${amp(m.Ia)}`, RED); ui.tag("nb", at(-1.15, 0.45, 0.62), `I₂ = ${amp(m.Ib)}`, GOLD); ui.tag("nt", at(-2.3, 0.5, 0), `I = ${amp(m.I)}`, PLUM); ui.tag("nz", at(2.3, 0.5, 0), `I = ${amp(m.I)}`, PLUM); }
   if (t === "loop") { const p = world.roadPts(), m = ring(), mid = (a, b) => a.map((v, i) => (v + b[i]) / 2); ui.tag("h1", at(p[1][0] - 0.55, (p[0][1] + p[1][1]) / 2, p[1][2]), `+${volt(S.e1)}`, RED); ui.tag("h2", at(p[4][0] + 0.55, (p[3][1] + p[4][1]) / 2, p[4][2]), `${S.e2 >= 0 ? "+" : ""}${volt(S.e2)}`, GOLD); const a = mid(p[2], p[3]), b = mid(p[5], p[6]); ui.tag("d1", at(a[0], a[1] + 0.4, a[2]), `−${volt(m.U1)}`, BLUE); ui.tag("d2", at(b[0], b[1] - 0.35, b[2]), `−${volt(m.U2)}`, GREEN); ui.tag("ci", at(0, 0.1, 1.5), `ток ${amp(m.I)}`, PLUM); }
 }
-ui.start({ font: ["700 18px Merriweather"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); sync(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
+/* «Ішіне кіру» есіктері */
+const DOORS = [
+  { tab: "row", at: () => [world.lampAt(1)[0], 1.25, world.lampAt(1)[2] ?? 0], shift: [0, 62], room: wireRoom, data: () => ({ I: Math.min(1, world.W.flows[1] / 2.5), heat: Math.min(1, world.W.P[1] / 26) }), say: ({ I }) => (Math.abs(I) < 0.01 ? ["Ток жоқ", "Көк ұшқындар – еркін электрондар. Олар иондардың арасында бет-бетімен қозғалады."] : ["Электрондар бір жаққа ағып барады", "Өріс оларды ығыстырады, бұл – электр тогы. Жолай иондарға соғылып, қылды қыздырады."]) },
+  { tab: "side", at: () => [world.lampAt(1)[0], 1.25, world.lampAt(1)[2] ?? 0], shift: [0, 62], room: wireRoom, data: () => ({ I: Math.min(1, world.W.flows[1] / 2.5), heat: Math.min(1, world.W.P[1] / 26) }), say: ({ I }) => (Math.abs(I) < 0.01 ? ["Ток жоқ", "Көк ұшқындар – еркін электрондар. Олар иондардың арасында бет-бетімен қозғалады."] : ["Электрондар бір жаққа ағып барады", "Өріс оларды ығыстырады, бұл – электр тогы. Жолай иондарға соғылып, қылды қыздырады."]) },
+];
+ui.start({ font: ["700 18px Merriweather"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); createDive(ui, world.stage, DOORS, sound); return world; }, tick(dt) { const g = ui.tick(dt); sync(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
