@@ -2,4 +2,4 @@
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
 import { buildLab } from "../ортақ/build.mjs";
-buildLab(dirname(fileURLToPath(import.meta.url)), { title: "Механикалық жұмыс және қуат", place: "Қостанай астық элеваторы", about: "7 және 9-сынып физикасы: механикалық жұмыс, қуат. Қапты өз қолыңмен көтеріп, тасып, арбаны тартып, шығырды іске қосатын 3D зертхана.", font: "Podkova:wght@700&family=Inter:wght@400;600;700", stage: '<div id="over"></div><div id="hands"></div><div id="board"></div>' });
+buildLab(dirname(fileURLToPath(import.meta.url)), { title: "Механикалық жұмыс және қуат", place: "Қостанай астық элеваторы", about: "7-сынып физикасы: механикалық жұмыс, көтеру жұмысы, қуат, қуат пен жылдамдық. Қолмен жұмыс істейтін еркін 3D зертхана.", font: "IBM+Plex+Sans:wght@400;500;600;700", page: "show.html" });
