@@ -493,15 +493,19 @@ function glassJar(parent, r, h, x = 0, y = 0, z = 0) { const g = new THREE.Group
 const signMaps = {}; const signMap = (plus) => (signMaps[plus] ||= drawnTexture(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.fillStyle = plus ? "#cf2f18" : "#1c5fbe"; g.beginPath(); g.arc(32, 32, 29, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 8; g.lineCap = "round"; g.beginPath(); g.moveTo(16, 32); g.lineTo(48, 32); if (plus) { g.moveTo(32, 16); g.lineTo(32, 48); } g.stroke(); }));
 const signSprite = (parent, size = 0.15) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: signMap(true), depthTest: false, toneMapped: false, transparent: true })); s.scale.setScalar(size); s.renderOrder = 12; parent.add(s); return { s, at: (x, y, z) => s.position.set(x, y, z), set(q) { s.visible = !!q; if (q) s.material.map = signMap(q > 0); } }; };
 
+/* Толқын ұзындығының түсі: CIE 1931 қисықтарының жуықтауы, сызықтық RGB */
+const bell = (x, m, a, b) => Math.exp(-0.5 * ((x - m) / (x < m ? a : b)) ** 2), inUnit = (v) => Math.min(1, Math.max(0, v));
+const cieRgb = (nm) => { const X = 1.056 * bell(nm, 599.8, 37.9, 31) + 0.362 * bell(nm, 442, 16, 26.7) - 0.065 * bell(nm, 501.1, 20.4, 26.2), Y = 0.821 * bell(nm, 568.8, 46.9, 40.5) + 0.286 * bell(nm, 530.9, 16.3, 31.1), Z = 1.217 * bell(nm, 437, 11.8, 36) + 0.681 * bell(nm, 459, 26, 13.8); return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z]; };
+/* Ең жарық құраушысы 1-ге тең; көрінетін аймақтың шетінде күңгірттенеді */
+const spectral = (nm) => { const c = cieRgb(nm).map((v) => Math.max(0, v)), top = Math.max(...c, 1e-6), dim = nm > 650 ? 1 - (nm - 650) / 130 : nm < 420 ? 0.6 + (nm - 390) / 75 : 1; return c.map((v) => v / top * Math.min(1, Math.max(0.4, dim))); };
+/* Сызықтық RGB → 0–255 */
+const css = (c) => c.map((v) => Math.round(255 * inUnit(v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)));
+
 /* Дисперсия мен интерференция */
+
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), RAD = Math.PI / 180;
 /* Коши формуласы: n = A + B/λ², λ – микрометр */
 const GLASS = { crown: { name: "Крон", A: 1.5046, B: 0.0042 }, flint: { name: "Флинт", A: 1.728, B: 0.01342 }, water: { name: "Су", A: 1.324, B: 0.0031 } }, RED_NM = 656, VIOLET_NM = 410, index = (kind, nm) => GLASS[kind].A + GLASS[kind].B / (nm / 1000) ** 2;
-/* Толқын ұзындығының түсі: CIE 1931 қисықтарының жуықтауы, сызықтық RGB */
-const bell = (x, m, a, b) => Math.exp(-0.5 * ((x - m) / (x < m ? a : b)) ** 2);
-const raw = (nm) => { const X = 1.056 * bell(nm, 599.8, 37.9, 31) + 0.362 * bell(nm, 442, 16, 26.7) - 0.065 * bell(nm, 501.1, 20.4, 26.2), Y = 0.821 * bell(nm, 568.8, 46.9, 40.5) + 0.286 * bell(nm, 530.9, 16.3, 31.1), Z = 1.217 * bell(nm, 437, 11.8, 36) + 0.681 * bell(nm, 459, 26, 13.8); return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z]; };
-const spectral = (nm) => { const c = raw(nm).map((v) => Math.max(0, v)), top = Math.max(...c, 1e-6), dim = nm > 650 ? 1 - (nm - 650) / 130 : nm < 420 ? 0.6 + (nm - 390) / 75 : 1; return c.map((v) => v / top * clamp(dim, 0.4, 1)); };
-const css = (c) => c.map((v) => Math.round(255 * clamp(v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055, 0, 1)));
 /* Снелл заңы векторлық түрде: d – бағыт, m – сәулеге қарсы нормаль, r = n₁/n₂ */
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1], along = (p, d, t) => [p[0] + d[0] * t, p[1] + d[1] * t];
 const bendRay = (d, m, r) => { const c = -dot(d, m), k = 1 - r * r * (1 - c * c); if (k < 0) return null; const q = r * c - Math.sqrt(k); return [r * d[0] + q * m[0], r * d[1] + q * m[1]]; };
@@ -518,13 +522,14 @@ const bow = (n) => { let best = 0, at = 0; for (let b = 0; b < 1; b += 0.002) { 
 const LASER = { red: 650, green: 530, blue: 450 }, step = (nm, d, L) => nm * L / d / 1000, gap = (y, nm, d, L) => y / step(nm, d, L), light = (diff) => Math.cos(Math.PI * diff) ** 2;
 /* Сабын қабыршағы: алдыңғы бетте жарты толқын жоғалады; u: 0 – төменгі шеті, 1 – жоғарғы шеті */
 const FILM_N = 1.33, film = (d, nm) => Math.sin(2 * Math.PI * FILM_N * d / nm) ** 2, thick = (u, thin) => { const top = 420 * (1 - thin) ** 2, low = 950 - 330 * thin; return low + (top - low) * u ** 0.85; };
-const WHITE = [0, 1, 2].map((i) => { let s = 0; for (let l = 400; l <= 700; l += 10) s += raw(l)[i]; return s; });
-const filmTone = (d, light) => { if (light !== "white") return spectral(LASER[light]).map((v) => v * film(d, LASER[light])); const c = [0, 0, 0]; for (let l = 400; l <= 700; l += 10) { const f = film(d, l), q = raw(l); for (let i = 0; i < 3; i++) c[i] += q[i] * f; } return c.map((v, i) => clamp(v / WHITE[i], 0, 1)); };
+const WHITE = [0, 1, 2].map((i) => { let s = 0; for (let l = 400; l <= 700; l += 10) s += cieRgb(l)[i]; return s; });
+const filmTone = (d, light) => { if (light !== "white") return spectral(LASER[light]).map((v) => v * film(d, LASER[light])); const c = [0, 0, 0]; for (let l = 400; l <= 700; l += 10) { const f = film(d, l), q = cieRgb(l); for (let i = 0; i < 3; i++) c[i] += q[i] * f; } return c.map((v, i) => clamp(v / WHITE[i], 0, 1)); };
 
 
 /* Кешкі шатыр іші: баяу аккорд, алыстағы ду */
 const evening = (a) => { const hum = () => { if (a.ready && !document.hidden) a.burst(240, 200, 3.2, 0.008, 0.4); setTimeout(hum, 3400); }, chord = () => { if (a.ready && !document.hidden) [262, 330, 392, 494].forEach((f, i) => a.tone("sine", f, f, 2.6, 0.0045, i * 0.35)); setTimeout(chord, 9000); }; setTimeout(hum, 300); setTimeout(chord, 1500); };
 function createSound() { const a = createAudio(evening); return Object.assign(a, { knob: () => a.tone("triangle", 520, 400, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); a.tone("sine", 520, 780, 0.07, 0.05); }, pop: () => { a.burst(2400, 900, 0.06, 0.12); a.tone("sine", 700, 1300, 0.09, 0.05); }, done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }
+
 
 
 

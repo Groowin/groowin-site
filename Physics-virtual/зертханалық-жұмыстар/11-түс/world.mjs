@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { rounded, placed, joined, addMesh, seeded, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
 import { backdrop, cord, grabArea, grainy, metal, tabViews } from "../ортақ/real-kit.mjs";
-import { APEX, RAD, SIDE, clamp, css, filmTone, light, spectral, thick } from "./model.mjs";
+import { css, spectral } from "../ортақ/spectrum.mjs";
+import { APEX, RAD, SIDE, clamp, filmTone, light, thick } from "./model.mjs";
 /* Хан Шатыр, кеш: торлы мөлдір шатыр, жылы шамдар, жылтыр еден */
 export const PRISM = [-0.75, 2.25], ARC = 2.15, DROP = [0.95, 2.1], DROP_R = 0.92, SLITS = [-1.75, 1.5], MM = 0.1, METRE = 1.15, FILM = [-0.55, 1.65], FILM_R = 1.05, WAVES = 48;
 const tentDice = seeded(57);

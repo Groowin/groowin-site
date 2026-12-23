@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as M from "./model.mjs";
+import { spectral } from "../ортақ/spectrum.mjs";
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ${b}`);
 test("күлгін жарық қызылдан күштірек сынады, флинт кронға қарағанда көбірек жіктейді", () => { const wide = (k) => M.prism(0, M.index(k, M.RED_NM)).angle - M.prism(0, M.index(k, M.VIOLET_NM)).angle; assert.ok(wide("crown") > 0.4 && wide("flint") > 2 * wide("crown")); });
 test("ең аз ауытқу формуласымен сәйкес", () => { const n = 1.6; let least = 180; for (let t = -40; t < 50; t += 0.25) { const p = M.prism(t, n); if (p.angle !== null && p.face !== 1) least = Math.min(least, -p.angle > 0 ? -p.angle : 180); } near(least, 2 * Math.asin(n * Math.sin(M.APEX / 2 * M.RAD)) / M.RAD - M.APEX, 0.05); });
 test("кемпірқосақ бұрыштары: қызыл 42°, күлгін 41°-тан кіші", () => { const r = M.bow(M.index("water", M.RED_NM)), v = M.bow(M.index("water", M.VIOLET_NM)); near(r.angle, 42.3, 0.3); assert.ok(v.angle < 41 && r.b > 0.84 && r.b < 0.88); });
 test("Юнг: Δx = λL/d, жол айырмасы бүтін болса жарық, жартылай болса қараңғы", () => { near(M.step(500, 0.5, 2), 2); near(M.light(M.gap(4, 500, 0.5, 2)), 1); near(M.light(M.gap(3, 500, 0.5, 2)), 0); });
 test("қабыршақ: өте жұқа жері қара, λ/4n жері жарық", () => { assert.ok(Math.max(...M.filmTone(4, "white")) < 0.03); near(M.film(650 / 4 / M.FILM_N, 650), 1); assert.ok(M.thick(1, 1) < 1 && M.thick(0, 0.5) > M.thick(1, 0.5)); });
-test("түстер: 650 нм қызыл, 530 нм жасыл, 450 нм көк", () => { for (const [k, i] of [["red", 0], ["green", 1], ["blue", 2]]) { const c = M.spectral(M.LASER[k]); assert.equal(c.indexOf(Math.max(...c)), i); } });
+test("түстер: 650 нм қызыл, 530 нм жасыл, 450 нм көк", () => { for (const [k, i] of [["red", 0], ["green", 1], ["blue", 2]]) { const c = spectral(M.LASER[k]); assert.equal(c.indexOf(Math.max(...c)), i); } });

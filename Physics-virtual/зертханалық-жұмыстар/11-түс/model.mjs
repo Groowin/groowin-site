@@ -1,12 +1,8 @@
 /* Дисперсия мен интерференция */
+import { cieRgb, spectral } from "../ортақ/spectrum.mjs";
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), RAD = Math.PI / 180;
 /* Коши формуласы: n = A + B/λ², λ – микрометр */
 export const GLASS = { crown: { name: "Крон", A: 1.5046, B: 0.0042 }, flint: { name: "Флинт", A: 1.728, B: 0.01342 }, water: { name: "Су", A: 1.324, B: 0.0031 } }, RED_NM = 656, VIOLET_NM = 410, index = (kind, nm) => GLASS[kind].A + GLASS[kind].B / (nm / 1000) ** 2;
-/* Толқын ұзындығының түсі: CIE 1931 қисықтарының жуықтауы, сызықтық RGB */
-const bell = (x, m, a, b) => Math.exp(-0.5 * ((x - m) / (x < m ? a : b)) ** 2);
-const raw = (nm) => { const X = 1.056 * bell(nm, 599.8, 37.9, 31) + 0.362 * bell(nm, 442, 16, 26.7) - 0.065 * bell(nm, 501.1, 20.4, 26.2), Y = 0.821 * bell(nm, 568.8, 46.9, 40.5) + 0.286 * bell(nm, 530.9, 16.3, 31.1), Z = 1.217 * bell(nm, 437, 11.8, 36) + 0.681 * bell(nm, 459, 26, 13.8); return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z]; };
-export const spectral = (nm) => { const c = raw(nm).map((v) => Math.max(0, v)), top = Math.max(...c, 1e-6), dim = nm > 650 ? 1 - (nm - 650) / 130 : nm < 420 ? 0.6 + (nm - 390) / 75 : 1; return c.map((v) => v / top * clamp(dim, 0.4, 1)); };
-export const css = (c) => c.map((v) => Math.round(255 * clamp(v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055, 0, 1)));
 /* Снелл заңы векторлық түрде: d – бағыт, m – сәулеге қарсы нормаль, r = n₁/n₂ */
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1], along = (p, d, t) => [p[0] + d[0] * t, p[1] + d[1] * t];
 export const bendRay = (d, m, r) => { const c = -dot(d, m), k = 1 - r * r * (1 - c * c); if (k < 0) return null; const q = r * c - Math.sqrt(k); return [r * d[0] + q * m[0], r * d[1] + q * m[1]]; };
@@ -23,5 +19,5 @@ export const bow = (n) => { let best = 0, at = 0; for (let b = 0; b < 1; b += 0.
 export const LASER = { red: 650, green: 530, blue: 450 }, step = (nm, d, L) => nm * L / d / 1000, gap = (y, nm, d, L) => y / step(nm, d, L), light = (diff) => Math.cos(Math.PI * diff) ** 2;
 /* Сабын қабыршағы: алдыңғы бетте жарты толқын жоғалады; u: 0 – төменгі шеті, 1 – жоғарғы шеті */
 export const FILM_N = 1.33, film = (d, nm) => Math.sin(2 * Math.PI * FILM_N * d / nm) ** 2, thick = (u, thin) => { const top = 420 * (1 - thin) ** 2, low = 950 - 330 * thin; return low + (top - low) * u ** 0.85; };
-const WHITE = [0, 1, 2].map((i) => { let s = 0; for (let l = 400; l <= 700; l += 10) s += raw(l)[i]; return s; });
-export const filmTone = (d, light) => { if (light !== "white") return spectral(LASER[light]).map((v) => v * film(d, LASER[light])); const c = [0, 0, 0]; for (let l = 400; l <= 700; l += 10) { const f = film(d, l), q = raw(l); for (let i = 0; i < 3; i++) c[i] += q[i] * f; } return c.map((v, i) => clamp(v / WHITE[i], 0, 1)); };
+const WHITE = [0, 1, 2].map((i) => { let s = 0; for (let l = 400; l <= 700; l += 10) s += cieRgb(l)[i]; return s; });
+export const filmTone = (d, light) => { if (light !== "white") return spectral(LASER[light]).map((v) => v * film(d, LASER[light])); const c = [0, 0, 0]; for (let l = 400; l <= 700; l += 10) { const f = film(d, l), q = cieRgb(l); for (let i = 0; i < 3; i++) c[i] += q[i] * f; } return c.map((v, i) => clamp(v / WHITE[i], 0, 1)); };
