@@ -53,7 +53,7 @@ function move(dt) {
 const sync = () => { const p = passed(S.wall, S.grid), d = flightLen(); Object.assign(world.W, { y: S.q.y, trace: S.trace, e: S.seen !== "b", b: S.seen !== "e", wall: S.wall, grid: S.grid, turn: S.turn, ph: S.wph, out: p.amp, dir: p.dir, gauge: `${plain(signal() * 100, 0)} %`, khz: S.khz, sing: S.sing, loud: S.sing ? tuned() : 0, spin: S.spin, jet: S.jet, blip: S.last ? [S.last[0], S.last[1], clamp(1.15 - S.age / 6, 0.35, 1)] : [0, 0, 0], go: S.fly >= 0 && S.fly < d ? S.fly : -1, back: S.fly >= d ? S.fly - d : -1 }); };
 function readings() {
   const t = ui.F.chapter, at = (...p) => world.screen(...p), [title, text, tone] = tell[t](); ui.say(title, text, tone);
-  if (t === "birth") { ui.tag("fe", at(2.7, 2.2, 0), S.seen !== "b" ? "E – электр өрісі" : "", RED); ui.tag("fb", at(2.3, AXIS_Y - 0.5, 0.9), S.seen !== "e" ? "B – магнит өрісі" : "", BLUE); ui.tag("cc", at(2.2, 2.98, 0), "c = 300 000 км/с", INK); }
+  if (t === "birth") { ui.tag("fe", at(2.7, 2.2, 0), S.seen !== "b" ? "E – электр өрісі" : "", RED); ui.tag("fb", at(2.3, AXIS_Y - 0.5, 0.9), S.seen !== "e" ? "B – магнит өрісі" : "", BLUE); }
   if (t === "gate") { ui.tag("sd", at(FROM - 0.1, 2.15, 0), "таратқыш", INK); ui.tag("rc", at(HORN + 0.1, 2.3, 0), "қабылдағыш", INK); }
   if (t === "radio") { ui.tag("sm", at(-0.1, 2.95, 0), S.sing ? "дыбыс толқынның биіктігін өзгертеді" : "биіктігі тұрақты толқын", RED); ui.tag("mc", at(-1.15, 0.28, 1.05), "микрофон", INK); }
   if (t === "radar") ui.tag("km", at(S.jet[0], FLY_Y + 0.42, S.jet[1]), unit(kmOf(S.jet), "км"), GOLD);

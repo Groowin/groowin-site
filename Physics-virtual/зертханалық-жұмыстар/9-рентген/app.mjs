@@ -40,9 +40,9 @@ const hand = {
 function sync() { Object.assign(world.W, { kV: S.kV, heat: S.heat / 100, bag: S.bag, energy: S.energy, x: S.x, seen: S.seen, mat: S.mat, mm: S.mm, deg: S.deg, peak: peakNow() }); const now = ui.F.chapter === "crystal" && peakNow() > 0.6; if (now && !bright) sound.match(); bright = now; }
 function readings() {
   const t = ui.F.chapter, at = (...p) => world.screen(...p), [title, text, tone] = tell[t](); ui.say(title, text, tone);
-  if (t === "tube") { ui.tag("kt", at(-1.35, LAMP[1] + 0.82, 0), "катод –", BLUE); ui.tag("an", at(1.35, LAMP[1] + 0.82, 0), "анод +", RED); ui.tag("rx", at(1.75, 1.2, 0), "рентген сәулесі", GREEN); ui.tag("uu", at(RAIL[0] - 0.8, RAIL[1] - 0.24, 0.55), unit(S.kV, "кВ"), INK); }
+  if (t === "tube") { ui.tag("kt", at(-1.35, LAMP[1] + 0.82, 0), "катод –", BLUE); ui.tag("an", at(1.35, LAMP[1] + 0.82, 0), "анод +", RED); ui.tag("rx", at(1.75, 1.2, 0), "рентген сәулесі", GREEN); }
   if (t === "scan") ui.tag("mn", at(1.72, 1.86, -0.3), S.seen > 0.98 ? "сурет дайын" : S.seen > 0 ? "сканерлеу…" : "сурет әлі жоқ", INK);
-  if (t === "shield") { ui.tag("sr", at(-2.1, WEDGE[1] + 0.56, 0), "рентген, 60 кэВ", INK); ui.tag("wd", at(WEDGE[0] + 0.9, WEDGE[1] + 0.38, 0.2), `${HALF[S.mat].name.split(",")[0].toLowerCase()}, ${unit(S.mm, "мм", 1)}`, BLUE); }
+  if (t === "shield") { ui.tag("sr", at(-2.1, WEDGE[1] + 0.56, 0), "рентген, 60 кэВ", INK); }
   if (t === "crystal") { const a = 2 * S.deg * turnRad; ui.tag("th", at(XTAL[0] - 0.75, XTAL[1] + 0.3, 0), `θ = ${plain(S.deg, 1)}°`, INK); ui.tag("dt", at(XTAL[0] + Math.cos(a + 0.2) * (ARC + 0.3), XTAL[1] + Math.sin(a + 0.2) * (ARC + 0.3), 0), `2θ = ${plain(2 * S.deg, 0)}°`, BLUE); }
 }
 ui.start({ font: ["700 18px 'Exo 2'"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); sync(); world.tick(g, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

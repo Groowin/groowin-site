@@ -44,8 +44,8 @@ function move(dt) {
 function push() { const t = ui.F.chapter, two = t === "kick"; Object.assign(world.W, { x: S.x, m: S.m, burn: S.burn, time: S.time, v: speed1(), F: S.F, xs: two ? S.ps : S.xs, ms: two ? [S.a, S.b] : [S.m1, S.m2], vs: S.met === "ready" ? [S.v1, 0] : S.vs, kind: S.kind, ks: S.ks, fuel: (S.fuel - S.burnt) / 100, on: S.on, km: fast4(), u: S.u }); }
 function readings() {
   const t = ui.F.chapter, [title, text, tone] = tell[t](), at = (...p) => world.screen(...p), near = (x) => Math.abs(x) < EDGE; ui.say(title, text, tone);
-  if (t === "push") { ui.tag("v", at(S.x, Y0 + 1.05, 0.3), S.time && near(S.x) ? `v ${ms(speed1())}` : "", GOLD); ui.tag("m", at(S.x, Y0 - 0.72, 0.3), near(S.x) ? kg(S.m) : ""); }
-  if (t === "crash" || t === "kick") { const kicking = t === "kick", xs = kicking ? S.ps : S.xs, vs = kicking ? S.ks : S.met === "ready" ? [S.v1, 0] : S.vs, mm = kicking ? [S.a, S.b] : [S.m1, S.m2]; xs.forEach((x, i) => { ui.tag(`v${i}`, at(x, Y0 + 1.05, 0.3), near(x) ? `v${"₁₂"[i]} ${ms(vs[i])}` : "", GOLD); ui.tag(`m${i}`, at(x, Y0 - 0.72, 0.3), near(x) ? kg(mm[i]) : "", i ? RED : LILAC); }); }
+  if (t === "push") { ui.tag("v", at(S.x, Y0 + 1.05, 0.3), S.time && near(S.x) ? `v ${ms(speed1())}` : "", GOLD); }
+  if (t === "crash" || t === "kick") { const kicking = t === "kick", xs = kicking ? S.ps : S.xs, vs = kicking ? S.ks : S.met === "ready" ? [S.v1, 0] : S.vs, mm = kicking ? [S.a, S.b] : [S.m1, S.m2]; xs.forEach((x, i) => { ui.tag(`v${i}`, at(x, Y0 + 1.05, 0.3), near(x) ? `v${"₁₂"[i]} ${ms(vs[i])}` : "", GOLD); }); }
   if (t === "rocket") { ui.tag("u", at(NOZZLE, Y0 - 0.72, 0), S.on ? `u ${km(S.u)}` : "", RED); ui.tag("q", at(0.1, Y0 - 0.68, 0), `отын ${tn(S.fuel - S.burnt)}`, GOLD); }
 }
 ui.start({ font: ["700 18px Play"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

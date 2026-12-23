@@ -48,6 +48,6 @@ function readings() {
   const t = ui.F.chapter, at = (...p) => world.screen(...p), [title, text, tone1] = tell[t](); ui.say(title, text, tone1);
   if (t === "lute") { ui.tag("nu", at(-1.7, 2.72, 0), S.amp > 0.012 ? `${unit(tone(), "Гц")}, ${S.last > 0.6 ? "қатты" : S.last > 0.3 ? "орташа" : "ақырын"}` : "", RED); ui.tag("ln", at(BRIDGE + S.l * PER_L / 2, STRING_Y - 0.42, 0.1), `тербелетін бөлігі ${unit(S.l * 100, "см")}`, GOLD); }
   if (t === "echo") ui.tag("sm", at(MAN_X + (FAR_M - S.s / 2) * PER_M3, 0.12, 1.3), unit(S.s, "м"), GOLD);
-  if (t === "column") { ui.tag("fk", at(TUBE_X + 1.62, TUBE_TOP + 0.62, 0), unit(freq(), "Гц"), RED); ui.tag("vol", at(TUBE_X + 0.95, 1.6, 0.2), S.live > 0.03 ? `қаттылығы ${unit(loud() * 100, "%")}` : "", order(S.col, freq()) ? GREEN : INK); }
+  if (t === "column") { ui.tag("vol", at(TUBE_X + 0.95, 1.6, 0.2), S.live > 0.03 ? `қаттылығы ${unit(loud() * 100, "%")}` : "", order(S.col, freq()) ? GREEN : INK); }
 }
 ui.start({ font: ["700 18px 'Inter'"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); sync(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

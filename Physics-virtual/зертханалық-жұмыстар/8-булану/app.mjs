@@ -92,7 +92,7 @@ function push() {
 function readings() {
   const t = ui.F.chapter, [title, text, tone] = tell[t](), at = (...p) => world.screen(...p); ui.say(title, text, tone);
   if (t === "evap") { ui.tag("e0", at(LEFT_X, 2.35, 0), `су, 20 °C: −${gram(START_G - S.m[0], 1)}`, BLUE); ui.tag("e1", at(RIGHT_X, 2.35, 0), `${LIQ[S.liq].toLowerCase()}, ${deg(S.warm)}: −${gram(START_G - S.m[1], 1)}`, RED); ui.tag("wind", at(world.at.fan()[0], 2.2, 0), S.wind > 0.1 ? mps(S.wind) : "", GOLD); }
-  if (t === "boil") { ui.tag("bt", at(-1.05, world.at.heat(S.t), 0), deg(S.t), RED); ui.tag("bp", at(1.55, 1.42, 0), kpa(S.p), BLUE); ui.tag("top", at(1.6, 0.75, 0), `қайнау температурасы ${deg(satT(S.p))}`, GREEN); }
+  if (t === "boil") { ui.tag("bt", at(-1.05, world.at.heat(S.t), 0), deg(S.t), RED); ui.tag("top", at(1.6, 0.75, 0), `қайнау температурасы ${deg(satT(S.p))}`, GREEN); }
   if (t === "steam") { ui.tag("bath", at(COOL_X, 0.32, 0.9), `салқын су ${deg(20 + bathWarm(S.q))}`, BLUE); ui.tag("still", at(STILL_X, 1.25, 0.6), S.fire ? "бу" : "", RED); }
   if (t === "humid") { const tw = wetBulb(S.air, humidity(S.rho, S.air)); ui.tag("dry", at(1.32, 3.02, 0), `құрғақ ${deg(S.air)}`, RED); ui.tag("wet", at(2.2, 3.02, 0), `ылғал ${deg(tw)}`, BLUE); }
   if (t === "dew") { ui.tag("ct", at(0.62, world.at.cup(S.cup), 0), deg(S.cup, 1), RED); ui.tag("hy", at(1.8, 1.78, 0), `φ = ${pct(S.phi)}`, GOLD); }

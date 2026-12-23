@@ -41,6 +41,6 @@ function readings() {
   if (t === "race") KINDS.forEach((k, i) => { ui.tag(`n${i}`, at(RACE[i], TOP2 + 0.95, 0), S.times[i] ? `${LIQUIDS[k].name} ${sec(S.times[i])}` : LIQUIDS[k].name, [BLUE, "", "#a35f00"][i]); });
   if (t === "stokes") { const y = TOP2 - S.one.y * PER_M2, k = 1.15, m = weight(S.r); ui.tag("m", at(ONE_X + 0.42, y - k * 0.95, 0.75), "mg", RED); ui.tag("a", at(ONE_X - 0.5, y + 0.12 + buoyancy(S.r, q().rho) / m * k, 0.75), "Fₐ", BLUE); const c = drag(S.r, S.one.v, q()) / m; ui.tag("c", at(ONE_X + 0.55, y + 0.1 + c * k, 0.75), c > 0.05 ? "Fc" : "", GREEN); ui.tag("v", at(1.65, 1.62, 0.3), `v ${plain(S.one.v * 100, 1)} см/с`); }
   if (t === "warm") ui.tag("l", at(1.38, 0.08 + S.ml / CUP_ML * 0.82, 0), S.ml > 1 ? `${Math.round(S.ml)} мл` : "", "#a35f00");
-  if (t === "layers") ui.tag("r", at(-0.4, PIPE2_Y + BORE_R + 0.35, 0), `Re ${sep(re())}`, re() > CRITICAL ? RED : BLUE);
+ 
 }
 ui.start({ font: ["700 18px Noto Serif"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

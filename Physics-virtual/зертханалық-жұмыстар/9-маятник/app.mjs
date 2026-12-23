@@ -44,12 +44,12 @@ function move(dt) {
   if (t === "energy" && S.hold !== "heavy") S.e = swing(S.e, 1, 9.8, MEDIA[S.media].drag, dt);
 }
 const parts = () => { const q = energyOf(S.e); return [q.p, q.k, Math.max(0, S.media === "none" ? 0 : S.total - q.p - q.k)]; };
-const sync = () => { const t = ui.F.chapter; Object.assign(world.W, { a: t === "energy" ? S.e.a : S.p.a, l: S.l, heavy: S.heavy ? 1.35 : 0.85, sec: S.own, faceT: `T = ${plain(period(), 2)} с`, real: `${plain(S.real, 1)} с`, own: `${S.own} с`, loads: S.loads.map((q, i) => ({ x: q.x, ...spec(i) })), faces: [0, 1].map((i) => `${plain(springT(spec(i).m, spec(i).k), 2)} с`), phi: S.phi, bob: shadow(ORBIT, S.psi), same: S.same, e: parts().map((v) => v / FULL), v: S.e.w, media: S.media }); };
+const sync = () => { const t = ui.F.chapter; Object.assign(world.W, { a: t === "energy" ? S.e.a : S.p.a, l: S.l, heavy: S.heavy ? 1.35 : 0.85, sec: S.own, real: `${plain(S.real, 1)} с`, own: `${S.own} с`, loads: S.loads.map((q, i) => ({ x: q.x, ...spec(i) })), faces: [0, 1].map((i) => `${plain(springT(spec(i).m, spec(i).k), 2)} с`), phi: S.phi, bob: shadow(ORBIT, S.psi), same: S.same, e: parts().map((v) => v / FULL), v: S.e.w, media: S.media }); };
 function readings() {
   const t = ui.F.chapter, at = (...p) => world.screen(...p), [title, text, tone] = tell[t](); ui.say(title, text, tone);
-  if (t === "thread") { ui.tag("real", at(1.7, 1.72, 0.05), "шын уақыт", GREEN); ui.tag("own", at(1.7, 1.02, 0.05), "біздің сағат", RED); ui.tag("per", at(1.7, 2.52, 0.05), "период", INK); }
+  if (t === "thread") { ui.tag("real", at(1.7, 1.72, 0.05), "шын уақыт", GREEN); ui.tag("own", at(1.7, 1.02, 0.05), "біздің сағат", RED); }
   if (t === "spring") [0, 1].forEach((i) => { const q = spec(i); ui.tag(`s${i}`, at(SPRING_X[i], 0.62, 0.45), `${unit(q.m, "кг", 1)}, ${unit(q.k, "Н/м")}`, i ? GOLD : INK); });
   if (t === "shade") ui.tag("pt", at(0.55, 3.05 - BOB_L3 * 0.35, TABLE_C[2]), "маятник, T = 2 с", BLUE);
-  if (t === "energy") { const q = parts(); [["потенциалдық", BLUE, -2.55], ["кинетикалық", GREEN, -2], ["жылу", "#8a3a06", -1.45]].forEach(([name, color, x], i) => { ui.tag(`e${i}`, at(x, 2.5 + (i === 1 ? 0.24 : 0), 0.1), name, color); ui.tag(`v${i}`, at(x, 0.02, 0.45), unit(q[i], "Дж", 1), color); }); }
+  if (t === "energy") { [["потенциалдық", BLUE, -2.55], ["кинетикалық", GREEN, -2], ["жылу", "#8a3a06", -1.45]].forEach(([name, color, x], i) => { ui.tag(`e${i}`, at(x, 2.5 + (i === 1 ? 0.24 : 0), 0.1), name, color); }); }
 }
 ui.start({ font: ["700 18px 'EB Garamond'"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); sync(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

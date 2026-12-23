@@ -90,10 +90,10 @@ function push() {
 }
 function readings() {
   const t = ui.F.chapter, [title, text, tone] = tell[t](), at = (...p) => world.screen(...p); ui.say(title, text, tone);
-  if (t === "kin") { ui.tag("n", at(0, 2.5, 0), `${S.count}·10²² молекула`, BLUE); ui.tag("v", at(0, -0.2, 1.1), `орташа жылдамдық ${Math.round(speedOf(S.kind, S.T) / 10) * 10} м/с`, GREEN); ui.tag("kp", at(-2.1, 2.68, 0), kpa(kinetic(S.count, S.T)), RED); }
-  if (t === "iso") { ui.tag("pb", at(-2.35, 2.83, 0), kpa(boyle(S.work, S.V)), RED); ui.tag("vb", at(plungerX(S.V), 2.12, 0), ml(S.V), BLUE); }
+  if (t === "kin") { ui.tag("n", at(0, 2.5, 0), `${S.count}·10²² молекула`, BLUE); ui.tag("v", at(0, -0.2, 1.1), `орташа жылдамдық ${Math.round(speedOf(S.kind, S.T) / 10) * 10} м/с`, GREEN); }
+  if (t === "iso") { ui.tag("vb", at(plungerX(S.V), 2.12, 0), ml(S.V), BLUE); }
   if (t === "bar") { const r = world.at.helR(); ui.tag("vh", at(S.hx + r + 0.42, S.hy + (S.spot === "air" ? 0 : 0.62), 0.3), lit(charles(S.V0, S.Th)), BLUE); ui.tag("jn", at(JARS.nitro, 0.02, 0.9), "сұйық азот −196 °C", BLUE); ui.tag("ji", at(JARS.ice, 0.02, 0.9), "мұзды су 0 °C", BLUE); ui.tag("jh", at(JARS.hot, 0.02, 0.9), "ыстық су 90 °C", RED); ui.tag("th", at(S.hx - r - 0.42, S.hy + (S.spot === "air" ? 0 : 0.62), 0.3), cel(S.Th), RED); }
-  if (t === "hor") { ui.tag("pd", at(FLASK[0] + 1.95, 2.12, 0), kpa(tight(S.p0, S.Tf)), RED); ui.tag("cl", at(FLASK[0] - 0.55, 3.66, 0), S.jet > 0.1 ? "газ шығып жатыр" : `клапан ${VALVE} кПа`, GOLD); }
+  if (t === "hor") { ui.tag("cl", at(FLASK[0] - 0.55, 3.66, 0), S.jet > 0.1 ? "газ шығып жатыр" : `клапан ${VALVE} кПа`, GOLD); }
   if (t === "fly") { const y = world.craftY(); ui.tag("fa", at(1.65, y + 4.05, 0), `F Архимед ${kn(lift(S.out, S.high))}`, GREEN); ui.tag("mg", at(1.65, y + 0.72, 0), `ауырлық ${kn(weight(S.Tin, S.men, S.high))}`, RED); ui.tag("ti", at(-1.75, y + 3.2, 0), `іші ${cel(S.Tin)}`, RED); ui.tag("hi", at(-1.35, y + 0.4, 0), met(S.high), BLUE); }
 }
 ui.start({ font: ["700 18px Cuprum"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

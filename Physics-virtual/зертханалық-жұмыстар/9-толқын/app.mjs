@@ -65,7 +65,7 @@ function sync() {
 function readings() {
   const t = ui.F.chapter, at = (...p) => world.screen(...p), [title, text, tone] = tell[t](); ui.say(title, text, tone); const mid = X0 + SEEN / CELLS * LONG * M_X;
   if (t === "travel") { ui.tag("tr", at(mid + 1.75, ROPE_Y - 0.62, 0), "көлденең толқын", BLUE); ui.tag("lo", at(mid + 1.75, SLINKY_Y + 0.45, 0), "бойлық толқын", BLUE); }
-  if (t === "length") { const [a, b, y] = span(); ui.tag("lam", at((a + b) / 2, SOLO_Y + y + 0.22, 0.1), b > a ? (S.fixed ? `λ/2 = ${unit(lamR() / 2, "м", 1)}` : `λ = ${unit(lamR(), "м", 1)}`) : "", RED); ui.tag("len", at(0, 0.35, 0), `арқан ${LONG} м, 1 метрі ${plain(MU, 1)} кг, v = √(F/μ) = ${unit(vel(), "м/с", 1)}`, INK); }
+  if (t === "length") { const [a, b, y] = span(); ui.tag("lam", at((a + b) / 2, SOLO_Y + y + 0.22, 0.1), b > a ? (S.fixed ? `λ/2 = ${unit(lamR() / 2, "м", 1)}` : `λ = ${unit(lamR(), "м", 1)}`) : "", RED); }
   if (t === "pair") { const p = world.at.buoy(); ui.tag("amp", at(p[0], p[1] + 0.62, p[2]), `биіктігі ${unit(here() * 10, "мм")}`, RED); }
 }
 ui.start({ font: ["700 18px 'PT Sans Caption'"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); sync(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
