@@ -1,4 +1,4 @@
-import { LONGEST, angle, between, boatAt, plus, polar, size, sumSize, trim } from "./model.mjs";
+import { LONGEST, angle, between, boatAt, plus, polar, size, trim } from "./model.mjs";
 import { createSound } from "./sound.mjs";
 import { A_TONE, B_TONE, C_TONE, P_TONE, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
@@ -30,7 +30,7 @@ const slider = (k, i, label) => ({ kind: "range", id: `${k}${i ? "dir" : "len"}`
 const ui = createFree({
   id: "vectors", sound, auto, still: true, reset: () => { Object.assign(V, START, { view: "tri", held: "" }); dock(); },
   panel: [{ kind: "choice", id: "rule", label: "Қосу жолы", options: { tri: "Үшбұрыш", par: "Параллелограмм", pro: "Проекция" }, get: () => V.view, set: (v) => { V.view = v; dock(); } }, slider("a", 0, "a модулі"), slider("a", 1, "a бағыты"), slider("b", 0, "b модулі"), slider("b", 1, "b бағыты"), { kind: "push", id: "boat", label: "Қайық", items: { sail: ["Жүзу", sail] } }],
-  side: [{ kind: "plot", id: "chart", x: "a мен b арасындағы бұрыш, °", y: "Қосындының модулі, м" }, { kind: "facts", items: { path: ["Жол a + b (скаляр)", "#d06a00"], disp: ["Орын ауыстыру c (вектор)", C_TONE], dir: ["c бағыты"], proj: ["c проекциялары"] } }],
+  side: [{ kind: "facts", items: { path: ["Жол a + b (скаляр)", "#d06a00"], disp: ["Орын ауыстыру c (вектор)", C_TONE], dir: ["c бағыты"], proj: ["c проекциялары"] } }],
   tips: [() => ({ el: ui.spot(...world.spotAt(world.tipOf("b")), 0.26), round: true, text: "Көрсеткінің ұшындағы түймені ұстап, кез келген жаққа тарт." }), () => ({ el: byId("sail"), text: "Қайық жібер: жүрген жол мен орын ауыстырудың айырмасы көрінеді." }), () => ({ el: byId("rule"), text: "Қосындыны үш жолмен көруге болады." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
 });
 const hand = {
@@ -39,7 +39,6 @@ const hand = {
 };
 function readings() {
   const a = vec("a"), b = vec("b"), c = plus(a, b), n = size(c), full = V.a[0] + V.b[0], moving = V.s > 0, at = moving ? boatAt(a, b, V.s) : c; ui.say(...story()); ui.fact("path", M_(moving ? V.s : full), (moving ? V.s : full) / 1000); ui.fact("disp", M_(size(at)), size(at) / 1000); ui.fact("dir", n > 1 ? `${plain(angle(c), 0)}°` : "–"); ui.fact("proj", `${plain(c[0], 0)}; ${M_(c[1])}`);
-  ui.plots.chart({ runs: [{ points: Array.from({ length: 61 }, (_, i) => [i * 3, sumSize(V.a[0], V.b[0], i * 3)]), color: C_TONE }], xr: [0, 180], yr: [0, 1000], dots: [{ x: arc(), y: n, color: C_TONE, r: 7 }], lines: [{ y: full, text: "a + b", color: P_TONE }] });
   const tag = (id, p, text, tone, dx = 0, dy = 0) => { const [x, y] = world.screen(...world.spotAt(p)); ui.tag(id, [x + dx, y + dy], text, tone); }, mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], from = V.view !== "par" ? a : [0, 0], side = (v) => { const l = size(v) || 1; return [v[1] / l * 62, v[0] / l * 24]; }, turn = Math.sign(a[0] * b[1] - a[1] * b[0]) || 1, put = (id, v, base, tone, sign) => { const [dx, dy] = side(v); tag(id, mid(base, plus(base, v)), size(v) > 60 ? `${id} = ${M_(size(v))}` : "", tone, dx * sign, dy * sign); };
   put("a", a, [0, 0], A_TONE, turn); put("b", b, from, B_TONE, V.view !== "par" ? turn : -turn); const pro = V.view === "pro"; tag("cx", [c[0] / 2, -26], pro && Math.abs(c[0]) > 60 ? `cx = ${M_(c[0])}` : "", P_TONE, 0, 26); tag("cy", [-26, c[1] / 2], pro && Math.abs(c[1]) > 60 ? `cy = ${M_(c[1])}` : "", P_TONE, -52); if (pro) tag("a", [0, 0], ""); put("c", c, [0, 0], C_TONE, V.view === "tri" ? -turn : n > 0 ? 0.01 : 1);
 }

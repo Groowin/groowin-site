@@ -6,10 +6,10 @@ import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 /* run — жіберілген шардың қозғалысы, s — орны, swing — қолдың соңғы жылдамдығы (м/с) */
-const TEAL = "#0c6a58", RUST = "#a8461a", V = { h: 0.05, s: 0, start: 0, run: null, t: 0, over: false, held: "", grab: [], swing: 0, seen: 0, noise: 0, last: 0 }, sound = createSound(), OLD_PACE = [], FLICK = 0.12, POINTS = 60;
+const TEAL = "#0c6a58", RUST = "#a8461a", V = { h: 0.05, s: 0, start: 0, run: null, t: 0, over: false, held: "", grab: [], swing: 0, seen: 0, noise: 0, last: 0 }, sound = createSound(), FLICK = 0.12, POINTS = 60;
 let world, clock = 0; const cmText = (v) => `${plain(v * 100).replace(/,0$/, "")}\u00a0см`, ms2 = (v) => `${plain(v, 2)}\u00a0м/с²`, sec = (v) => `${plain(v, 2)}\u00a0с`;
 const curve = (f, upTo) => (V.run ? Array.from({ length: POINTS + 1 }, (_, i) => [upTo * i / POINTS, f(V.run, upTo * i / POINTS)]) : []);
-const keepRun = () => { if (!V.run || V.t < 0.4) return; const name = `h = ${cmText(V.run.h)}${V.run.v0 < 0 ? ", жоғары" : ""}`; ui.keep({ name, points: curve(placeAt, V.t) }); const i = OLD_PACE.findIndex((r) => r.name === name); if (i >= 0) OLD_PACE.splice(i, 1); OLD_PACE.push({ name, points: curve(speedAt, V.t) }); OLD_PACE.splice(0, OLD_PACE.length - 3); };
+const keepRun = () => { if (!V.run || V.t < 0.4) return; const name = `h = ${cmText(V.run.h)}${V.run.v0 < 0 ? ", жоғары" : ""}`; ui.keep({ name, points: curve(speedAt, V.t) }); };
 /* Шарды қайтадан бастапқы орнына қояды */
 function ready(s = V.start) { keepRun(); Object.assign(V, { run: null, s, start: s, t: 0, over: false, seen: 0 }); }
 function release(v0 = 0) { if (V.run) ready(); V.start = V.s; V.run = makeRun(V.s, v0, V.h); V.t = 0; V.over = false; V.seen = 0; ui.F.live = true; ui.F.paused = false; sound.lift(); }
@@ -26,9 +26,9 @@ function story() {
   return ["Теңүдемелі қозғалыс", `Жылдамдығы әр секунд сайын ${plain(a, 2)} м/с-қа артады. Сары шарлар – әр 0,5 с сайынғы орны.`, TEAL];
 }
 const ui = createFree({
-  id: "accel", sound, auto, reset: () => { V.run = null; Object.assign(V, { h: 0.05, held: "" }); ready(0); OLD_PACE.length = 0; ui.F.old = []; },
+  id: "accel", sound, auto, reset: () => { V.run = null; Object.assign(V, { h: 0.05, held: "" }); ready(0); ui.F.old = []; },
   panel: [{ kind: "range", id: "height", label: "Науаның биіктігі h", min: H.min * 100, max: H.max * 100, step: 1, get: () => Math.round(V.h * 100), set: (v) => tilt(v / 100), show: () => cmText(V.h) }, { kind: "range", id: "from", label: "Бастапқы орны", min: 0, max: 150, step: 5, get: () => Math.round(V.start * 100), set: (v) => ready(v / 100), show: () => cmText(V.start) }, { kind: "push", id: "let-go", label: "Шар", items: { drop: ["Жіберу", () => { if (V.run) ready(); release(); }], push: ["Жоғары итеру", () => { ready(V.start < 0.5 ? 1.4 : V.start); release(-0.9); }], place: ["Орнына қою", () => ready()] } }],
-  side: [{ kind: "plot", id: "way", x: "t, с", y: "Орны s, м" }, { kind: "plot", id: "rate", x: "t, с", y: "Жылдамдығы v, м/с" }, { kind: "facts", items: { a: ["Үдеуі a", TEAL], v: ["Жылдамдығы v", RUST], t: ["Уақыты t"] } }],
+  side: [{ kind: "plot", id: "rate", x: "t, с", y: "Жылдамдығы v, м/с" }, { kind: "facts", items: { a: ["Үдеуі a", TEAL], v: ["Жылдамдығы v", RUST], t: ["Уақыты t"] } }],
   tips: [() => { const [x, y] = ballAt(V.s, V.h); return { el: ui.spot(x, y, 0, 0.32), round: true, text: "Шарды ұстап апарып, жібер. Сілтесең, жылдамдықпен кетеді." }; }, () => ({ el: ui.spot(TOP_X + 0.2, 0.5 + V.h * 4.4, 0, 0.4), round: true, text: "Науаның шетін көтеріп-түсір." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
 });
 const scaleM = () => { const a = ballAt(0, V.h), b = ballAt(1, V.h), p = world.screen(...a), q = world.screen(...b); return q[0] - p[0]; }, hand = {
@@ -38,8 +38,8 @@ const scaleM = () => { const a = ballAt(0, V.h), b = ballAt(1, V.h), p = world.s
   up() { const what = V.held; V.held = ""; if (what === "ball") { const idle = performance.now() - V.last > 90, v0 = idle || Math.abs(V.swing) < FLICK ? 0 : clamp(V.swing, -PUSH_MAX, PUSH_MAX); release(v0); } ui.refresh(); },
 };
 function readings() {
-  const a = accel(V.h), v = V.run ? speedAt(V.run, V.t) : 0; ui.say(...story()); ui.clock(sec(V.t)); ui.fact("a", ms2(a), a / accel(H.max)); ui.fact("v", `${plain(v, 2)}\u00a0м/с`, Math.abs(v) / 1.8); ui.fact("t", sec(V.t)); if (!ui.F.old.length) OLD_PACE.length = 0;
-  const marks = V.run ? beats(V.run, V.t) : []; ui.plots.way({ runs: [...ui.F.old, { points: curve(placeAt, V.t), color: TEAL }], xr: [0, 5], yr: [0, TAPE], dots: marks.map((s, i) => ({ x: i * BEAT, y: s, r: 4.5, color: "#e08a1e" })) }); ui.plots.rate({ runs: [...OLD_PACE.map((r) => ({ points: r.points, ghost: true, name: "" })), { points: curve(speedAt, V.t), color: RUST }], xr: [0, 5], yr: [-1, 2], lines: [{ y: 0, text: "", color: "#a08d78" }] });
+  const a = accel(V.h), v = V.run ? speedAt(V.run, V.t) : 0; ui.say(...story()); ui.clock(sec(V.t)); ui.fact("a", ms2(a), a / accel(H.max)); ui.fact("v", `${plain(v, 2)}\u00a0м/с`, Math.abs(v) / 1.8); ui.fact("t", sec(V.t));
+  ui.plots.rate({ runs: [...ui.F.old, { points: curve(speedAt, V.t), color: RUST }], xr: [0, 5], yr: [-1, 2], lines: [{ y: 0, text: "", color: "#a08d78" }] });
   const [x, y] = ballAt(V.s, V.h); ui.tag("v", world.screen(x + v / 2, y + 0.68, 0.1), V.run && Math.abs(v) > 0.03 ? `v = ${plain(v, 2)} м/с` : "", TEAL);
 }
 ui.start({ font: ["700 18px Lora"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { move(ui.tick(dt)); Object.assign(world.W, { s: V.s, h: V.h, t: V.t, v: V.run && !V.over ? speedAt(V.run, V.t) : 0, marks: V.run ? beats(V.run, V.t) : [] }); world.tick(dt); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

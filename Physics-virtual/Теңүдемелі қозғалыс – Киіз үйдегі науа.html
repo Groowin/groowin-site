@@ -74,6 +74,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,31vw,560px);gr
 @media (max-width:860px){header{flex-wrap:wrap;gap:4px 8px;justify-content:flex-end}header>a:first-child{margin-right:auto}h1{order:9;flex:1 0 100%;margin:0;padding-bottom:3px;font-size:17px;line-height:1.2}header .place{display:none}}
 @media (max-width:860px){.panel{grid-template-columns:minmax(0,1fr);align-items:stretch}.panel>.set{width:100%;flex:1 1 100%}}
 .panel>.set[hidden]{display:none}
+/* Графиксіз бет: өлшеулер көріністің астында бір қатарда, лупа болса – оң жақта үлкен */
+@media (min-width:861px){main.noplot{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}main.noplot .data{flex-direction:row}main.noplot .live b{max-width:min(430px,38vw)}main.noplot .inside{flex:1 1 auto;min-width:0;border:0;padding:8px 20px 9px}main.noplot .facts dl{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px 32px}
+main.noplot.lensed{grid-template-columns:minmax(0,1fr) clamp(270px,24vw,460px);grid-template-rows:minmax(0,1fr) auto}main.noplot.lensed .data{flex-direction:column}main.noplot.lensed .inside{flex-direction:column;justify-content:center;gap:22px}main.noplot.lensed .inside figure canvas{width:min(20vw,38vh)}main.noplot.lensed .facts{flex:none;width:100%}main.noplot.lensed .facts dl{grid-auto-flow:row;gap:12px}}
 :root{--ink:#2f1c10;--soft:#6d523d;--line:#e6d6bf;--main:#0c6a58;--main2:#07493c;--tint:#f5ecdd;--bad:#98230f;--paper:#fffdf8;--r:8px;--font:Lora,Georgia,serif;--bg:#ecdcc3;--top:#7a1d1c;--topInk:#fff3df;--topTint:#983431;--wall:#b8905f}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -438,7 +441,8 @@ function createFree(o) {
   }
   const time = seg(), stop = knob("", () => { if (!F.live) F.live = true; else F.paused = !F.paused; api.refresh(); }), again = knob("Басынан", () => { o.reset(); api.refresh(); }); stop.id = "pause"; again.id = "again"; list.push(() => { const halt = F.paused || !F.live, name = halt ? "Жүргізу" : "Кідірту"; stop.innerHTML = halt ? FREE_ICONS.play : FREE_ICONS.pause; stop.title = name; stop.setAttribute("aria-label", name); });
   if (!o.still) time.append(stop); if (o.speeds) { const s = el("select"); s.id = "speed"; s.setAttribute("aria-label", "Уақыт жылдамдығы"); for (const v of o.speeds) { const q = el("option", "", `×${String(v).replace(".", ",")}`); q.value = v; s.append(q); } s.addEventListener("change", () => { F.speed = Number(s.value); }); time.append(s); list.push(() => { s.value = F.speed; }); } time.append(again); const clock = el("output"); clock.id = "clock"; group("time", o.still ? "Қайта" : "Уақыт", time).append(" ", clock); api.clock = (t) => { if (clock.textContent !== t) clock.textContent = t; };
-  /* ---- өлшеулер ---- */
+  /* ---- өлшеулер: график болмаса, көрініс үлкейеді ---- */
+  const hall = byId("data").closest("main"); hall.classList.toggle("noplot", !o.side.some((c) => c.kind === "plot")); hall.classList.toggle("lensed", o.side.some((c) => c.kind === "lens"));
   let first = true; for (const c of o.side) {
     if (c.kind === "plot") { const box = el("div", "graph"), cv = el("canvas"); cv.id = c.id; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `График: ${c.y} пен ${c.x}`); box.append(cv); if (first) { first = false; const wipe = knob("Ескісін өшіру", () => { F.old = []; api.refresh(); }); wipe.id = "wipe"; box.append(wipe); list.push(() => { wipe.hidden = !F.old.length; }); } byId("data").append(box); plots[c.id] = createPlot(cv, c); continue; }
     let row = byId("data").lastElementChild; if (!row?.classList.contains("inside")) { row = el("div", "inside"); byId("data").append(row); }
@@ -462,9 +466,9 @@ const metal = { steel: () => new THREE.MeshStandardMaterial({ color: "#b9bfc4", 
 /* Шыны: шеті жарық, ортасы мөлдір. solid — мұз сияқты тұтас мөлдір дене */
 const glassy = (base = 0.05, edge = 0.62, tint = [0.8, 0.88, 0.92], solid = false) => new THREE.ShaderMaterial({ transparent: true, depthWrite: solid, side: solid ? THREE.FrontSide : THREE.DoubleSide, uniforms: { base: { value: base }, edge: { value: edge }, tint: { value: new THREE.Color(...tint) } }, vertexShader: "varying vec3 n,v;void main(){vec4 q=vec4(position,1.);vec3 m=normal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;m=mat3(instanceMatrix)*m;\n#endif\nvec4 p=modelViewMatrix*q;n=normalMatrix*m;v=-p.xyz;gl_Position=projectionMatrix*p;}", fragmentShader: "uniform float base,edge;uniform vec3 tint;varying vec3 n,v;void main(){vec3 N=normalize(n),V=normalize(v);float f=1.-abs(dot(N,V));float s=pow(max(dot(reflect(-V,N),normalize(vec3(-.45,.5,.75))),0.),60.);gl_FragColor=vec4(mix(tint,vec3(1.),f*.6+s),base+edge*pow(f,2.6)+s*.55);}" });
 /* Фон: сурет кішкентай салынып, біртіндеп үлкейеді — фотоаппараттың артқы бұлыңғырындай. draw(g, w, h) 192×108 кенепке салады */
-function backdrop(scene, draw, { w = 34, x = 0, y = 0, z = -16, blur = 3, lights = [] } = {}) {
+function backdrop(scene, draw, { w = 34, x = 0, y = 0, z = -16, blur = 3, lights = [], wide = false } = {}) {
   const sheet = (a, b) => { const c = document.createElement("canvas"); c.width = a; c.height = b; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; return [c, g]; }; let [c, g] = sheet(192, 108); draw(g, 192, 108); const small = 192 / blur; for (const n of [small, small * 2, 384, 768]) { const [q, k] = sheet(Math.round(n), Math.round(n * 0.5625)); k.drawImage(c, 0, 0, q.width, q.height); c = q; g = k; }
-  for (const [px, py, r, color, a = 0.5] of lights) { g.globalAlpha = a; g.fillStyle = color; g.beginPath(); g.arc(px * 4, py * 4, r * 4, 0, 7); g.fill(); g.globalAlpha = a * 0.5; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke(); } const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.5625), new THREE.MeshBasicMaterial({ map, toneMapped: false })); m.position.set(x, y, z); scene.add(m); return m;
+  for (const [px, py, r, color, a = 0.5] of lights) { g.globalAlpha = a; g.fillStyle = color; g.beginPath(); g.arc(px * 4, py * 4, r * 4, 0, 7); g.fill(); g.globalAlpha = a * 0.5; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke(); } const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; if (wide) { /* кең экранға: сурет екі шетінде айнадай жалғасады */ map.wrapS = THREE.MirroredRepeatWrapping; map.repeat.x = 2; map.offset.x = -0.5; } const m = new THREE.Mesh(new THREE.PlaneGeometry(wide ? w * 2 : w, w * 0.5625), new THREE.MeshBasicMaterial({ map, toneMapped: false })); m.position.set(x, y, z); scene.add(m); return m;
 }
 const boards = (base = "#8b6b4b", dark = "60,38,20", light = "190,152,112", planks = 0) => drawnTexture(1024, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { const y = kitChance() * h; g.strokeStyle = `rgba(${kitChance() > 0.5 ? dark : light},${0.05 + kitChance() * 0.13})`; g.lineWidth = 0.6 + kitChance() * 2.4; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + kitChance() * 16 - 8, w * 0.7, y + kitChance() * 16 - 8, w, y + kitChance() * 10 - 5); g.stroke(); } for (let i = 1; i < planks; i++) { g.fillStyle = "rgba(20,12,6,.7)"; g.fillRect(0, i * h / planks - 1.5, w, 3); g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(0, i * h / planks + 2, w, 2); } });
 /* Дәнді бет: бетон, асфальт, құм, резеңке, мәрмәр */
@@ -584,10 +588,10 @@ function createWorld(canvas) {
 
 
 /* run — жіберілген шардың қозғалысы, s — орны, swing — қолдың соңғы жылдамдығы (м/с) */
-const TEAL = "#0c6a58", RUST = "#a8461a", V = { h: 0.05, s: 0, start: 0, run: null, t: 0, over: false, held: "", grab: [], swing: 0, seen: 0, noise: 0, last: 0 }, sound = createSound(), OLD_PACE = [], FLICK = 0.12, POINTS = 60;
+const TEAL = "#0c6a58", RUST = "#a8461a", V = { h: 0.05, s: 0, start: 0, run: null, t: 0, over: false, held: "", grab: [], swing: 0, seen: 0, noise: 0, last: 0 }, sound = createSound(), FLICK = 0.12, POINTS = 60;
 let world, clock = 0; const cmText = (v) => `${plain(v * 100).replace(/,0$/, "")}\u00a0см`, ms2 = (v) => `${plain(v, 2)}\u00a0м/с²`, sec = (v) => `${plain(v, 2)}\u00a0с`;
 const curve = (f, upTo) => (V.run ? Array.from({ length: POINTS + 1 }, (_, i) => [upTo * i / POINTS, f(V.run, upTo * i / POINTS)]) : []);
-const keepRun = () => { if (!V.run || V.t < 0.4) return; const name = `h = ${cmText(V.run.h)}${V.run.v0 < 0 ? ", жоғары" : ""}`; ui.keep({ name, points: curve(placeAt, V.t) }); const i = OLD_PACE.findIndex((r) => r.name === name); if (i >= 0) OLD_PACE.splice(i, 1); OLD_PACE.push({ name, points: curve(speedAt, V.t) }); OLD_PACE.splice(0, OLD_PACE.length - 3); };
+const keepRun = () => { if (!V.run || V.t < 0.4) return; const name = `h = ${cmText(V.run.h)}${V.run.v0 < 0 ? ", жоғары" : ""}`; ui.keep({ name, points: curve(speedAt, V.t) }); };
 /* Шарды қайтадан бастапқы орнына қояды */
 function ready(s = V.start) { keepRun(); Object.assign(V, { run: null, s, start: s, t: 0, over: false, seen: 0 }); }
 function release(v0 = 0) { if (V.run) ready(); V.start = V.s; V.run = makeRun(V.s, v0, V.h); V.t = 0; V.over = false; V.seen = 0; ui.F.live = true; ui.F.paused = false; sound.lift(); }
@@ -604,9 +608,9 @@ function story() {
   return ["Теңүдемелі қозғалыс", `Жылдамдығы әр секунд сайын ${plain(a, 2)} м/с-қа артады. Сары шарлар – әр 0,5 с сайынғы орны.`, TEAL];
 }
 const ui = createFree({
-  id: "accel", sound, auto, reset: () => { V.run = null; Object.assign(V, { h: 0.05, held: "" }); ready(0); OLD_PACE.length = 0; ui.F.old = []; },
+  id: "accel", sound, auto, reset: () => { V.run = null; Object.assign(V, { h: 0.05, held: "" }); ready(0); ui.F.old = []; },
   panel: [{ kind: "range", id: "height", label: "Науаның биіктігі h", min: H.min * 100, max: H.max * 100, step: 1, get: () => Math.round(V.h * 100), set: (v) => tilt(v / 100), show: () => cmText(V.h) }, { kind: "range", id: "from", label: "Бастапқы орны", min: 0, max: 150, step: 5, get: () => Math.round(V.start * 100), set: (v) => ready(v / 100), show: () => cmText(V.start) }, { kind: "push", id: "let-go", label: "Шар", items: { drop: ["Жіберу", () => { if (V.run) ready(); release(); }], push: ["Жоғары итеру", () => { ready(V.start < 0.5 ? 1.4 : V.start); release(-0.9); }], place: ["Орнына қою", () => ready()] } }],
-  side: [{ kind: "plot", id: "way", x: "t, с", y: "Орны s, м" }, { kind: "plot", id: "rate", x: "t, с", y: "Жылдамдығы v, м/с" }, { kind: "facts", items: { a: ["Үдеуі a", TEAL], v: ["Жылдамдығы v", RUST], t: ["Уақыты t"] } }],
+  side: [{ kind: "plot", id: "rate", x: "t, с", y: "Жылдамдығы v, м/с" }, { kind: "facts", items: { a: ["Үдеуі a", TEAL], v: ["Жылдамдығы v", RUST], t: ["Уақыты t"] } }],
   tips: [() => { const [x, y] = ballAt(V.s, V.h); return { el: ui.spot(x, y, 0, 0.32), round: true, text: "Шарды ұстап апарып, жібер. Сілтесең, жылдамдықпен кетеді." }; }, () => ({ el: ui.spot(TOP_X + 0.2, 0.5 + V.h * 4.4, 0, 0.4), round: true, text: "Науаның шетін көтеріп-түсір." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
 });
 const scaleM = () => { const a = ballAt(0, V.h), b = ballAt(1, V.h), p = world.screen(...a), q = world.screen(...b); return q[0] - p[0]; }, hand = {
@@ -616,8 +620,8 @@ const scaleM = () => { const a = ballAt(0, V.h), b = ballAt(1, V.h), p = world.s
   up() { const what = V.held; V.held = ""; if (what === "ball") { const idle = performance.now() - V.last > 90, v0 = idle || Math.abs(V.swing) < FLICK ? 0 : clamp(V.swing, -PUSH_MAX, PUSH_MAX); release(v0); } ui.refresh(); },
 };
 function readings() {
-  const a = accel(V.h), v = V.run ? speedAt(V.run, V.t) : 0; ui.say(...story()); ui.clock(sec(V.t)); ui.fact("a", ms2(a), a / accel(H.max)); ui.fact("v", `${plain(v, 2)}\u00a0м/с`, Math.abs(v) / 1.8); ui.fact("t", sec(V.t)); if (!ui.F.old.length) OLD_PACE.length = 0;
-  const marks = V.run ? beats(V.run, V.t) : []; ui.plots.way({ runs: [...ui.F.old, { points: curve(placeAt, V.t), color: TEAL }], xr: [0, 5], yr: [0, TAPE], dots: marks.map((s, i) => ({ x: i * BEAT, y: s, r: 4.5, color: "#e08a1e" })) }); ui.plots.rate({ runs: [...OLD_PACE.map((r) => ({ points: r.points, ghost: true, name: "" })), { points: curve(speedAt, V.t), color: RUST }], xr: [0, 5], yr: [-1, 2], lines: [{ y: 0, text: "", color: "#a08d78" }] });
+  const a = accel(V.h), v = V.run ? speedAt(V.run, V.t) : 0; ui.say(...story()); ui.clock(sec(V.t)); ui.fact("a", ms2(a), a / accel(H.max)); ui.fact("v", `${plain(v, 2)}\u00a0м/с`, Math.abs(v) / 1.8); ui.fact("t", sec(V.t));
+  ui.plots.rate({ runs: [...ui.F.old, { points: curve(speedAt, V.t), color: RUST }], xr: [0, 5], yr: [-1, 2], lines: [{ y: 0, text: "", color: "#a08d78" }] });
   const [x, y] = ballAt(V.s, V.h); ui.tag("v", world.screen(x + v / 2, y + 0.68, 0.1), V.run && Math.abs(v) > 0.03 ? `v = ${plain(v, 2)} м/с` : "", TEAL);
 }
 ui.start({ font: ["700 18px Lora"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { move(ui.tick(dt)); Object.assign(world.W, { s: V.s, h: V.h, t: V.t, v: V.run && !V.over ? speedAt(V.run, V.t) : 0, marks: V.run ? beats(V.run, V.t) : [] }); world.tick(dt); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
