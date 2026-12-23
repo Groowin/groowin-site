@@ -12,6 +12,7 @@ if (twice.length) throw new Error(`Тақырып id-і қайталанды: ${
 const covered = (g, last) => { const seen = new Set(topics.flatMap(([, r]) => (r[g] ? r[g][0].split(", ").flatMap((p) => { const [a, b = a] = p.split("–").map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); }) : []))); return Array.from({ length: last }, (_, i) => i + 1).filter((p) => !seen.has(p)); };
 for (const [g, last] of [[7, 39], [8, 41], [9, 43], [10, 52], [11, 51]]) { const miss = covered(g, last); if (miss.length) console.log(`${g}-сынып, тізімге кірмеген §: ${miss.join(", ")}`); }
 const nowhere = [...ids, "ohm"].filter((id) => !PLACES[id]); if (nowhere.length) throw new Error(`Картада орны жоқ: ${nowhere.join(", ")}`);
+const unnamed = SECTIONS.flatMap(([, , list]) => list).filter(([, , labs, extra]) => labs?.length && !extra?.id); if (unnamed.length !== 1) throw new Error(`id-сіз тек Ом зертханасы болуы керек: ${unnamed.map(([t]) => t).join("; ")}`);
 const image = `data:image/webp;base64,${readFileSync(join(here, "көл.webp")).toString("base64")}`;
 const webp = (f) => `data:image/webp;base64,${readFileSync(join(here, f)).toString("base64")}`, [helpers, ...rest] = read("app.js").split("\n");
 /* MAPBOX – карта суретінің Меркатор проекциясындағы шеті (карта-жасау.py → box.json) */

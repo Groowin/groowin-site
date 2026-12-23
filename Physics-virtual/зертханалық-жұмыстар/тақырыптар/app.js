@@ -4,10 +4,11 @@ const LABS = new Map(); let grade = 0, back = 0;
 SECTIONS.forEach(([, , topics], s) => topics.forEach(([title, , labs, extra], t) => (labs || []).forEach(([name, file], k) => LABS.set(k === 0 && extra && extra.id ? extra.id : `t${s + 1}-${t + 1}-${k + 1}`, { file, name, spot: PLACES[extra?.id || "ohm"], title: k ? `${title}: ${name}` : title }))));
 const idOf = (file) => [...LABS].find(([, l]) => l.file === file)[0];
 
-function row([title, , labs, extra = {}]) {
+const classes = (r) => make("span", "r", `${Object.keys(r).join(", ")}-сынып`);
+function row([title, r, labs, extra = {}]) {
   const li = make("li", labs && labs.length ? "ready" : "soon"), t = make("span", "t", title);
   if (!labs || !labs.length) { li.append(t, make("span", "w", extra.where || "жақында")); return li; }
-  const id = idOf(labs[0][1]), a = make("a", "open"); a.href = `#${id}`; a.append(t); a.insertAdjacentHTML("beforeend", ARROW); li.append(a);
+  const id = idOf(labs[0][1]), a = make("a", "open"); a.href = `#${id}`; a.append(t, classes(r)); a.insertAdjacentHTML("beforeend", ARROW); li.append(a);
   if (labs.length > 1) { const more = make("div", "more"); labs.slice(1).forEach(([name, file]) => { const l = make("a", "", name); l.href = `#${idOf(file)}`; more.append(l); }); li.append(more); }
   return li;
 }
@@ -39,7 +40,7 @@ function route(id, fly) {
 const fromHash = (e) => route(decodeURIComponent(location.hash.slice(1)), Boolean(e));
 addEventListener("click", (e) => { const a = e.target.closest?.('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey) return; e.preventDefault(); const id = a.getAttribute("href").slice(1); route(id, true); location.hash = id; });
 addEventListener("hashchange", fromHash); fromHash();
-if ($("fly").checked && window.parent === window) (window.requestIdleCallback || setTimeout)(() => FLIGHT.ready());
+if ($("fly").checked) (window.requestIdleCallback || setTimeout)(() => FLIGHT.ready());
 /* Зертхана ішіндегі «Тақырыптар» сілтемесі бұл бетті iframe ішінде ашса, сыртқы бет тізімге қайтады */
 addEventListener("message", (e) => { if (e.data === "alaqan-home" && e.source === $("frame").firstChild?.contentWindow) $("back").click(); });
 if (window.parent !== window) window.parent.postMessage("alaqan-home", "*");

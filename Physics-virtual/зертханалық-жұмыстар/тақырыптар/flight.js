@@ -3,7 +3,7 @@ const FLIGHT = (() => {
   const SPAN = MAPBOX.x1 - MAPBOX.x0, ASPECT = SPAN / (MAPBOX.y1 - MAPBOX.y0), HIGH = 0.085, COLS = 255, ROWS = 154, rad = Math.PI / 180;
   const clamp01 = (x) => Math.min(1, Math.max(0, x)), ease = (x) => { const t = clamp01(x); return t * t * t * (t * (t * 6 - 15) + 10); }, mixed = (a, b, t) => a + (b - a) * t;
   const mapUV = ([lon, lat]) => [((lon + 180) / 360 - MAPBOX.x0) / SPAN, ((1 - Math.asinh(Math.tan(lat * rad)) / Math.PI) / 2 - MAPBOX.y0) / (MAPBOX.y1 - MAPBOX.y0)];
-  const layer = $("flight"), canvas = $("sky"), pin = $("pin"); let kit = null, busy = null;
+  const layer = $("flight"), canvas = $("sky"), pin = $("pin"), city = $("city"), ORAL = [51.37, 51.23]; let kit = null, busy = null;
   const picture = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   const perspective = (f, a, n, z) => { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]; };
   const times = (a, b) => { const o = []; for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o.push(a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3]); return o; };
@@ -41,7 +41,7 @@ const FLIGHT = (() => {
     const texture = (unitNo, fill, wrap) => { gl.activeTexture(gl.TEXTURE0 + unitNo); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); fill(); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); const sharp = gl.getExtension("EXT_texture_filter_anisotropic"); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8); };
     texture(0, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ground), gl.CLAMP_TO_EDGE); texture(1, () => { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, cloudNoise()); }, gl.REPEAT);
     gl.useProgram(land.p); gl.uniform1i(land.u.map, 0); gl.uniform1i(land.u.fog, 1); gl.useProgram(sky.p); gl.uniform1i(sky.u.fog, 1); gl.enable(gl.CULL_FACE); gl.disable(gl.CULL_FACE); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    return { gl, land, dots, sky, landBox, dotBox, skyBox, spot };
+    return { oral: spot(mapUV(ORAL)), gl, land, dots, sky, landBox, dotBox, skyBox, spot };
   }
   const ready = () => (kit ||= prepare());
   function paint(K, s) {
@@ -50,17 +50,18 @@ const FLIGHT = (() => {
       const t = s.go, D = Math.exp(mixed(Math.log(s.wideD), Math.log(0.34), t ** 1.4)), pitch = mixed(26, 57, t) * rad, yaw = mixed(-0.07, s.turn, t), near = clamp01((t - 0.35) / 0.65), slide = ease(Math.min(1, t * 1.9)), at = s.home.map((v, i) => mixed(v, s.goal[i], slide)), eye = [at[0] + Math.sin(yaw) * Math.sin(pitch) * D, at[1] + Math.cos(pitch) * D, at[2] + Math.cos(yaw) * Math.sin(pitch) * D], view = times(perspective(35 * rad, w / h, 0.01, 12), look(eye, at, Math.sin(t * Math.PI) * 0.07 * Math.sign(s.turn)));
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(0.055, 0.11, 0.17, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(K.land.p); gl.uniformMatrix4fv(K.land.u.view, false, view); gl.uniform3fv(K.land.u.eye, eye); gl.uniform1f(K.land.u.time, s.time); gl.uniform1f(K.land.u.near, near); gl.bindVertexArray(K.landBox); gl.drawElements(gl.TRIANGLES, COLS * ROWS * 6, gl.UNSIGNED_SHORT, 0);
       gl.enable(gl.BLEND); gl.useProgram(K.dots.p); gl.uniformMatrix4fv(K.dots.u.view, false, view); gl.uniform1f(K.dots.u.size, h / 82); gl.uniform1f(K.dots.u.show, 0.85 * (1 - near)); gl.bindVertexArray(K.dotBox); gl.drawArrays(gl.POINTS, 0, Object.keys(PLACES).length);
-      const g = [...s.goal, 1], o = [0, 1, 3].map((r) => view[r] * g[0] + view[r + 4] * g[1] + view[r + 8] * g[2] + view[r + 12]); mark = [(o[0] / o[2] + 1) / 2, (1 - o[1] / o[2]) / 2];
+      const onScreen = (g) => { const o = [0, 1, 3].map((r) => view[r] * g[0] + view[r + 4] * g[1] + view[r + 8] * g[2] + view[r + 12]); return [(o[0] / o[2] + 1) / 2, (1 - o[1] / o[2]) / 2]; }; mark = onScreen(s.goal);
+      const [cx, cy] = onScreen(K.oral); city.style.left = `${cx * 100}%`; city.style.top = `${cy * 100}%`; city.style.opacity = s.atOral ? 0 : s.pin * (1 - near);
     }
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.useProgram(K.sky.p); gl.uniform1f(K.sky.u.time, s.time); gl.uniform1f(K.sky.u.gap, s.gap); gl.uniform1f(K.sky.u.dive, s.dive); gl.uniform1f(K.sky.u.wide, w / h); gl.bindVertexArray(K.skyBox); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    pin.style.opacity = s.pin; if (mark) { pin.style.left = `${mark[0] * 100}%`; pin.style.top = `${mark[1] * 100}%`; pin.style.setProperty("--drop", `${(1 - ease(s.pin)) * -90}px`); }
+    pin.style.opacity = s.pin; if (!s.map) city.style.opacity = 0; if (mark) { pin.style.left = `${mark[0] * 100}%`; pin.style.top = `${mark[1] * 100}%`; pin.style.setProperty("--drop", `${(1 - ease(s.pin)) * -90}px`); }
   }
   /* open() зертхананы бұлт жапқанда ашады; ол дайын болғанда орындалатын уәде қайтарады */
   async function go(where, name, open) {
     let K; busy?.(); let skipped = false, stopped = false, late = 0; const cancel = () => { stopped = true; }; busy = cancel; const wake = ready();
     try { K = await Promise.race([wake, new Promise((_, no) => setTimeout(no, 1500, new Error("карта кешікті")))]); } catch { if (!stopped) open(); return; } if (stopped) return;
     const scale = Math.min(1, 1600 / innerWidth) * Math.min(devicePixelRatio, 1.25); canvas.width = innerWidth * scale; canvas.height = innerHeight * scale; pin.lastElementChild.textContent = name;
-    const goal = K.spot(mapUV(where)), wideD = Math.max(3.05, 5.6 / (innerWidth / innerHeight)), state = { map: false, go: 0, gap: 1.8, dive: 1, pin: 0, time: Math.random() * 50, home: [0.0, 0, 0.08], goal, wideD, turn: goal[0] > 0 ? 0.42 : -0.42 }; layer.hidden = false; layer.focus({ preventScroll: true });
+    const goal = K.spot(mapUV(where)), wideD = Math.max(3.05, 5.6 / (innerWidth / innerHeight)), state = { map: false, go: 0, gap: 1.8, dive: 1, pin: 0, time: Math.random() * 50, home: [0.0, 0, 0.08], goal, atOral: Math.hypot(where[0] - ORAL[0], where[1] - ORAL[1]) < 0.5, wideD, turn: goal[0] > 0 ? 0.42 : -0.42 }; layer.hidden = false; layer.focus({ preventScroll: true });
     const skip = () => { skipped = true; }, key = (e) => { if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); skip(); } }; layer.addEventListener("pointerdown", skip); addEventListener("keydown", key);
     const act = (sec, step, solid) => new Promise((ok) => { let was = 0, t = 0; const tick = (now) => { const dt = was ? Math.min(0.12, (now - was) / 1000) : 0; was = now; t += dt; if (dt > 0.045 && ++late === 5) { canvas.width *= 0.6; canvas.height *= 0.6; } state.time += dt; if (stopped || (skipped && !solid)) t = sec; step(clamp01(t / sec), t); paint(K, state); if (t >= sec) ok(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
     const SHUT = -0.5, WIDE = 1.8;
