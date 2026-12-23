@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("үйкелген сайын заряд өседі, бірақ шегі бар", () => { const q = M.rub(0, 2); assert.ok(q > 5 && q < 20); assert.ok(M.rub(q, 2) - q < q); near(M.rub(0, 100), 20, 1e-6); near(M.electrons(16), 1e11, 1e5); });
+test("Кулон заңы: 20 нКл, 20 нКл, 10 см – 0,36 мН; қашықтық екі еселенсе төрт есе азаяды", () => { near(M.force(20, 20, 0.1) * 1000, 0.36, 1e-9); near(M.force(20, 20, 0.1) / M.force(20, 20, 0.2), 4, 1e-9); assert.ok(M.force(20, -20, 0.1) < 0); });
+test("электроскоп заряд таңбасын ажыратпайды, таяқша алыстаса әсері жоғалады", () => { assert.equal(M.leafAngle(8), M.leafAngle(-8)); assert.ok(M.push(20, 0.1) > 10 && M.push(20, 3) < 0.3); });
+test("тиіскен шарларда заряд сақталады", () => { const [a, b] = M.shared(20, -8); assert.equal(a, 6); assert.equal(a + b, 12); });
+test("өріс: жалғыз зарядтан 10 см-де 1800 Н/Кл, диполь ортасында қосылады, тең зарядтар ортасында нөл", () => { near(M.field([{ x: 0, y: 0, q: 2 }], 0.1, 0)[0], 1800, 1e-6); near(M.field([{ x: -0.1, y: 0, q: 2 }, { x: 0.1, y: 0, q: 2 }], 0, 0)[0], 0, 1e-6); assert.ok(M.field([{ x: -0.1, y: 0, q: 2 }, { x: 0.1, y: 0, q: -2 }], 0, 0)[0] > 3000); });
+test("күш сызығы плюстен басталып, минуста бітеді", () => { const c = [{ x: -0.1, y: 0, q: 5 }, { x: 0.1, y: 0, q: -5 }], p = M.streamline(c, -0.08, 0.004, 1).at(-1); near(Math.hypot(p[0] - 0.1, p[1]), 0.02, 0.01); });
