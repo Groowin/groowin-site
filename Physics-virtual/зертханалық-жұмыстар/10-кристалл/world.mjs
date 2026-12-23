@@ -1,22 +1,18 @@
 import * as THREE from "three";
 import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, cord, glassJar, glassy, grabArea, hotPlate, lathe, metal, tabViews, thermoTube } from "../ортақ/real-kit.mjs";
+import { cord, glassJar, grabArea, hotPlate, lathe, metal, tabViews, thermoTube } from "../ортақ/real-kit.mjs";
+import { photoWall } from "../ортақ/photo.mjs";
 import { LATTICES, clamp, loose, shiver, spot } from "./model.mjs";
 /* Минералдар мұражайы: қараңғы зал, жарық сөрелер, аметист үңгіршегі, қара мәрмәр тұғыр */
 export const SOLUTE = 1.62, SEED_Y = 1.02, STICK = 3.1, NET = [0, 1.95], ANVIL = { calcite: -1.35, glass: 1.35 }, BLOCK = 0.52, HAMMER = [0, 2.6], ROD_Y = 1.75, SLAB = { gypsum: -1.25, glass: 1.25 }, SLAB_Y = 1.75, NEEDLE = [0, 1.75];
 const gemDice = seeded(43);
-const museum = (g, w, h) => {
-  const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, "#1d1633"); s.addColorStop(1, "#3a2d58"); g.fillStyle = s; g.fillRect(0, 0, w, h); g.fillStyle = "#120d22"; g.fillRect(0, 0, w, 8);
-  const gem = (x, y, r, c) => { for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.36, q = r * (0.7 + gemDice() * 0.5); g.fillStyle = c[i % c.length]; g.beginPath(); g.moveTo(x - 2 + i * 0.8, y); g.lineTo(x + Math.cos(a) * q - 1.6, y + Math.sin(a) * q * 0.85); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); g.lineTo(x + Math.cos(a) * q + 1.6, y + Math.sin(a) * q * 0.85); g.lineTo(x + 2 + i * 0.8, y); g.fill(); } };
-  [["#b98cff", "#8a4fe0", "#d9c0ff"], ["#7ee0c4", "#2fa58a", "#bdf5e4"], ["#ffcf6b", "#e09a1c", "#ffe6ac"], ["#7cc4ff", "#2d7fd6", "#c6e6ff"], ["#ff9dbf", "#d94c84", "#ffd0e0"]].forEach((c, i) => { const x = 28 + i * 34, k = g.createRadialGradient(x, 42, 2, x, 46, 24); k.addColorStop(0, "#fff4d8"); k.addColorStop(1, "rgba(255,226,170,.12)"); g.fillStyle = "#2a2042"; g.fillRect(x - 14, 22, 28, 46); g.fillStyle = k; g.fillRect(x - 13, 23, 26, 44); gem(x, 64, 24, c); g.strokeStyle = "#c79a4a"; g.lineWidth = 1; g.strokeRect(x - 14, 22, 28, 46); g.fillStyle = "#c79a4a"; g.fillRect(x - 5, 70, 10, 2.4); }); g.fillStyle = "#1a1330"; g.fillRect(0, 84, w, 40); for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(255,220,160,.18)"; g.beginPath(); g.ellipse(28 + i * 34, 88, 13, 2.4, 0, 0, 7); g.fill(); }
-};
 /* қырлы призма: кристалл пішіні */
 const facet = (points, sides = 6, lean = 0) => { const g = new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), sides).toNonIndexed(); g.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, lean, 0, 0, 0)); g.computeVertexNormals(); return g; };
 const rhomb = (a, b, c) => { const g = new THREE.BoxGeometry(a, b, c); g.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, 0.26, 0.16, 0, 0)); g.computeVertexNormals(); return g; };
 const shardGeo = (r) => { const g = new THREE.IcosahedronGeometry(r, 0), p = g.attributes.position, seen = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(); if (!seen.has(k)) seen.set(k, [0.35 + gemDice(), 0.2 + gemDice() * 0.7, 0.35 + gemDice()]); const m = seen.get(k); p.setXYZ(i, p.getX(i) * m[0], p.getY(i) * m[1], p.getZ(i) * m[2]); } g.computeVertexNormals(); return g; };
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 1.1, env: 0.55, key: { color: "#fff0d6", power: 3.6, at: [-3, 9, 5], box: 6 }, hemi: ["#cdbcf5", "#3a2c52", 0.75], limits: { theta: 1.2, phi: [0.6, 1.54], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, museum, { w: 38, y: 3.4, z: -12, blur: 0.9 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 1.1, env: 0.55, key: { color: "#fff0d6", power: 3.6, at: [-3, 9, 5], box: 6 }, hemi: ["#cdbcf5", "#3a2c52", 0.75], limits: { theta: 1.2, phi: [0.6, 1.54], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 27.36, y: 4.85, z: -12, wide: true, light: 0.45 });
   const VIEWS = { grow: { theta: 0.05, phi: 1.42, target: [0.1, 1.75, 0], need: [4.4, 5] }, net: { theta: 0.35, phi: 1.34, target: [0, 1.85, 0], need: [4.2, 4.6] }, split: { theta: 0.03, phi: 1.3, target: [0, 1.45, 0], need: [4.3, 5.9] }, soft: { theta: 0.05, phi: 1.42, target: [0.15, 1.45, 0], need: [3.7, 5.6] }, wax: { theta: 0.04, phi: 1.44, target: [0, 1.6, 0], need: [3.8, 5.4] } };
   const tabs = tabViews(st, VIEWS), rooms = Object.fromEntries(Object.keys(VIEWS).map((k) => { const g = new THREE.Group(); scene.add(g); return [k, g]; })), { grow: A, net: B, split: C, soft: D, wax: E } = rooms;
   const gold = metal.brass(), steel = metal.steel(), black = metal.painted("#2a2436"), oak = new THREE.MeshStandardMaterial({ color: "#8a5528", roughness: 0.6 });

@@ -1,17 +1,14 @@
 import * as THREE from "three";
 import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, cord, digital, glassy, grabArea, lathe, liquid, metal, plate, signSprite, tabViews } from "../ортақ/real-kit.mjs";
+import { cord, digital, glassy, grabArea, lathe, liquid, metal, plate, signSprite, tabViews } from "../ортақ/real-kit.mjs";
+import { photoWall } from "../ортақ/photo.mjs";
 import { clamp } from "./model.mjs";
 /* Жезқазған мыс зауыты: ванналар, балқытқыш, мыс табақтар */
 export const DISH = [2.35, 0.55, 0.6], TUBES = [-0.62, 0.62], TUBE_TOP = 3.05, MATCH = [2.05, 1.05], SPOON_UP = 2.75, SPOON_DOWN = 1.75, RAIL = [-1.1, 1.1], FULL = 50;
 const oreDice = seeded(29), WX = 1.75, WY = [0.32, 1.62], WZ = 0.48;
-const copperHall = (g, w, h) => {
-  const s = g.createLinearGradient(0, 0, 0, 84); s.addColorStop(0, "#5e7f7b"); s.addColorStop(1, "#93b0a6"); g.fillStyle = s; g.fillRect(0, 0, w, 84); g.fillStyle = "#dff3ea"; for (let x = 36; x < 160; x += 22) g.fillRect(x, 8, 14, 20); g.fillStyle = "#4a6864"; for (let x = 32; x < 164; x += 22) g.fillRect(x, 0, 2.4, 84); g.fillStyle = "#f0b323"; g.fillRect(28, 33, 140, 4); g.fillRect(112, 33, 12, 9); g.fillStyle = "#3b4a48"; g.fillRect(117.4, 42, 1, 12);
-  const f = g.createRadialGradient(62, 70, 1, 62, 70, 11); f.addColorStop(0, "#fff2b0"); f.addColorStop(0.35, "#ff9a2e"); f.addColorStop(1, "rgba(255,120,30,0)"); g.fillStyle = "#54706b"; g.beginPath(); g.moveTo(44, 84); g.lineTo(49, 48); g.lineTo(75, 48); g.lineTo(80, 84); g.fill(); g.fillStyle = f; g.fillRect(50, 58, 24, 24); for (const [x, y, n] of [[96, 84, 6], [120, 84, 9], [144, 84, 5]]) for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? "#c96f3a" : "#e39461"; g.fillRect(x, y - 3 * (i + 1), 18, 2.5); } g.fillStyle = "#7b8a83"; g.fillRect(0, 84, w, 30);
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.92, env: 0.6, key: { color: "#fff3df", power: 2.7, at: [-3, 9, 7], box: 6 }, hemi: ["#eafff6", "#8a7a68", 0.9], limits: { theta: 0.9, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, copperHall, { w: 38, y: 3.4, z: -12, blur: 0.65 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.92, env: 0.6, key: { color: "#fff3df", power: 2.7, at: [-3, 9, 7], box: 6 }, hemi: ["#eafff6", "#8a7a68", 0.9], limits: { theta: 0.9, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 27.36, y: 5.16, z: -12, wide: true });
   const VIEWS = { ions: { theta: 0.04, phi: 1.34, target: [0.2, 1.35, 0], need: [3.8, 6.2] }, plating: { theta: 0.04, phi: 1.34, target: [0, 1.75, 0], need: [4.5, 5.8] }, faraday: { theta: 0.04, phi: 1.34, target: [0, 1.72, 0], need: [4.5, 6] }, water: { theta: 0.04, phi: 1.4, target: [0.25, 1.85, 0], need: [4.6, 5.8] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, V = group(), A = group(), B = group(), C = group(), D = group(), dark = metal.painted("#26403d"), steel = metal.steel(), brass = metal.brass(), white = metal.painted("#f4f3ec"), rust = metal.painted("#b4501f"), red = metal.painted("#d43c22"), blue = metal.painted("#2a66b0"), COP = () => new THREE.MeshStandardMaterial({ color: "#d27a45", metalness: 0.45, roughness: 0.38 }), M4 = new THREE.Matrix4();
   addMesh(rounded(16, 0.26, 5.4, 0.05), new THREE.MeshStandardMaterial({ map: drawnTexture(1024, 512, (g, w, h) => { g.fillStyle = "#6f8580"; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { g.fillStyle = ["#7d948e", "#627772", "#899e98"][i % 3]; g.fillRect((i * 379) % w, (i * 613) % h, 3 + i % 4, 2); } g.strokeStyle = "#556863"; g.lineWidth = 3; for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }), roughness: 0.75 }), scene, 0, -0.13, -0.5);

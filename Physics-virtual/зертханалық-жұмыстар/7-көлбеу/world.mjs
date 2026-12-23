@@ -1,13 +1,13 @@
 import * as THREE from "three";
-import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
+import { seeded, rounded, placed, joined, addMesh } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, boards, coilSpring, cord, digital, grabArea, grainy, lathe, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
+import { boards, coilSpring, cord, digital, grabArea, grainy, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
+import { photoWall } from "../ортақ/photo.mjs";
 import { along, foot, friction, pose, press, radians, slope } from "./model.mjs";
 /* Балқаш жағасы: құмда бұрышы өзгеретін үстел; пирске тақтаймен шығатын қайық */
 export const PIVOT1 = [-2.25, 0.45], LONG = 4.9, UNIT = 1.3, PIER = 1.5, BASE_Y = 0.12, TRAVEL = 2.7; const sandy = seeded(47);
-const lake = (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, 62); s.addColorStop(0, "#6fb6e6"); s.addColorStop(1, "#dff1f7"); g.fillStyle = s; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; for (let i = 0; i < 26; i++) { g.globalAlpha = 0.3; g.beginPath(); g.ellipse(sandy() * w, 12 + sandy() * 28, 8 + sandy() * 16, 1.4 + sandy() * 2, 0, 0, 7); g.fill(); } g.globalAlpha = 1; g.fillStyle = "#a9a58f"; g.beginPath(); g.moveTo(0, 64); for (let x = 0; x <= w; x += 6) g.lineTo(x, 60 - Math.abs(Math.sin(x * 0.05) * 3 + Math.sin(x * 0.021) * 3)); g.lineTo(w, 64); g.fill(); const m = g.createLinearGradient(0, 63, 0, 84); m.addColorStop(0, "#2f94b4"); m.addColorStop(0.5, "#2fb6b9"); m.addColorStop(1, "#86dccf"); g.fillStyle = m; g.fillRect(0, 63, w, 22); g.fillStyle = "rgba(255,255,255,.5)"; for (let i = 0; i < 90; i++) g.fillRect(sandy() * w, 64 + sandy() * 20, 2 + sandy() * 6, 0.35); g.fillStyle = "#e2cfa4"; g.fillRect(0, 85, w, 40); };
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 1.02, env: 0.6, key: { color: "#fff3da", power: 3.1, at: [-5, 10, 8], box: 7 }, hemi: ["#d9f0ff", "#cbb484", 0.7], limits: { theta: 0.6, phi: [0.8, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, lake, { w: 40, y: 3.4, z: -13, blur: 0.8 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 1.02, env: 0.6, key: { color: "#fff3da", power: 3.1, at: [-5, 10, 8], box: 7 }, hemi: ["#d9f0ff", "#cbb484", 0.7], limits: { theta: 0.6, phi: [0.8, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 28.8, y: 2.13, z: -13, wide: true });
   const NEAR = { theta: 0, phi: 1.43, target: [0, 1.95, 0], need: [4.7, 6] }, FAR = { theta: 0, phi: 1.43, target: [0.4, 1.3, 0], need: [3.7, 8.7] }, VIEWS = { forces: NEAR, rub: NEAR, gain: FAR, eff: FAR }, tabs = tabViews(st, VIEWS), A = new THREE.Group(), B = new THREE.Group(); scene.add(A, B);
   const sand = grainy("#dcc797", ["150,118,66", "255,244,212", "110,86,50"], 7000, 2); sand.repeat.set(9, 6); addMesh(new THREE.PlaneGeometry(46, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: sand, bumpMap: sand, bumpScale: 0.8, roughness: 1 }), scene, 0, 0, -1);
   const steel = metal.steel(), chrome = metal.chrome(), dark = metal.painted("#2b3a42"), aqua = metal.painted("#0b8ea3"), buoy = metal.painted("#f0641e"), plank = new THREE.MeshPhysicalMaterial({ map: boards("#b98a55", "80,50,24", "226,182,126", 4), roughness: 0.6, clearcoat: 0.2 }), ropeSkin = new THREE.MeshStandardMaterial({ color: "#efe3c2", roughness: 1 }), RED = "#e02f1f", GRAY = "#1d3b46", GREEN = "#138a4a", BLUE = "#1667c9", arrow = (p, c, r = 0.04) => vectorLine(p, c, r);

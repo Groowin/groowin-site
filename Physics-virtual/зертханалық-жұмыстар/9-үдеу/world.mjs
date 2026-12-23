@@ -1,16 +1,16 @@
 import * as THREE from "three";
 import { rounded, placed, joined, addMesh } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, boards, brushed, digital, grabArea, lathe, metal, plate, standRod, table, vectorLine } from "../ортақ/real-kit.mjs";
+import { brushed, digital, grabArea, lathe, metal, plate, standRod, table, vectorLine } from "../ортақ/real-kit.mjs";
+import { photoWall, skin } from "../ортақ/photo.mjs";
 import { TAPE, TROUGH } from "./model.mjs";
 /* Киіз үйдегі үстел. 1 м = 4,4 бірлік; науа оң жақтағы топсада бұрылады */
 const M1 = 4.4, HINGE = [3.75, 0.5], BALL = 0.17, BED = 0.13, OFF = 0.08; export const TOP_X = HINGE[0] - TROUGH * M1;
 const tiltOf = (h) => Math.asin(h / TROUGH), along = (s, h, lift) => { const a = tiltOf(h), d = (TAPE + OFF - s) * M1; return [HINGE[0] - d * Math.cos(a) + lift * Math.sin(a), HINGE[1] + d * Math.sin(a) + lift * Math.cos(a)]; };
 export const ballAt = (s, h) => along(s, h, BED + BALL);
 /* Кереге, киіз, шаңырақтан түскен жарық, ою жолағы */
-const yurt = (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, "#d8bd91"); s.addColorStop(0.5, "#b8905f"); s.addColorStop(1, "#5d3a20"); g.fillStyle = s; g.fillRect(0, 0, w, h); const glow = g.createRadialGradient(130, 4, 4, 130, 4, 120); glow.addColorStop(0, "rgba(255,243,212,.95)"); glow.addColorStop(1, "rgba(255,226,170,0)"); g.fillStyle = glow; g.fillRect(0, 0, w, h); g.lineWidth = 2; for (let x = -80; x < w + 80; x += 13) { g.strokeStyle = "#8b3b20"; g.beginPath(); g.moveTo(x, 20); g.lineTo(x + 42, 78); g.stroke(); g.strokeStyle = "#a34a28"; g.beginPath(); g.moveTo(x + 42, 20); g.lineTo(x, 78); g.stroke(); } g.fillStyle = "#8c1f1c"; g.fillRect(0, 12, w, 9); g.fillStyle = "#e4c06d"; for (let x = 2; x < w; x += 11) { g.beginPath(); g.arc(x, 16.5, 2.6, 0, 7); g.fill(); } [["#7a1d23", 0], ["#1f4a55", 34], ["#8f5a1b", 72], ["#651a2c", 118], ["#264d3a", 156]].forEach(([c, x]) => { g.fillStyle = c; g.fillRect(x, 66, 33, 40); g.fillStyle = "rgba(240,208,140,.55)"; g.fillRect(x + 4, 71, 25, 3); g.fillRect(x + 12, 78, 9, 9); }); };
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 24, exposure: 1, env: 0.62, key: { color: "#ffe2b4", power: 2.8, at: [4, 9, 6], box: 6 }, hemi: ["#fff0d6", "#7a5030", 0.5], limits: { theta: 0.7, phi: [0.85, 1.53], zoom: [0.4, 1.15] } }), { scene } = st; backdrop(scene, yurt, { w: 34, y: 1.2, z: -11, blur: 2.2, lights: [[24, 34, 5, "#ffd98f", 0.5], [172, 36, 4, "#ffd98f", 0.4]] }); table(scene, boards("#7a4a2a", "40,20,8", "190,132,84", 5), { w: 13, d: 7, z: 0.9, gloss: 0.25 });
+  const st = createStage(canvas, { adapt: true, fov: 24, exposure: 1, env: 0.62, key: { color: "#ffe2b4", power: 2.8, at: [4, 9, 6], box: 6 }, hemi: ["#fff0d6", "#7a5030", 0.5], limits: { theta: 0.7, phi: [0.85, 1.53], zoom: [0.4, 1.15] } }), { scene } = st; photoWall(st, { w: 24.48, y: 3.34, z: -11, wide: true }); table(scene, skin("ағаш", { tint: "#965931", rough: 0.42, relief: 0.15, gloss: 0.35 }), { w: 13, d: 7, z: 0.9, gloss: 0.25 });
   const steel = metal.steel(), brass = metal.brass(), dark = metal.painted("#33291f");
   /* Науа: V пішінді алюминий, алдында сантиметрлік таспа */
   const track = new THREE.Group(); track.position.set(...HINGE, 0); scene.add(track); const L = TROUGH * M1, alu = new THREE.MeshStandardMaterial({ map: brushed("#d5dade"), roughness: 0.3, metalness: 0.85 }); addMesh(joined([placed(rounded(L, 0.03, 0.26, 0.01), -L / 2, 0.075, 0.105, -0.6), placed(rounded(L, 0.03, 0.26, 0.01), -L / 2, 0.075, -0.105, 0.6), placed(rounded(L, 0.09, 0.12, 0.02), -L / 2, -0.04, 0)]), alu, track);

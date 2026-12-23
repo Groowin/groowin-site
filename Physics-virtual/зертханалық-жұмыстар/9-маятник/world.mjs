@@ -1,22 +1,16 @@
 import * as THREE from "three";
-import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
+import { rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, boards, coilSpring, cord, digital, glassy, grabArea, lathe, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
+import { boards, coilSpring, digital, glassy, grabArea, lathe, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
+import { photoWall, skin } from "../ортақ/photo.mjs";
 import { TAU, clamp, stretch } from "./model.mjs";
 /* Сағат шеберханасы: қабырғадағы сағаттар, сөрелер */
 export const PIVOT = [-0.35, 2.3], METER = 1.22, SPRING_X = [-0.85, 0.85], SPRING_TOP = 2.75, REST = 0.72, PER_M = 2.2, TABLE_C = [0, 0.42, 0.35], ORBIT = 0.95, ENERGY_PIVOT = [0.75, 2.85], ENERGY_L = 1.95, BOB_L3 = 2.05;
-const tickDice = seeded(29);
-const watchmaker = (g, w, h) => {
-  g.fillStyle = "#2f5b4c"; g.fillRect(0, 0, w, h); g.fillStyle = "#28503f"; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 3, h); g.fillStyle = "#7a4a2a"; g.fillRect(40, 58, 62, 2.5); g.fillRect(112, 66, 60, 2.5);
-  const dial = (x, y, r, rim) => { g.fillStyle = rim; g.beginPath(); g.arc(x, y, r * 1.22, 0, 7); g.fill(); g.fillStyle = "#fdf6e3"; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = "#2b1630"; g.lineWidth = r * 0.12; g.beginPath(); const a = tickDice() * TAU, b = tickDice() * TAU; g.moveTo(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55); g.lineTo(x, y); g.lineTo(x + Math.cos(b) * r * 0.8, y + Math.sin(b) * r * 0.8); g.stroke(); };
-  for (const [x, y, r, c] of [[52, 40, 6, "#d9a441"], [70, 34, 4, "#8b3a3a"], [84, 43, 7, "#7a4a2a"], [101, 35, 4.5, "#d9a441"], [117, 45, 6, "#3b2a4a"], [134, 37, 5, "#d9a441"], [148, 48, 6.5, "#7a4a2a"], [60, 52.5, 4, "#c9763a"], [93, 53, 3.5, "#3b2a4a"], [126, 61.5, 3.5, "#c9763a"], [140, 61, 4, "#8b3a3a"]]) dial(x, y, r, c);
-  g.fillStyle = "#5b3620"; g.fillRect(22, 20, 14, 70); dial(29, 30, 4.5, "#d9a441"); g.fillStyle = "#d9a441"; g.fillRect(28.5, 38, 1, 24); g.beginPath(); g.arc(29, 64, 3, 0, 7); g.fill(); g.fillStyle = "#6b4024"; g.fillRect(0, 82, w, 40);
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.92, env: 0.5, key: { color: "#ffedcd", power: 2.5, at: [-4, 8, 7], box: 6 }, hemi: ["#fff0d8", "#4a3a2c", 0.8], limits: { theta: 0.8, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, watchmaker, { w: 38, y: 3.4, z: -12, blur: 0.4 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.92, env: 0.5, key: { color: "#ffedcd", power: 2.5, at: [-4, 8, 7], box: 6 }, hemi: ["#fff0d8", "#4a3a2c", 0.8], limits: { theta: 0.8, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 27.36, y: 5, z: -12, wide: true });
   const VIEWS = { thread: { theta: 0.03, phi: 1.45, target: [0, 1.68, 0], need: [3.75, 5.6] }, spring: { theta: 0.04, phi: 1.44, target: [0, 1.62, 0], need: [3.7, 5.4] }, shade: { theta: 0.05, phi: 1.28, target: [0, 1.4, 0], need: [3.8, 5.8] }, energy: { theta: 0.03, phi: 1.44, target: [0, 1.62, 0], need: [3.7, 5.8] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, A = group(), B = group(), C = group(), D = group(), wood = new THREE.MeshStandardMaterial({ map: boards("#8a5530", "60,32,14", "190,130,80"), roughness: 0.5 }), brass = metal.brass(), steel = metal.steel(), plum = metal.painted("#4a2350"), cream = metal.painted("#fbf3df"), flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
-  addMesh(rounded(18, 0.26, 6, 0.04), new THREE.MeshStandardMaterial({ map: boards("#b98350", "92,52,22", "232,190,140", 6), roughness: 0.55 }), scene, 0, -0.13, -0.5);
+  addMesh(rounded(18, 0.26, 6, 0.04), skin("ағаш", { tint: "#c99b70", rough: 0.42, relief: 0.15, gloss: 0.35 }), scene, 0, -0.13, -0.5);
   const box = (parent, w, h, x, y, z, ink = "#ffd98a") => { const f = digital(w, h, ink, "#231228"); addMesh(rounded(w + 0.12, h + 0.12, 0.2, 0.04), plum, parent, x, y, z - 0.11); f.mesh.position.set(x, y, z + 0.005); parent.add(f.mesh); return f; }, bobGeo = (r) => lathe([...Array.from({ length: 19 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 20; return [Math.max(0, r * Math.cos(a)), r * 0.92 * Math.sin(a)]; }), [r * 0.14, r * 1.02], [r * 0.12, r * 1.25], [0, r * 1.25]], 44), thread = new THREE.MeshStandardMaterial({ color: "#f3ead6", roughness: 0.8 });
   const ruler = (parent, x, y0, len, cm, z = -0.12) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, len), new THREE.MeshStandardMaterial({ roughness: 0.6, map: drawnTexture(128, Math.round(128 * len / 0.34), (g, w, h) => { g.fillStyle = "#fdf6e3"; g.fillRect(0, 0, w, h); g.fillStyle = "#2b1630"; g.font = "700 34px system-ui"; g.textAlign = "right"; g.textBaseline = "middle"; for (let i = 0; i <= cm / 5; i++) { const y = i * 5 / cm * h; g.fillRect(0, y - 1.5, i % 2 ? 26 : 44, 3); if (i && i % 4 === 0 && i * 5 < cm) g.fillText(String(i * 5), 122, y); } }) })); m.position.set(x, y0 - len / 2, z); parent.add(m); addMesh(rounded(0.4, len + 0.08, 0.05, 0.01), plum, parent, x, y0 - len / 2, z - 0.035); };
   /* ---- 1. жіпті маятник пен сағат ---- */

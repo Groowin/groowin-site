@@ -1,17 +1,14 @@
 import * as THREE from "three";
 import { rounded, placed, joined, addMesh, seeded, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, digital, grabArea, lathe, metal, tabViews } from "../ортақ/real-kit.mjs";
+import { digital, grabArea, lathe, metal, tabViews } from "../ортақ/real-kit.mjs";
+import { deepSky, planetMap, planetRing, sunlit } from "../ортақ/globe.mjs";
 import { bounce, clamp, gamma } from "./model.mjs";
 /* Жұлдызаралық кеме: ғарыш, планета, станция */
 export const START = -1.95, GOAL = 2.1, SHIP_Y = 2.25, POST_Y = 1.15, PACE = 1.35, MIRROR = [1.15, 2.45], REST_X = -1.75, RUN = [-0.85, 2.15], RAIL_S = [0, 0.32, 1.2, 1.2], SHIP_LEN = 2.6, WALL_C = 1.45, LINE_0 = -1.95, K_MAX = 5, onLine = (b) => LINE_0 + b * (WALL_C - LINE_0);
 const skyDice = seeded(83);
-const deepSpace = (g, w, h) => {
-  const v = g.createLinearGradient(0, 0, w, h); v.addColorStop(0, "#0a0c24"); v.addColorStop(0.5, "#24194d"); v.addColorStop(1, "#0b1030"); g.fillStyle = v; g.fillRect(0, 0, w, h); for (const [x, y, r, c] of [[60, 40, 34, "rgba(196,72,150,.30)"], [84, 56, 40, "rgba(80,90,220,.32)"], [122, 40, 30, "rgba(240,130,90,.18)"]]) { const f = g.createRadialGradient(x, y, 1, x, y, r); f.addColorStop(0, c); f.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = f; g.fillRect(0, 0, w, h); }
-  const p = g.createRadialGradient(125, 37, 1, 128, 40, 8); p.addColorStop(0, "#ffe2ae"); p.addColorStop(0.55, "#d98a4e"); p.addColorStop(1, "#4c2038"); g.fillStyle = p; g.beginPath(); g.arc(128, 40, 7, 0, 7); g.fill(); g.strokeStyle = "rgba(255,226,180,.65)"; g.lineWidth = 1.1; g.beginPath(); g.ellipse(128, 40, 13, 2.6, -0.25, 0, 7); g.stroke(); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + skyDice() * 0.6})`; g.fillRect(skyDice() * w, skyDice() * h, 0.8, 0.8); }
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.95, env: 0.5, key: { color: "#fff0dc", power: 2.3, at: [-4, 7, 6], box: 6 }, hemi: ["#b7c0ff", "#2b1f4a", 0.75], limits: { theta: 0.9, phi: [0.5, 1.6], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, deepSpace, { w: 48, y: 2.6, z: -13, blur: 0.18 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.95, env: 0.5, key: { color: "#fff0dc", power: 2.3, at: [-4, 7, 6], box: 6 }, hemi: ["#b7c0ff", "#2b1f4a", 0.75], limits: { theta: 0.9, phi: [0.5, 1.6], zoom: [0.45, 1.3] } }), { scene } = st; const sky = deepSky(scene, { milk: 0.95, tilt: 0.9, lift: 0.35, seed: 23 }), giant = sunlit(scene, 0.85, planetMap("saturn", 2048), 0.02), ring = planetRing(giant.mesh, 0.85); giant.mesh.position.set(-1.4, 5.2, -14); giant.mesh.rotation.set(0.42, 0, -0.32); giant.sun(-0.7, 0.35, 0.6); ring.sun(-0.7, 0.35, 0.6);
   const VIEWS = { light: { theta: 0.03, phi: 1.46, target: [-0.1, 1.5, 0], need: [3.9, 5.8] }, clock: { theta: 0.03, phi: 1.47, target: [0.05, 1.5, 0], need: [3.9, 5.2] }, length: { theta: 0.03, phi: 1.45, target: [0, 1.6, 0], need: [3.9, 4.8] }, limit: { theta: 0.03, phi: 1.46, target: [0.15, 1.6, 0], need: [4.1, 5.6] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, A = group(), B = group(), C = group(), D = group(), hull = metal.painted("#eef0f8"), gold = metal.brass(), dark = metal.painted("#2a2750"), steel = metal.steel(), pink = metal.painted("#ff6f91"), flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o }), glow = (color, o = {}) => flat(color, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, ...o }), seat = new THREE.Object3D(), dots = (parent, n, r, mat) => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 14, 10), mat, n); m.frustumCulled = false; m.count = 0; m.renderOrder = 6; parent.add(m); return m; }, lay = (m, list, size = 1) => { list.forEach((p, i) => { seat.position.set(p[0], p[1], p[2] ?? 0); seat.scale.setScalar(p[3] ?? size); seat.updateMatrix(); m.setMatrixAt(i, seat.matrix); }); m.count = list.length; m.instanceMatrix.needsUpdate = true; };
   /* Жақын жұлдыздар: кеме жылдам болса, артқа қарай ағады */

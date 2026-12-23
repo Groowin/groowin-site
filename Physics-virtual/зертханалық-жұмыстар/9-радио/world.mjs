@@ -1,21 +1,16 @@
 import * as THREE from "three";
-import { rounded, placed, joined, addMesh, seeded } from "../ортақ/three-kit.mjs";
+import { rounded, placed, joined, addMesh } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, boards, digital, grabArea, grainy, lathe, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
-import { BAND, KM, TAU, clamp } from "./model.mjs";
+import { boards, digital, grabArea, grainy, lathe, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
+import { openGround, photoWall } from "../ортақ/photo.mjs";
+import { BAND, KM, TAU } from "./model.mjs";
 /* Ақкөл ғарыш байланысы орталығы: қарлы дала, алыста үлкен антенналар */
 export const AXIS_Y = 1.45, FROM = -2.55, HORN = 2.45, GATE_X = 0, MAST = [-2.35, 0], SET = [1.55, 0.2], RADAR = [-0.9, 0.1], FLY_Y = 1.15, DISH_Y = 1.0;
-const snowDice = seeded(61);
-const akkol = (g, w, h) => {
-  const sky = g.createLinearGradient(0, 22, 0, 80); sky.addColorStop(0, "#5fb0c9"); sky.addColorStop(1, "#dff3ee"); g.fillStyle = sky; g.fillRect(0, 0, w, h); g.fillStyle = "#9fc3c4"; g.beginPath(); g.moveTo(0, 80); for (let x = 0; x <= w; x += 6) g.lineTo(x, 75 - snowDice() * 3.5); g.lineTo(w, 80); g.fill();
-  const dish = (x, y, r, turn) => { g.save(); g.translate(x, y); g.fillStyle = "#6f8790"; g.beginPath(); g.moveTo(-r * 0.25, 0); g.lineTo(-r * 0.5, r * 1.5); g.lineTo(r * 0.5, r * 1.5); g.lineTo(r * 0.25, 0); g.fill(); g.rotate(turn); g.fillStyle = "#fbffff"; g.beginPath(); g.ellipse(0, 0, r, r * 0.42, 0, 0, Math.PI); g.fill(); g.fillStyle = "#b8cdd2"; g.beginPath(); g.ellipse(0, 0, r, r * 0.2, 0, 0, 7); g.fill(); g.strokeStyle = "#5c737c"; g.lineWidth = 0.4; g.beginPath(); g.moveTo(-r * 0.7, 0); g.lineTo(0, -r * 0.7); g.lineTo(r * 0.7, 0); g.stroke(); g.restore(); };
-  dish(64, 66, 8, -0.55); dish(90, 72, 4.6, -0.5); dish(128, 64, 9, -0.6); g.fillStyle = "#f4fbfa"; g.fillRect(0, 79, w, 40);
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.86, env: 0.42, key: { color: "#fff1da", power: 2.5, at: [-4, 8, 6], box: 6 }, hemi: ["#e8f7ff", "#9db3b8", 0.85], limits: { theta: 0.9, phi: [0.45, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, akkol, { w: 48, y: 4.4, z: -14, blur: 0.3 });
-  const VIEWS = { birth: { theta: 0.42, phi: 1.24, target: [0.1, 1.3, 0], need: [3.7, 6.3] }, gate: { theta: 0.2, phi: 1.3, target: [0.02, 1.35, 0], need: [3.5, 7.0] }, radio: { theta: 0.04, phi: 1.4, target: [-0.1, 1.42, 0], need: [3.5, 6.3] }, radar: { theta: 0.02, phi: 1.18, target: [0.15, 0.95, 0.1], need: [3.7, 6.4] } };
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.86, env: 0.42, key: { color: "#fff1da", power: 2.5, at: [-4, 8, 6], box: 6 }, hemi: ["#e8f7ff", "#9db3b8", 0.85], limits: { theta: 0.9, phi: [0.45, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; const wall = photoWall(st, { w: 24, y: 3.97, z: -14, wide: true });
+  const VIEWS = { birth: { theta: 0.42, phi: 1.44, target: [0.1, 1.3, 0], need: [3.7, 6.3] }, gate: { theta: 0.2, phi: 1.3, target: [0.02, 1.35, 0], need: [3.5, 7.0] }, radio: { theta: 0.04, phi: 1.4, target: [-0.1, 1.42, 0], need: [3.5, 6.3] }, radar: { theta: 0.02, phi: 1.36, target: [0.15, 0.95, 0.1], need: [3.7, 6.4] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, A = group(), B = group(), C = group(), D = group(), oak = new THREE.MeshStandardMaterial({ map: boards("#b98455", "80,48,24", "222,176,128"), roughness: 0.55 }), steel = metal.steel(), copper = metal.copper(), plum = metal.painted("#8c1f5c"), navy = metal.painted("#3a1030"), white = metal.painted("#f5f8f7"), mint = metal.painted("#5fb79c"), flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o }), mat4 = new THREE.Matrix4();
-  const snow = grainy("#e6eef0", ["214,226,232", "250,253,255", "202,218,226"], 5200, 4); snow.wrapS = snow.wrapT = THREE.RepeatWrapping; snow.repeat.set(5, 5); addMesh(new THREE.CylinderGeometry(13.5, 13.5, 0.2, 72), new THREE.MeshStandardMaterial({ map: snow, roughness: 0.95 }), scene, 0, -0.1, 0);
+  const snow = grainy("#e6eef0", ["214,226,232", "250,253,255", "202,218,226"], 5200, 4); snow.wrapS = snow.wrapT = THREE.RepeatWrapping; snow.repeat.set(5, 5); openGround(wall, "қар", { scale: 1.8, relief: 0.4 });
   const TURNX = new THREE.Vector3(1, 0, 0), qa = new THREE.Quaternion(), pa = new THREE.Vector3(), sa = new THREE.Vector3(), comb = (parent, color, n, r = 0.012) => { const bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(r, r, 1, 6).translate(0, 0.5, 0), flat(color), n), tips = new THREE.InstancedMesh(new THREE.SphereGeometry(r * 2.6, 10, 8), flat(color), n); for (const m of [bars, tips]) { m.frustumCulled = false; parent.add(m); } return { show(on) { bars.visible = tips.visible = on; }, lay(f, x0, dx, y, z, angle, count = n) { qa.setFromAxisAngle(TURNX, angle); const c = Math.cos(angle), s = Math.sin(angle); bars.count = tips.count = count; for (let i = 0; i < count; i++) { const v = f(i), x = x0 + i * dx, up = v < 0 ? -1 : 1; pa.set(x, y, z); sa.set(1, up * Math.max(1e-3, Math.abs(v)), up); mat4.compose(pa, qa, sa); bars.setMatrixAt(i, mat4); mat4.makeScale(...(Math.abs(v) < 0.012 ? [0, 0, 0] : [1, 1, 1])).setPosition(x, y + v * c, z + v * s); tips.setMatrixAt(i, mat4); } bars.instanceMatrix.needsUpdate = tips.instanceMatrix.needsUpdate = true; } }; };
   const axle = (parent, x0, x1, y, z = 0) => { const m = addMesh(placed(new THREE.CylinderGeometry(0.012, 0.012, x1 - x0, 8), (x0 + x1) / 2, y, z, 0, 0, Math.PI / 2), flat("#5b7680"), parent); m.castShadow = false; return m; };
   /* ---- 1. антенна мен заряд ---- */

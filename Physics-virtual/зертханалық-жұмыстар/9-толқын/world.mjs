@@ -1,21 +1,16 @@
 import * as THREE from "three";
-import { rounded, placed, joined, addMesh, seeded } from "../ортақ/three-kit.mjs";
+import { rounded, placed, joined, addMesh } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, boards, cord, grabArea, grainy, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
-import { CELLS, LEFT, WALL, clamp } from "./model.mjs";
+import { boards, cord, grabArea, grainy, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
+import { openGround, photoWall } from "../ортақ/photo.mjs";
+import { CELLS, LEFT, WALL } from "./model.mjs";
 /* Алакөл жағажайы: көгілдір су, қиыршық тас, алыста Жоңғар Алатауы */
 export const M_X = 0.9, X0 = -2.7, ROPE_Y = 2.45, SLINKY_Y = 0.95, SOLO_Y = 1.55, WATER_Y = 0.72, HALF_Z = 1.65, RIGHT = 2.6, SEEN = 60;
-const foam = seeded(83);
-const alakol = (g, w, h) => {
-  const sky = g.createLinearGradient(0, 20, 0, 66); sky.addColorStop(0, "#7cc0ea"); sky.addColorStop(1, "#eaf6f6"); g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  const ridge = (list, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(0, 68); for (const [x, y] of list) g.lineTo(x, y); g.lineTo(w, 68); g.fill(); }; ridge([[0, 60], [30, 54], [48, 58], [66, 50], [82, 56], [100, 51], [118, 57], [140, 52], [164, 58], [192, 55]], "#a9bfd3"); ridge([[0, 64], [40, 60], [75, 64], [110, 59], [150, 64], [192, 61]], "#7f9db6");
-  const sea = g.createLinearGradient(0, 66, 0, 84); sea.addColorStop(0, "#1f8ba6"); sea.addColorStop(1, "#58c4c6"); g.fillStyle = sea; g.fillRect(0, 66, w, 40); g.fillStyle = "rgba(255,255,255,.65)"; for (let i = 0; i < 46; i++) g.fillRect(foam() * w, 68 + foam() * 13, 3 + foam() * 7, 0.45); g.fillStyle = "#fffaf0"; g.beginPath(); g.moveTo(118, 66.5); g.lineTo(118, 56); g.lineTo(124, 66.5); g.fill(); g.fillStyle = "#c8452f"; g.fillRect(114, 66.5, 11, 1.4);
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.92, env: 0.5, key: { color: "#fff3da", power: 2.7, at: [-5, 9, 5], box: 6 }, hemi: ["#dff2ff", "#a98f68", 0.95], limits: { theta: 0.8, phi: [0.45, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, alakol, { w: 40, y: 3.0, z: -12, blur: 0.3 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.92, env: 0.5, key: { color: "#fff3da", power: 2.7, at: [-5, 9, 5], box: 6 }, hemi: ["#dff2ff", "#a98f68", 0.95], limits: { theta: 0.8, phi: [0.45, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; const wall = photoWall(st, { w: 28.8, y: 2.94, z: -12, wide: true });
   const VIEWS = { travel: { theta: 0.04, phi: 1.43, target: [0, 1.62, 0], need: [3.7, 6.4] }, length: { theta: 0.04, phi: 1.44, target: [-0.12, 1.55, 0], need: [3.6, 6.9] }, pair: { theta: 0.02, phi: 0.98, target: [0.1, 0.72, 0.1], need: [3.9, 5.9] }, slit: { theta: 0.02, phi: 0.98, target: [0.1, 0.72, 0.1], need: [3.9, 5.9] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, A = group(), B = group(), C = group(), PAIR = group(), GATE = group(), teak = new THREE.MeshStandardMaterial({ map: boards("#a9764a", "70,40,20", "214,166,112"), roughness: 0.6 }), steel = metal.steel(), deep = metal.painted("#0f4c5c"), red = metal.painted("#d8362a"), flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o }), mat4 = new THREE.Matrix4();
-  const shore = grainy("#d8c39c", ["190,166,126", "240,224,190", "150,140,128", "120,128,132", "228,206,168"], 5200, 4.6); shore.wrapS = shore.wrapT = THREE.RepeatWrapping; shore.repeat.set(5, 5); addMesh(new THREE.CylinderGeometry(11.8, 11.8, 0.2, 72), new THREE.MeshStandardMaterial({ map: shore, roughness: 0.95 }), scene, 0, -0.1, 0);
+  const shore = grainy("#d8c39c", ["190,166,126", "240,224,190", "150,140,128", "120,128,132", "228,206,168"], 5200, 4.6); shore.wrapS = shore.wrapT = THREE.RepeatWrapping; shore.repeat.set(5, 5); openGround(wall, "құм", { tint: "#fff3dc" });
   const at = (i) => X0 + i / CELLS * 6 * M_X, posts = (parent, y) => { for (const x of [X0 - 0.22, -X0 + 0.22]) { addMesh(rounded(0.14, y + 0.55, 0.14, 0.03), teak, parent, x, (y + 0.55) / 2, 0); addMesh(rounded(0.5, 0.1, 0.8, 0.03), teak, parent, x, 0.05, 0); } };
   const BLUE = new THREE.Color("#1b6f9c"), RED = new THREE.Color("#e02b1f"), strand = (parent, r) => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.45 }), CELLS + 1); for (let i = 0; i <= CELLS; i++) m.setColorAt(i, Math.abs(i - SEEN) < 2 ? RED : BLUE); m.frustumCulled = false; m.castShadow = true; parent.add(m); m.lay = (y, base, z = 0) => { for (let i = 0; i <= CELLS; i++) { mat4.makeTranslation(at(i), base + y[i], z); m.setMatrixAt(i, mat4); } m.instanceMatrix.needsUpdate = true; }; return m; };
   /* ---- 1. арқан мен серіппе ---- */

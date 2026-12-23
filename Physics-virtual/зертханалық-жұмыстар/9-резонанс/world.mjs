@@ -1,24 +1,17 @@
 import * as THREE from "three";
-import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
+import { rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
 import { person } from "../ортақ/people.mjs";
-import { backdrop, boards, cord, grabArea, grainy, metal, tabViews } from "../ортақ/real-kit.mjs";
-import { LENGTHS, ROPE, TAU, clamp } from "./model.mjs";
+import { boards, cord, grabArea, grainy, metal, tabViews } from "../ортақ/real-kit.mjs";
+import { openGround, photoWall } from "../ортақ/photo.mjs";
+import { LENGTHS, ROPE, clamp } from "./model.mjs";
 /* Алматы, Орталық саябақ: Алатау, теректер, алыстағы үйлер */
 export const SWING_TOP = 3.05, PER_ROPE = 0.98, BEAM_Y = 2.85, PER_CORD = 1.75, HANG_X = [-0.95, -0.4, 0.15, 0.7, 1.25], DRIVER_X = -1.6, FLOOR_H = 0.158, TABLE_Y = 0.5, HOUSES = [{ n: 5, x: -1.75, color: "#e0803a" }, { n: 9, x: 0, color: "#2f7fb8" }, { n: 16, x: 1.75, color: "#c43a5c" }], TWINS = [-0.95, 0.95];
-const leafDice = seeded(61);
-const almatyPark = (g, w, h) => {
-  const sky = g.createLinearGradient(0, 20, 0, 80); sky.addColorStop(0, "#6fb2e6"); sky.addColorStop(1, "#d9edf5"); g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  const ridge = (list, base, cap, line) => { g.fillStyle = base; g.beginPath(); g.moveTo(0, 82); for (const [x, y] of list) g.lineTo(x, y); g.lineTo(w, 82); g.fill(); for (const [i, [x, y]] of list.entries()) { if (y > line || !i || i === list.length - 1) continue; const a = list[i - 1], b = list[i + 1], cut = (p) => { const k = Math.min(1, (line - y) / Math.max(1, p[1] - y)); return [x + (p[0] - x) * k, y + (p[1] - y) * k]; }, l = cut(a), r = cut(b); g.fillStyle = cap; g.beginPath(); g.moveTo(x, y); g.lineTo(...l); g.lineTo(x - 2.5, line - 2.5); g.lineTo(x, line + 1.5); g.lineTo(x + 2.5, line - 2); g.lineTo(...r); g.fill(); } };
-  ridge([[0, 62], [18, 50], [30, 58], [47, 43], [60, 54], [74, 39], [88, 52], [99, 44], [111, 55], [127, 40], [141, 53], [156, 45], [172, 57], [192, 48]], "#7e97ba", "#f6faff", 50); ridge([[0, 70], [26, 63], [52, 70], [80, 61], [104, 69], [133, 62], [160, 70], [192, 64]], "#5d7f8f", "#5d7f8f", 0);
-  for (let i = 0; i < 9; i++) { const x = 40 + i * 13 + leafDice() * 5, t = 8 + leafDice() * 9; g.fillStyle = ["#e9dcc8", "#d9c4b4", "#cfd6da"][i % 3]; g.fillRect(x, 78 - t, 6.5, t + 6); g.fillStyle = "#7d8fa0"; for (let y = 79 - t; y < 77; y += 2.4) for (let k = 0; k < 3; k++) g.fillRect(x + 1 + k * 1.8, y, 0.9, 1.1); }
-  for (let x = 0; x < w; x += 3.6) { const t = 7 + leafDice() * 8; g.fillStyle = ["#3f7a3c", "#4f8f43", "#336a3a"][Math.floor(leafDice() * 3)]; g.beginPath(); g.ellipse(x, 81 - t / 2, 2.6, t / 2 + 1, 0, 0, 7); g.fill(); } g.fillStyle = "#4f8f43"; g.fillRect(0, 79, w, 40);
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.92, env: 0.5, key: { color: "#fff1d6", power: 2.7, at: [-5, 9, 6], box: 6 }, hemi: ["#dcefff", "#5d7a45", 0.95], limits: { theta: 0.95, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, almatyPark, { w: 48, y: 4.7, z: -12, blur: 0.3 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.92, env: 0.5, key: { color: "#fff1d6", power: 2.7, at: [-5, 9, 6], box: 6 }, hemi: ["#dcefff", "#5d7a45", 0.95], limits: { theta: 0.95, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; const wall = photoWall(st, { w: 34.56, y: 4.5, z: -12, wide: true });
   const VIEWS = { swing: { theta: 0.3, phi: 1.42, target: [0.35, 1.62, 0], need: [3.8, 6] }, barton: { theta: 0.56, phi: 1.28, target: [-0.1, 1.6, 0], need: [3.7, 5] }, quake: { theta: 0.1, phi: 1.36, target: [0, 1.66, 0], need: [3.9, 5.8] }, damper: { theta: 0.1, phi: 1.38, target: [0, 1.72, 0], need: [4, 5] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, A = group(), B = group(), C = group(), D = group(), birch = new THREE.MeshStandardMaterial({ map: boards("#b0713e", "82,44,18", "214,160,104"), roughness: 0.6 }), brass = metal.brass(), navy = metal.painted("#1d4384"), white = metal.painted("#f5f2ea"), hemp = new THREE.MeshStandardMaterial({ color: "#ecdcb4", roughness: 0.9 }), flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o });
-  const lawn = grainy("#5c9a45", ["70,130,52", "112,170,78", "60,112,46", "150,190,96"], 9000, 2.4); lawn.wrapS = lawn.wrapT = THREE.RepeatWrapping; lawn.repeat.set(6, 6); addMesh(new THREE.CylinderGeometry(11.8, 11.8, 0.2, 72), new THREE.MeshStandardMaterial({ map: lawn, roughness: 0.95 }), scene, 0, -0.1, 0);
+  const lawn = grainy("#5c9a45", ["70,130,52", "112,170,78", "60,112,46", "150,190,96"], 9000, 2.4); lawn.wrapS = lawn.wrapT = THREE.RepeatWrapping; lawn.repeat.set(6, 6); openGround(wall, "шөп", { relief: 1, tint: "#f4ffd8" });
   const up = new THREE.Vector3(0, 1, 0), pole = (a, b, r, parent, mat = birch) => { const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b), d = q.clone().sub(p), m = addMesh(new THREE.CylinderGeometry(r * 0.85, r, d.length(), 16), mat, parent); m.position.copy(p).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(up, d.normalize()); return m; };
   /* ---- 1. алтыбақан: алты бақан, екі арқан ---- */
   for (const z of [-0.95, 0.95]) for (const [x, dz] of [[-1.2, 0.1], [1.2, 0.1], [-0.7, 0.55]]) pole([x, 0, z + Math.sign(z) * dz], [-x * 0.12, SWING_TOP + 0.24, z], 0.06, A); pole([0, SWING_TOP, -1.2], [0, SWING_TOP, 1.2], 0.075, A); for (const z of [-0.95, 0.95]) addMesh(new THREE.TorusGeometry(0.1, 0.035, 10, 22), metal.painted("#c1272d"), A, 0, SWING_TOP + 0.02, z);

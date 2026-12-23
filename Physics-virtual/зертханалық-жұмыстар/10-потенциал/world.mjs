@@ -1,18 +1,15 @@
 import * as THREE from "three";
 import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, cord, digital, glassy, grabArea, lathe, metal, plate, ranges, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
-import { clamp, inside, potential } from "./model.mjs";
+import { cord, digital, glassy, grabArea, lathe, metal, plate, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
+import { photoWall } from "../ортақ/photo.mjs";
+import { clamp, potential } from "./model.mjs";
 /* Геологтар шатыры: қарлы жоталар, кенеп шатыр, жер бедерінің макеті */
 export const HUB = [0, 1.95], UNIT = 8, LAND_Y = 1.45, RISE = 0.0034, TILT = 1.35, FLOOR_PLATE = 0.75, CM = 1.15, SIDE = 1.35, MARKS = { a: [-0.2, 0.1], b: [0.2, 0.06] };
 export const landAt = (list, x, y) => LAND_Y + clamp(potential(list, x, y), -330, 420) * RISE;
 const tentDice = seeded(83);
-const camp = (g, w, h) => {
-  const s = g.createLinearGradient(0, 0, 0, 70); s.addColorStop(0, "#6fb2dc"); s.addColorStop(1, "#d9edf5"); g.fillStyle = s; g.fillRect(0, 0, w, h); ranges(g, w, h, { seed: 4, top: 28, amp: 20, size: 46, light: "#a9bccb", shade: "#5c7489", line: 0.62 }); ranges(g, w, h, { seed: 9, top: 58, amp: 9, size: 30, light: "#7f9f78", shade: "#4e7050", snow: "#8fae82", line: 0.1 }); g.fillStyle = "#93ae6a"; g.fillRect(0, 76, w, 40);
-  for (const [x, y, r, c, d] of [[64, 80, 11, "#f07b22", "#c4560e"], [134, 81, 9, "#f5c02c", "#cf930c"]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 1.2, y); g.lineTo(x - r * 1.2, y); g.fill(); g.fillStyle = d; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.3, y); g.lineTo(x - r * 0.25, y); g.fill(); } for (let i = 0; i < 70; i++) { g.fillStyle = ["#6f8f4a", "#b9c878", "#e8d15a", "#7da35a"][i % 4]; g.fillRect(tentDice() * w, 78 + tentDice() * 20, 2.4, 1); }
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 1, env: 0.6, key: { color: "#fff6e2", power: 3, at: [5, 8, 5], box: 6 }, hemi: ["#e4f3ff", "#93a679", 0.9], limits: { theta: 1.1, phi: [0.3, 1.54], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, camp, { w: 38, y: 3.4, z: -12, blur: 0.8 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 1, env: 0.6, key: { color: "#fff6e2", power: 3, at: [5, 8, 5], box: 6 }, hemi: ["#e4f3ff", "#93a679", 0.9], limits: { theta: 1.1, phi: [0.3, 1.54], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 27.36, y: 3.62, z: -12, wide: true });
   const VIEWS = { gauss: { theta: 0.35, phi: 1.36, target: [0, 1.85, 0], need: [4.2, 5] }, land: { theta: 0.25, phi: 0.98, target: [0, 1.45, 0], need: [4.1, 5.6] }, route: { theta: 0.12, phi: 0.92, target: [0, 1.45, 0], need: [4, 5.6] }, drop: { theta: 0.06, phi: 1.45, target: [0.15, 2.05, 0], need: [4.3, 5.2] } };
   const tabs = tabViews(st, VIEWS), room = () => { const g = new THREE.Group(); scene.add(g); return g; }, A = room(), R = room(), D = room(), brass = metal.brass(), steel = metal.steel(), oak = new THREE.MeshStandardMaterial({ color: "#a87442", roughness: 0.7 }), dark = metal.painted("#27435a"), orange = metal.painted("#e2661c");
   addMesh(rounded(16, 0.26, 5.2, 0.05), new THREE.MeshStandardMaterial({ map: drawnTexture(1024, 512, (g, w, h) => { g.fillStyle = "#c9b48a"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { g.fillStyle = `rgba(120,92,50,${0.05 + tentDice() * 0.09})`; g.fillRect(0, y, w, 1.4); } for (let x = 0; x < w; x += 3) { g.fillStyle = `rgba(255,244,214,${0.04 + tentDice() * 0.09})`; g.fillRect(x, 0, 1.4, h); } }), roughness: 0.95 }), scene, 0, -0.13, -0.6);

@@ -1,19 +1,15 @@
 import * as THREE from "three";
-import { seeded, paint, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
+import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, cord, dialGauge, digital, glassJar, glassy, grabArea, grainy, lathe, metal, steamPuffs, tabViews } from "../ортақ/real-kit.mjs";
+import { cord, dialGauge, digital, glassJar, glassy, grabArea, grainy, lathe, metal, steamPuffs, tabViews } from "../ортақ/real-kit.mjs";
+import { photoWall } from "../ортақ/photo.mjs";
 import { CRANK, clamp, pinY } from "./model.mjs";
 /* Паровоз депосы: аркалы терезе, қара паровоз, тойтармалы болат үстел, жез бен қызыл дөңгелек */
 export const CYL_X = -0.35, SHOVEL_HOME = [-2.3, 0.95], TUBE_BASE = 0.42, STROKE = 1.5, HUB = [0, 1.2], WHEEL = [0.1, 1.75], VALVE_AT = [-1.02, 1.75], PUMP = [1.75, 0.85];
 export const pistonAt = (V) => 1.22 + V * 0.1, volumeAt = (y) => (y - 1.22) / 0.1, plugY = (part) => TUBE_BASE + STROKE * part, plugPart = (y) => (y - TUBE_BASE) / STROKE;
 const sootDice = seeded(97), BEADS = 44;
-const depotHall = (g, w, h) => {
-  const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, "#5d4a3c"); s.addColorStop(1, "#8c6a4e"); g.fillStyle = s; g.fillRect(0, 0, w, h); for (let y = 0; y < 90; y += 4) for (let x = (y % 8) * 1.2; x < w; x += 9) { g.fillStyle = `rgba(${sootDice() > 0.5 ? "150,84,56" : "104,60,42"},.55)`; g.fillRect(x, y, 8, 3.2); }
-  for (const x of [30, 74, 118, 162]) { const k = g.createLinearGradient(0, 4, 0, 62); k.addColorStop(0, "#fff3d0"); k.addColorStop(1, "#ffd48a"); g.fillStyle = k; g.beginPath(); g.moveTo(x - 14, 60); g.lineTo(x - 14, 24); g.arc(x, 24, 14, Math.PI, 0); g.lineTo(x + 14, 60); g.fill(); g.strokeStyle = "#33413a"; g.lineWidth = 1.4; for (const i of [-7, 0, 7]) { g.beginPath(); g.moveTo(x + i, 11); g.lineTo(x + i, 60); g.stroke(); } for (const y of [24, 36, 48]) { g.beginPath(); g.moveTo(x - 14, y); g.lineTo(x + 14, y); g.stroke(); } }
-  g.fillStyle = "#1f2723"; g.fillRect(108, 54, 62, 20); g.beginPath(); g.arc(108, 64, 10, 0, 7); g.fill(); g.fillRect(150, 42, 24, 34); g.fillRect(114, 42, 8, 13); g.fillRect(130, 48, 8, 7); g.fillStyle = "#c02a1c"; g.fillRect(100, 74, 76, 3); for (const x of [112, 126, 140, 154, 168]) { g.beginPath(); g.arc(x, 80, 6, 0, 7); g.fill(); g.fillStyle = "#1f2723"; g.beginPath(); g.arc(x, 80, 3.6, 0, 7); g.fill(); g.fillStyle = "#c02a1c"; } g.fillStyle = "#ffe9a8"; g.beginPath(); g.arc(100, 60, 3, 0, 7); g.fill(); g.fillStyle = "#3b332c"; g.fillRect(0, 87, w, 30);
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 1.06, env: 0.6, key: { color: "#ffe3b0", power: 3, at: [-4, 8, 7], box: 6 }, hemi: ["#ffe9cc", "#4d5a50", 0.8], limits: { theta: 0.8, phi: [0.7, 1.54], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, depotHall, { w: 38, y: 3.4, z: -12, blur: 0.9 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 1.06, env: 0.6, key: { color: "#ffe3b0", power: 3, at: [-4, 8, 7], box: 6 }, hemi: ["#ffe9cc", "#4d5a50", 0.8], limits: { theta: 0.8, phi: [0.7, 1.54], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 27.36, y: 5.62, z: -12, wide: true });
   const VIEWS = { first: { theta: 0.05, phi: 1.4, target: [0.15, 1.7, 0], need: [4.6, 6] }, flint: { theta: 0.05, phi: 1.4, target: [0.45, 1.9, 0], need: [4.7, 5] }, motor: { theta: 0.06, phi: 1.44, target: [0, 2, 0], need: [4.8, 5.4] }, gain: { theta: 0.04, phi: 1.4, target: [0, 1.85, 0], need: [4.5, 6.4] }, fridge: { theta: 0.06, phi: 1.4, target: [0.35, 1.65, 0], need: [4.3, 5.4] } };
   const tabs = tabViews(st, VIEWS), rooms = Object.fromEntries(Object.keys(VIEWS).map((k) => { const g = new THREE.Group(); scene.add(g); return [k, g]; })), { first: A, flint: B, motor: C, gain: D, fridge: E } = rooms;
   const brass = metal.brass(), chrome = metal.chrome(), steel = metal.steel(), copper = metal.copper(), black = metal.painted("#20282a"), red = metal.painted("#b8281a"), green = metal.painted("#1f4a3b"), cream = metal.painted("#efe4cc"), oak = new THREE.MeshStandardMaterial({ color: "#8a5528", roughness: 0.6 }), glowMat = () => new THREE.MeshStandardMaterial({ color: "#2a1a14", emissive: "#ff5a14", emissiveIntensity: 0.2, roughness: 0.8 });

@@ -1,17 +1,13 @@
 import * as THREE from "three";
 import { rounded, placed, joined, addMesh } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, boards, digital, glassy, grabArea, lathe, metal, plate, standRod, vectorLine } from "../ортақ/real-kit.mjs";
+import { boards, digital, glassy, grabArea, lathe, metal, plate, standRod, vectorLine } from "../ортақ/real-kit.mjs";
+import { openGround, photoWall } from "../ортақ/photo.mjs";
 /* Сарыарқа велотрегі: жөндеу тіреуіндегі велосипед доңғалағы. 1 м = 6,6 бірлік */
 export const M1 = 6.6, HUB = [0, 2.62, 0]; const RIM = 2.12, SPOKES = 28;
-const arena = (g, w, h) => {
-  const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, "#141c26"); s.addColorStop(0.45, "#2c3b4a"); s.addColorStop(1, "#3b4753"); g.fillStyle = s; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(150,170,190,.35)"; g.lineWidth = 0.8; for (let i = -4; i < 14; i++) { g.beginPath(); g.moveTo(i * 20, 0); g.lineTo(96 + (i * 20 - 96) * 0.35, 34); g.stroke(); } for (let y = 4; y < 34; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-  for (let y = 36; y < 54; y += 2.2) for (let x = 0; x < w; x += 2.1) { const n = Math.abs(Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1; g.fillStyle = n > 0.82 ? "#c9b59b" : n > 0.6 ? "#7f93a8" : n > 0.35 ? "#8b3a34" : "#28323d"; g.fillRect(x, y, 1.6, 1.7); } g.fillStyle = "#e8ecef"; g.fillRect(0, 54, w, 1.4);
-  const t = g.createLinearGradient(0, 55, 0, h); t.addColorStop(0, "#a87a4b"); t.addColorStop(0.5, "#d3a56d"); t.addColorStop(1, "#b98753"); g.fillStyle = t; g.beginPath(); g.moveTo(0, 55); g.quadraticCurveTo(96, 62, 192, 55); g.lineTo(w, h); g.lineTo(0, h); g.fill(); for (const [y, c, n] of [[64, "#2c6fb5", 1.2], [74, "#b7261f", 1.1], [79, "#1b1b1b", 1.1]]) { g.strokeStyle = c; g.lineWidth = n; g.beginPath(); g.moveTo(0, y); g.quadraticCurveTo(96, y + 8, 192, y); g.stroke(); } g.fillStyle = "#3f8fd0"; g.beginPath(); g.moveTo(0, 84); g.quadraticCurveTo(96, 92, 192, 84); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 24, exposure: 1, env: 0.7, key: { color: "#fff4e0", power: 2.6, at: [-5, 9, 8], box: 5 }, hemi: ["#dfeaf5", "#a67c50", 0.5], limits: { theta: 0.6, phi: [1.05, 1.56], zoom: [0.45, 1.15] } }), { scene } = st; backdrop(scene, arena, { wide: true, w: 30, y: 3.4, z: -11, blur: 1.9, lights: [30, 62, 96, 130, 162].map((x) => [x, 14, 5, "#fff6dd", 0.7]) });
-  const deck = boards("#c39560", "88,54,24", "240,206,156", 9); deck.wrapS = deck.wrapT = THREE.RepeatWrapping; deck.repeat.set(3, 1.6); addMesh(new THREE.PlaneGeometry(26, 12).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ map: deck, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.25 }), scene, 0, 0, -1);
+  const st = createStage(canvas, { adapt: true, fov: 24, exposure: 1, env: 0.7, key: { color: "#fff4e0", power: 2.6, at: [-5, 9, 8], box: 5 }, hemi: ["#dfeaf5", "#a67c50", 0.5], limits: { theta: 0.6, phi: [1.05, 1.56], zoom: [0.45, 1.15] } }), { scene } = st; const wall = photoWall(st, { w: 30, y: 1.84, z: -11, wide: true });
+  const deck = boards("#c39560", "88,54,24", "240,206,156", 9); deck.wrapS = deck.wrapT = THREE.RepeatWrapping; deck.repeat.set(3, 1.6); openGround(wall, "ағаш", { tint: "#d9a866", rough: 0.4, gloss: 0.6, relief: 0.15 });
   const stand = standRod(scene, 0, -0.55, HUB[1] + 0.2, { base: [1.7, 1.2], color: "#20303f" }); addMesh(placed(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 24), 0, 0, 0, Math.PI / 2), metal.steel(), stand, 0, HUB[1], 0.28); addMesh(rounded(0.24, 0.3, 0.24, 0.05), metal.painted("#20303f"), stand, 0, HUB[1], 0);
   /* Доңғалақ */
   const wheel = new THREE.Group(); wheel.position.set(...HUB); scene.add(wheel); addMesh(new THREE.TorusGeometry(2.27, 0.085, 20, 140), new THREE.MeshStandardMaterial({ color: "#191b1d", roughness: 0.8 }), wheel); addMesh(new THREE.TorusGeometry(2.2, 0.074, 14, 140), new THREE.MeshStandardMaterial({ color: "#a97744", roughness: 0.75 }), wheel); addMesh(placed(lathe([[RIM - 0.06, -0.07], [RIM + 0.05, -0.08], [RIM + 0.06, 0.08], [RIM - 0.06, 0.07], [RIM - 0.12, 0], [RIM - 0.06, -0.07]], 140), 0, 0, 0, Math.PI / 2), metal.chrome(), wheel);

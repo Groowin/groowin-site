@@ -1,18 +1,13 @@
 import * as THREE from "three";
-import { rounded, placed, joined, addMesh, seeded, drawnTexture } from "../ортақ/three-kit.mjs";
+import { rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, cord, grabArea, grainy, metal, tabViews } from "../ортақ/real-kit.mjs";
+import { cord, grabArea, grainy, metal, tabViews } from "../ортақ/real-kit.mjs";
+import { photoWall } from "../ортақ/photo.mjs";
 import { FIBRE, RAD, middle } from "./model.mjs";
 /* «Думан» мұхиттанариумы: үлкен әйнектің ар жағында тұщы көгілдір су, балықтар */
 export const MID_Y = 1.62, ARM = 1.42, DISC = 0.92, LEVEL = 1.95, BED = 0.62, EYE = [1.95, 2.75], TANK = [-2.0, 1.25], ROOT = [-1.75, 0.95];
-const seaDice = seeded(91);
-const ocean = (g, w, h) => {
-  const deep = g.createLinearGradient(0, 16, 0, 84); deep.addColorStop(0, "#49c5d8"); deep.addColorStop(0.5, "#1481a8"); deep.addColorStop(1, "#0a4a6b"); g.fillStyle = deep; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(220,255,255,.12)"; for (let i = 0; i < 6; i++) { const x = 30 + i * 26; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 7, 0); g.lineTo(x + 26, 84); g.lineTo(x - 4, 84); g.fill(); }
-  const swim = (x, y, k, c, dir) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 5 * k, 2.1 * k, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - dir * 4 * k, y); g.lineTo(x - dir * 7.4 * k, y - 2.2 * k); g.lineTo(x - dir * 7.4 * k, y + 2.2 * k); g.fill(); }; for (const [x, y, k, c, d] of [[62, 42, 1, "#ffd05e", 1], [74, 48, 0.8, "#ffd05e", 1], [58, 52, 0.7, "#ffd05e", 1], [126, 46, 1.7, "#2b5f8a", -1], [106, 58, 0.8, "#ff9a7a", -1], [118, 63, 0.7, "#ff9a7a", -1], [84, 62, 0.7, "#e9fbff", 1]]) swim(x, y, k, c, d);
-  for (let i = 0; i < 30; i++) { const x = seaDice() * w, t = 5 + seaDice() * 11; g.strokeStyle = ["#1d8f78", "#e8705a", "#2aa58a", "#c94f7c"][i % 4]; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, 84); g.quadraticCurveTo(x + 3, 84 - t / 2, x - 1, 84 - t); g.stroke(); } g.fillStyle = "#d9c08e"; g.fillRect(0, 80, w, 3); g.fillStyle = "#0b2c3f"; g.fillRect(0, 82, w, 30); g.fillStyle = "#0b2c3f"; for (const x of [8, 184]) g.fillRect(x - 3, 0, 6, 84);
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.9, env: 0.4, key: { color: "#e6fbff", power: 2.0, at: [-3, 8, 6], box: 6 }, hemi: ["#b8f0ff", "#35566a", 0.85], limits: { theta: 0.8, phi: [0.5, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, ocean, { w: 44, y: 4.0, z: -12, blur: 0.25 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.9, env: 0.4, key: { color: "#e6fbff", power: 2.0, at: [-3, 8, 6], box: 6 }, hemi: ["#b8f0ff", "#35566a", 0.85], limits: { theta: 0.8, phi: [0.5, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 31.68, y: 3.49, z: -12, wide: true });
   const VIEWS = { bend: { theta: 0.03, phi: 1.46, target: [0, 1.66, 0], need: [3.95, 4.6] }, total: { theta: 0.03, phi: 1.46, target: [0, 1.66, 0], need: [3.95, 4.6] }, depth: { theta: 0.05, phi: 1.44, target: [0.02, 1.62, 0], need: [3.4, 5.6] }, fibre: { theta: 0.03, phi: 1.46, target: [0.1, 1.85, 0], need: [4.1, 5.4] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, A = group(), C = group(), D = group(), steel = metal.steel(), brass = metal.brass(), navy = metal.painted("#0c3a52"), coral = metal.painted("#ef6a4c"), sand = metal.painted("#f3e6cf"), flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o }), beam = (color) => flat(color, { transparent: true, depthWrite: false }), clear = (color, opacity, o = {}) => new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.08, metalness: 0.1, depthWrite: false, ...o });
   const tile = grainy("#1f5268", ["20,66,86", "58,120,140", "14,50,68", "92,156,170"], 6000, 2.6); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(6, 6); addMesh(new THREE.CylinderGeometry(12.5, 12.5, 0.2, 72), new THREE.MeshStandardMaterial({ map: tile, roughness: 0.4 }), scene, 0, -0.1, 0); const ray = (parent, r, color) => { const m = beam(color), c = cord(parent, r, m); (c.mesh || c).renderOrder = 6; c.dim = (v) => { m.opacity = v; c.visible = v > 0.02; }; return c; };

@@ -1,22 +1,17 @@
 import * as THREE from "three";
-import { seeded, paint, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
+import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, cord, digital, glassJar, glassy, grabArea, grainy, lathe, liquid, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
+import { digital, glassJar, glassy, grabArea, grainy, lathe, liquid, metal, tabViews, vectorLine } from "../ортақ/real-kit.mjs";
+import { photoWall } from "../ортақ/photo.mjs";
 import { clamp, dropMass, dropR } from "./model.mjs";
 /* Ботаникалық бақтың жылыжайы: ақ қаңқалы шыны күмбез, пальма, ақ терраццо үстел */
 export const SEA = 1.35, SHELF = 0.24, LIFT = 1.15, RAIL = 2.95, BAR_X = -1.75, WIDE = 20, LONG = 28, NOZZLE = 2.3, DROP = 0.11, POOL = 1.02, TUBES = [2, 1, 0.5, 0.25], TUBE_X = [-1.75, -0.95, -0.15, 0.65], TALL = 0.03, HANG = 3.05, BUB_X = 1.2, BUB = 0.03, TAP_AT = [0, 2.72];
 export const barAt = (pull) => BAR_X + 0.12 + pull * LONG, pullAt = (x) => (x - BAR_X - 0.12) / LONG;
 const leafDice = seeded(61);
-const glassHouse = (g, w, h) => {
-  const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, "#8cc3de"); s.addColorStop(0.7, "#c3e2d2"); s.addColorStop(1, "#a9cfa6"); g.fillStyle = s; g.fillRect(0, 0, w, h);
-  const palm = (x, y, r, c) => { g.strokeStyle = c; for (let i = 0; i < 11; i++) { const a = Math.PI + i / 10 * Math.PI, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r * 0.55 + r * 0.35; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + X) / 2, y - r * 0.55, X, Y); g.stroke(); } g.lineWidth = 2.4; g.strokeStyle = "#7d6242"; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, 90); g.stroke(); };
-  palm(54, 58, 21, "#4f9a5c"); palm(96, 64, 16, "#6bb36a"); palm(140, 57, 22, "#3f8a54"); for (let i = 0; i < 90; i++) { g.fillStyle = ["#3b8850", "#5aa85c", "#87c46f", "#2f7547"][i % 4]; g.beginPath(); g.ellipse(leafDice() * w, 80 + leafDice() * 14, 5 + leafDice() * 6, 2 + leafDice() * 3, leafDice() * 3, 0, 7); g.fill(); } for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? "#e4559a" : "#f59ac4"; g.beginPath(); g.arc(leafDice() * w, 78 + leafDice() * 10, 1.6, 0, 7); g.fill(); }
-  g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 1.8; for (const r of [30, 52, 74]) { g.beginPath(); g.arc(96, 78, r, Math.PI, 0); g.stroke(); } g.lineWidth = 1.2; for (let i = 0; i <= 12; i++) { const a = Math.PI + i / 12 * Math.PI; g.beginPath(); g.moveTo(96 + Math.cos(a) * 30, 78 + Math.sin(a) * 30); g.lineTo(96 + Math.cos(a) * 130, 78 + Math.sin(a) * 130); g.stroke(); }
-};
 /* сабын қабығындағы кемпірқосақ жолақтары */
 const rainbowSkin = () => { const t = drawnTexture(256, 256, (g, w, h) => { const c = ["#ff8fc6", "#ffd978", "#8ff0c0", "#86c8ff", "#d7a2ff"]; for (let y = 0; y < h; y++) { const k = y / h * 10, a = Math.floor(k) % 5, m = g.createLinearGradient(0, 0, w, 0); m.addColorStop(0, c[a]); m.addColorStop(0.5, c[(a + 1) % 5]); m.addColorStop(1, c[a]); g.globalAlpha = 0.35 + 0.65 * Math.sin((k % 1) * Math.PI); g.fillStyle = m; g.fillRect(0, y, w, 1); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.95, env: 0.6, key: { color: "#fffbe8", power: 2.9, at: [4, 9, 6], box: 6 }, hemi: ["#eaf8ff", "#9fb894", 1], limits: { theta: 0.8, phi: [0.6, 1.54], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, glassHouse, { w: 38, y: 3.4, z: -12, blur: 0.9 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.95, env: 0.6, key: { color: "#fffbe8", power: 2.9, at: [4, 9, 6], box: 6 }, hemi: ["#eaf8ff", "#9fb894", 1], limits: { theta: 0.8, phi: [0.6, 1.54], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 27.36, y: 5.31, z: -12, wide: true });
   const VIEWS = { clip: { theta: 0.12, phi: 1.24, target: [0, 1.5, 0], need: [3.9, 5.2] }, skin: { theta: 0.04, phi: 1.44, target: [0.1, 1.85, 0], need: [4.3, 5.6] }, drip: { theta: 0.05, phi: 1.42, target: [0.35, 2, 0], need: [4.6, 5] }, stem: { theta: 0.05, phi: 1.42, target: [0.25, 1.98, 0], need: [4.75, 5.8] }, pair: { theta: 0.04, phi: 1.45, target: [0, 2, 0], need: [4.3, 5.4] } };
   const tabs = tabViews(st, VIEWS), rooms = Object.fromEntries(Object.keys(VIEWS).map((k) => { const g = new THREE.Group(); scene.add(g); return [k, g]; })), { clip: A, skin: B, drip: C, stem: D, pair: E } = rooms;
   const brass = metal.brass(), chrome = metal.chrome(), steel = metal.steel(), white = metal.painted("#fbfdfb"), pink = metal.painted("#d42a7c"), leafy = new THREE.MeshStandardMaterial({ color: "#3c9152", roughness: 0.5, side: THREE.DoubleSide });

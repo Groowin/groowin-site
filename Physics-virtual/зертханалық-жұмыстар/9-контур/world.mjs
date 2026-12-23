@@ -1,20 +1,16 @@
 import * as THREE from "three";
 import { rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, boards, coilSpring, cord, digital, glassy, grabArea, metal, tabViews } from "../ортақ/real-kit.mjs";
+import { boards, coilSpring, digital, glassy, grabArea, metal, tabViews } from "../ортақ/real-kit.mjs";
+import { photoWall, skin } from "../ортақ/photo.mjs";
 import { NEAR, FAR, TAU, clamp } from "./model.mjs";
 /* Концерт залының сахнасы: шымылдық, шамдар */
 export const CAP = [-1.65, 1.5], COIL_X = 1.35, KNOT = [-0.35, 2.62], ARM = 0.62, TOP_Y = 2.62, LOW_Y = 0.34, TUBES = [2.6, 3.25, 3.9], CART = 0.85, CART_X = 0.15, ANTENNA = [0.1, 1.05], PER_D = 2.55, HAND_Y = 1.85, GATE = [-0.35, 1.45];
-const hallStage = (g, w, h) => {
-  g.fillStyle = "#6d1428"; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 6) { const f = g.createLinearGradient(x, 0, x + 6, 0); f.addColorStop(0, "#4b0b1a"); f.addColorStop(0.5, "#a32240"); f.addColorStop(1, "#520d1d"); g.fillStyle = f; g.fillRect(x, 0, 6, h); }
-  for (const x of [58, 92, 126]) { const b = g.createRadialGradient(x, 30, 1, x, 48, 30); b.addColorStop(0, "rgba(255,214,140,.55)"); b.addColorStop(1, "rgba(255,190,110,0)"); g.fillStyle = b; g.fillRect(x - 32, 18, 64, 64); g.fillStyle = "#fff3cf"; g.beginPath(); g.arc(x, 31, 1.8, 0, 7); g.fill(); }
-  g.fillStyle = "#d9a441"; g.fillRect(0, 76, w, 1.6); g.fillStyle = "#2a1210"; g.fillRect(0, 77.6, w, 40);
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.95, env: 0.55, key: { color: "#fff0d6", power: 2.8, at: [-4, 8, 7], box: 6 }, hemi: ["#ffe9d6", "#4a2a2c", 0.9], limits: { theta: 0.8, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, hallStage, { w: 38, y: 3.4, z: -12, blur: 0.4 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.95, env: 0.55, key: { color: "#fff0d6", power: 2.8, at: [-4, 8, 7], box: 6 }, hemi: ["#ffe9d6", "#4a2a2c", 0.9], limits: { theta: 0.8, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 27.36, y: 5, z: -12, wide: true });
   const VIEWS = { loop: { theta: 0.05, phi: 1.44, target: [0.98, 1.55, 0], need: [3.6, 6.9] }, twin: { theta: 0.05, phi: 1.36, target: [0, 1.4, 0], need: [3.9, 5.4] }, fade: { theta: 0.05, phi: 1.44, target: [0.98, 1.55, 0], need: [3.6, 6.9] }, music: { theta: 0.04, phi: 1.42, target: [0.2, 1.5, 0], need: [3.6, 6] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, A = group(), B = group(), T = group(), M = group(), wood = new THREE.MeshStandardMaterial({ map: boards("#9a5a2e", "60,28,12", "206,140,84"), roughness: 0.4 }), copper = metal.copper(), brass = metal.brass(), steel = metal.steel(), cream = metal.painted("#fbf1e2"), wine = metal.painted("#8c1c3a"), night = metal.painted("#3d4a63"), flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...o }), mat4 = new THREE.Matrix4();
-  addMesh(rounded(18, 0.26, 6, 0.04), new THREE.MeshStandardMaterial({ map: boards("#c08a55", "110,66,30", "240,200,150", 7), roughness: 0.35 }), scene, 0, -0.13, -0.5);
+  addMesh(rounded(18, 0.26, 6, 0.04), skin("ағаш", { tint: "#cfa276", rough: 0.42, relief: 0.15, gloss: 0.35 }), scene, 0, -0.13, -0.5);
   /* ---- тербелмелі контур ---- */
   const wires = (list, r = 0.032) => joined(list.flatMap((pts) => pts.slice(1).map((p, i) => { const q = pts[i], v = [p[0] - q[0], p[1] - q[1]], n = Math.hypot(...v); return placed(new THREE.CylinderGeometry(r, r, n, 12), (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0, 0, 0, Math.atan2(-v[0], v[1])); }).concat(pts.map((p) => placed(new THREE.SphereGeometry(r, 12, 10), p[0], p[1], 0)))));
   const wireMat = metal.painted("#d8864a"), PLATE = 0.34, coilTop = 2.3, coilLow = 0.72; addMesh(wires([[[CAP[0], CAP[1] + PLATE], [CAP[0], TOP_Y], KNOT], [[KNOT[0] + ARM, TOP_Y], [COIL_X, TOP_Y], [COIL_X, coilTop]], [[COIL_X, coilLow], [COIL_X, LOW_Y], [CAP[0], LOW_Y], [CAP[0], CAP[1] - PLATE]]]), wireMat, A);

@@ -1,17 +1,14 @@
 import * as THREE from "three";
 import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, brushed, cord, digital, glassy, grabArea, lathe, metal, plate, signSprite, steamPuffs, tabViews } from "../ортақ/real-kit.mjs";
+import { brushed, cord, digital, glassy, grabArea, lathe, metal, plate, signSprite, steamPuffs, tabViews } from "../ортақ/real-kit.mjs";
+import { photoWall } from "../ортақ/photo.mjs";
 import { clamp } from "./model.mjs";
 /* Суық зертхана: сұр болат, азот ыдыстары, қырау басқан құбырлар */
 export const BAR = { x: 2.1, y0: 0.95, y1: 2.45, z: 0.5 }, RAIL = [-1.3, 1.3], DRUM = [-0.95, 1.55], REST = 0.86, HOVER = 1.32, CAN_X = 2.25;
 const iceDice = seeded(61);
-const cryoHall = (g, w, h) => {
-  const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, "#39434d"); s.addColorStop(1, "#66727d"); g.fillStyle = s; g.fillRect(0, 0, w, h); g.fillStyle = "#4a5661"; for (let x = 34; x < 160; x += 21) g.fillRect(x, 0, 1, 84); g.fillStyle = "#dff1f8"; for (const x of [46, 88, 130]) g.fillRect(x, 5, 20, 2.4);
-  for (const [x, r, H] of [[52, 10, 40], [76, 8, 31], [128, 11, 44], [150, 8, 30]]) { const q = g.createLinearGradient(x - r, 0, x + r, 0); q.addColorStop(0, "#8a98a5"); q.addColorStop(0.35, "#f1f6f9"); q.addColorStop(1, "#70808e"); g.fillStyle = q; g.beginPath(); g.roundRect(x - r, 84 - H, r * 2, H, [r, r, 2, 2]); g.fill(); g.fillStyle = "#c9375c"; g.fillRect(x - r, 84 - H * 0.55, r * 2, 4); g.fillStyle = "#eef6fa"; g.fillRect(x - 1.5, 80 - H, 3, 6); } g.fillStyle = "#f3fafd"; g.fillRect(34, 30, 128, 3); for (let i = 0; i < 40; i++) { g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.arc(34 + iceDice() * 126, 33 + iceDice() * 2, 1 + iceDice() * 1.3, 0, 7); g.fill(); } g.fillStyle = "#808d98"; g.fillRect(0, 84, w, 30);
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.95, env: 0.6, key: { color: "#ffffff", power: 2.6, at: [-4, 9, 6], box: 6 }, hemi: ["#e8f4ff", "#6d7680", 0.9], limits: { theta: 0.9, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, cryoHall, { w: 38, y: 3.4, z: -12, blur: 0.7 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.95, env: 0.6, key: { color: "#ffffff", power: 2.6, at: [-4, 9, 6], box: 6 }, hemi: ["#e8f4ff", "#6d7680", 0.9], limits: { theta: 0.9, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 27.36, y: 5, z: -12, wide: true });
   const VIEWS = { gas: { theta: 0.12, phi: 1.34, target: [0, 1.42, 0], need: [4.3, 5.7] }, drum: { theta: 0.05, phi: 1.38, target: [0.1, 1.5, 0], need: [3.7, 5.6] }, heat: { theta: 0.04, phi: 1.3, target: [0, 1.35, 0], need: [3.7, 5.6] }, ice: { theta: 0.05, phi: 1.22, target: [0.35, 1.25, 0], need: [3.5, 5.4] } };
   const tabs = tabViews(st, VIEWS), rooms = Object.fromEntries(Object.keys(VIEWS).map((k) => { const g = new THREE.Group(); scene.add(g); return [k, g]; })), { gas: A, drum: B, heat: C, ice: D } = rooms, steel = metal.steel(), chrome = metal.chrome(), copper = metal.copper(), brass = metal.brass(), dark = metal.painted("#2a323a"), berry = metal.painted("#c9375c"), ice = metal.painted("#4aa7cf"), white = metal.painted("#eef2f4");
   addMesh(rounded(16, 0.26, 5.4, 0.05), new THREE.MeshStandardMaterial({ map: brushed("#7d8890"), roughness: 0.5, metalness: 0.45 }), scene, 0, -0.13, -0.5);

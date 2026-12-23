@@ -1,17 +1,14 @@
 import * as THREE from "three";
 import { seeded, rounded, placed, joined, addMesh, drawnTexture } from "../ортақ/three-kit.mjs";
 import { createStage } from "../ортақ/stage.mjs";
-import { backdrop, cord, digital, glassy, grabArea, lathe, metal, plate, signSprite, tabViews } from "../ортақ/real-kit.mjs";
+import { cord, digital, glassy, grabArea, lathe, metal, plate, signSprite, tabViews } from "../ортақ/real-kit.mjs";
+import { photoWall } from "../ортақ/photo.mjs";
 import { COLS, DOPE, LEFT, LOW, ROWS, STEP, clamp, site } from "./model.mjs";
 /* Күн электр станциясы: дала, көк панель қатарлары, құм */
 export const TRAY = { P: [-1.25, 0.42, 1.15], B: [1.25, 0.42, 1.15] }, SUN = { x: -0.55, y: 0.75, r: 2.25, z: -0.9 }, CELL = [0, 0.42, 1.25], BLOCK = 2.05;
 const sandDice = seeded(83), TOTAL = COLS * ROWS, FULLX = STEP * (COLS - 1);
-const solarField = (g, w, h) => {
-  const s = g.createLinearGradient(0, 0, 0, 62); s.addColorStop(0, "#3f97dd"); s.addColorStop(1, "#cbe9f7"); g.fillStyle = s; g.fillRect(0, 0, w, 64); g.fillStyle = "#9db4c4"; g.beginPath(); g.moveTo(30, 62); for (const [x, y] of [[52, 53], [70, 58], [92, 50], [118, 57], [140, 52], [166, 62]]) g.lineTo(x, y); g.fill(); g.fillStyle = "#d9b26e"; g.fillRect(0, 61, w, 50); g.fillStyle = "#c99b52"; for (let i = 0; i < 70; i++) g.fillRect(sandDice() * w, 64 + sandDice() * 44, 2 + sandDice() * 4, 0.8);
-  for (const [y, k] of [[65, 0.5], [71, 0.75], [80, 1.15]]) for (let x = 96 - 80 * k; x < 96 + 80 * k; x += 17 * k) { g.fillStyle = "#1d3f94"; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 15 * k, y); g.lineTo(x + 13.5 * k, y - 6 * k); g.lineTo(x + 1.5 * k, y - 6 * k); g.fill(); g.strokeStyle = "#8fb8f0"; g.lineWidth = 0.4; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + i * 3.7 * k, y); g.lineTo(x + i * 3.6 * k + 0.4, y - 6 * k); g.stroke(); } g.fillStyle = "#6c7882"; g.fillRect(x + 7 * k, y, 1 * k, 2.4 * k); }
-};
 export function createWorld(canvas) {
-  const st = createStage(canvas, { fov: 25, exposure: 0.9, env: 0.6, key: { color: "#fff1d0", power: 2.8, at: [4, 9, 6], box: 6 }, hemi: ["#e6f4ff", "#c9a468", 0.9], limits: { theta: 0.9, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; backdrop(scene, solarField, { w: 38, y: 3.4, z: -12, blur: 0.6 });
+  const st = createStage(canvas, { adapt: true, fov: 25, exposure: 0.9, env: 0.6, key: { color: "#fff1d0", power: 2.8, at: [4, 9, 6], box: 6 }, hemi: ["#e6f4ff", "#c9a468", 0.9], limits: { theta: 0.9, phi: [0.6, 1.53], zoom: [0.45, 1.3] } }), { scene } = st; photoWall(st, { w: 27.36, y: 2.85, z: -12, wide: true });
   const VIEWS = { pairs: { theta: 0.04, phi: 1.42, target: [0, 1.62, 0], need: [4, 5.8] }, dope: { theta: 0.04, phi: 1.4, target: [0, 1.55, 0], need: [4.1, 5.8] }, diode: { theta: 0.04, phi: 1.32, target: [0, 1.35, 0], need: [3.8, 6] }, sun: { theta: 0.06, phi: 1.4, target: [0.2, 1.62, -0.2], need: [4.1, 6.2] } };
   const tabs = tabViews(st, VIEWS), group = () => { const g = new THREE.Group(); scene.add(g); return g; }, L = group(), H = group(), D = group(), J = group(), P = group(), dark = metal.painted("#2b3038"), steel = metal.steel(), copper = metal.copper(), red = metal.painted("#d9362c"), blue = metal.painted("#2456b8"), white = metal.painted("#f3f2ec"), orange = metal.painted("#ee8420"), green = metal.painted("#2f9a55"), M4 = new THREE.Matrix4();
   addMesh(rounded(16, 0.26, 5.4, 0.05), new THREE.MeshStandardMaterial({ map: drawnTexture(1024, 512, (g, w, h) => { g.fillStyle = "#c79a5c"; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { g.fillStyle = ["#b88846", "#dcb679", "#a97a3b", "#e6c792"][i % 4]; g.fillRect((i * 379) % w, (i * 613) % h, 1.5 + i % 3, 1.5); } }), roughness: 0.95 }), scene, 0, -0.13, -0.5);
