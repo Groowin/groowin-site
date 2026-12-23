@@ -34,7 +34,7 @@ export function createWorld(canvas) {
   return {
     W, stage: st, home: tabs.home, screen: tabs.screen, wall: (x, y, z = 0) => st.wall(x, y, z), floor: (x, y, h) => st.ground(x, y, h), hand: (x, y) => st.pick(x, y, GRIPS[W.tab])?.userData.hand || "", show(tab) { W.tab = tab; tabs.show(tab); },
     loadY: (i) => SPRING_TOP - REST - (stretch(W.loads[i].m, W.loads[i].k) + W.loads[i].x) * PER_M,
-    at: { bob: () => [PIVOT[0] + Math.sin(W.a) * W.l * METER, PIVOT[1] - Math.cos(W.a) * W.l * METER, 0.1], disc: () => [TABLE_C[0] + ORBIT * Math.cos(W.phi), 0.58, TABLE_C[2] - ORBIT * Math.sin(W.phi)], heavy: () => [ENERGY_PIVOT[0] + Math.sin(W.a) * ENERGY_L, ENERGY_PIVOT[1] - Math.cos(W.a) * ENERGY_L, 0.1] },
+    at: { bob: () => [PIVOT[0], PIVOT[1] - W.l * METER, 0.1], disc: () => [TABLE_C[0] + 0.5, 0.5, TABLE_C[2] + 0.3], load: () => [SPRING_X[1], SPRING_TOP - REST - stretch(W.loads[1].m, W.loads[1].k) * PER_M - 0.2, 0.2], rest: () => [ENERGY_PIVOT[0], ENERGY_PIVOT[1] - ENERGY_L, 0.1], heavy: () => [ENERGY_PIVOT[0] + Math.sin(W.a) * ENERGY_L, ENERGY_PIVOT[1] - Math.cos(W.a) * ENERGY_L, 0.1] },
     tick(dt) {
       const t = W.tab; A.visible = t === "thread"; B.visible = t === "spring"; C.visible = t === "shade"; D.visible = t === "energy";
       if (t === "thread") { const y = -W.l * METER; armA.rotation.z = W.a; rodA.scale.y = -y; bobA.position.y = holdA.position.y = y; bobA.scale.setScalar(W.heavy); mark.position.y = PIVOT[1] + y; second.rotation.z = -W.sec / 60 * TAU; faceT.write(W.faceT); faceReal.write(W.real); faceOwn.write(W.own); }
