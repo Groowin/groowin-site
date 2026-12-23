@@ -1,11 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADULT, CASTLE, CHEST, CHILD, LIFT, MOON, PULL_MAX, REACH, THRONE, armFor, canLift, comma, heavier, moment, needed, ropeForce, ropeWay, snap, weight, work } from "./model.mjs";
-test("30 кг бала 2 м-де 60 кг әртісті 1 м-де теңестіреді", () => { assert.equal(armFor(weight(ADULT), 1, weight(CHILD)), 2); assert.equal(heavier(moment(600, 1), moment(300, 2)), 0); });
-test("моменті көп жақ басады", () => { assert.equal(heavier(600, 300), -1); assert.equal(heavier(600, 900), 1); });
-test("сандық 2,5 м-де теңеседі", () => assert.equal(armFor(weight(CHEST), 1, weight(CHILD)), 2.5));
-test("тақ 2,25 м-ден бастап көтеріледі", () => { assert.equal(canLift(weight(THRONE), 1, 2), false); assert.equal(canLift(weight(THRONE), 1, 2.25), true); assert.equal(needed(900, 1, 3), 300); });
-test("жылжымалы блок күшті екі есе азайтады, арқанды екі есе ұзартады", () => { assert.equal(ropeForce(MOON, "fixed"), 200); assert.equal(ropeForce(MOON, "moving"), 100); assert.equal(ropeWay(LIFT, "moving"), 3); });
-test("жұмыстан ұтыс жоқ", () => { for (const k of ["fixed", "moving"]) assert.equal(work(ropeForce(MOON, k), ropeWay(LIFT, k)), MOON * LIFT); });
-test("қамалды тек жылжымалы блокпен көтеруге болады", () => { assert.ok(ropeForce(CASTLE, "fixed") > PULL_MAX); assert.ok(ropeForce(CASTLE, "moving") <= PULL_MAX); });
-test("иін 25 см-ге дөңгелектенеді, тақтайдан шықпайды", () => { assert.equal(snap(1.9), 2); assert.equal(snap(9), REACH); assert.equal(snap(-2), 0.25); assert.equal(comma(2.25), "2,25"); });
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("иіндік тепе-теңдікте: моменттері тең", () => { assert.equal(M.heavier(M.moment(40, 0.3), M.moment(20, 0.6)), 0); assert.equal(M.heavier(M.moment(50, 0.3), M.moment(20, 0.6)), -1); });
+test("сүймен: ұзын иіннен аз күш жетеді", () => { near(M.handForce(100, 0.5), 200); assert.ok(M.handForce(100, 0.25) < M.handForce(100, 1)); near(M.handForce(80, 1.5), M.weight(80)); });
+test("алтын ереже: блокта күш неше есе ұтса, жолдан сонша есе ұтылады", () => { for (const n of [1, 2, 4]) near(M.ropeForce(60, n) * M.ropeWay(0.5, n), M.weight(60) * 0.5); });
+test("шығыр: F·R = P·r, жұмыс тең", () => { near(M.crankForce(60, 0.4) * 0.4, M.weight(60) * M.DRUM); near(M.crankForce(60, 0.4) * M.crankWay(0.5, 0.4), M.weight(60) * 0.5, 1e-9); });
+test("бір айналымда арқан барабан шеңберіндей оралады", () => near(M.turnsFor(2 * Math.PI * M.DRUM), 1));
