@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ${b}`);
+test("Вин заңы: Күн бетінде 500 нм шамасы", () => { near(M.peak(5800), 499.7, 0.5); assert.ok(M.peak(3000) > M.peak(6000)); });
+test("Стефан–Больцман: температура екі есе артса, қуат 16 есе артады", () => { near(M.power(2000) / M.power(1000), 16); near(M.power(5800), 64165, 50); });
+test("қызған дене алдымен қызыл, өте ыстығы көгілдір", () => { const a = M.heatTone(1000), b = M.heatTone(12000); assert.ok(a[0] === 1 && a[2] < 0.05 && b[2] === 1 && b[0] < 1); });
+test("темір пеште қызады, сыртта салқындайды", () => { let T = 300; for (let i = 0; i < 100; i++) T = M.warm(T, 1, 0.1); assert.ok(T > 1500); for (let i = 0; i < 300; i++) T = M.warm(T, 0, 0.1); assert.ok(T < 700 && T >= 300); });
+test("квант: күлгін порция қызылдан үлкен, саны бүтін", () => { near(M.quantum(620), 2, 0.01); assert.ok(M.quantum(410) > M.quantum(650) && M.parts(650) === 6 && M.parts(410) === 3); near(M.parts(500) * M.quantum(500) + M.rest(500), M.STORE); });
+test("сызықты табу", () => { assert.equal(M.nearLine("sodium", 591), 589); assert.equal(M.nearLine("sodium", 500), null); });
