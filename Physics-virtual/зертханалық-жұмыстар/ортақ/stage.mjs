@@ -19,6 +19,8 @@ export function createStage(canvas, o = {}) {
     },
     pick(x, y, list) { aim(x, y); return ray.intersectObjects(list, true)[0]?.object || null; },
     ground(x, y, height = 0) { aim(x, y); plane.constant = -height; return ray.ray.intersectPlane(plane, tmp) ? tmp.clone() : null; },
+    /* Экрандағы нүктенің z = тұрақты тік жазықтықтағы орны */
+    wall(x, y, z = 0) { aim(x, y); const { origin: o, direction: d } = ray.ray; if (Math.abs(d.z) < 1e-6) return null; const k = (z - o.z) / d.z; return [o.x + d.x * k, o.y + d.y * k]; },
     screen(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * view.w, (1 - p.y) / 2 * view.h]; },
   };
 }

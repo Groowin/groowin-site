@@ -1,11 +1,5 @@
-/* Іске қосу: node build.mjs — дайын бетті Physics-virtual ішіне жазады */
-import { readFileSync, writeFileSync } from "node:fs";
+/* Іске қосу: node build.mjs */
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-const here = dirname(fileURLToPath(import.meta.url)), read = (f) => readFileSync(join(here, f), "utf8");
-const parts = ["../ортақ/guide.mjs", "../ортақ/nav.mjs", "model.mjs", "lesson.mjs", "sound.mjs", "world.mjs", "app.mjs"].map(read).join("\n");
-const js = parts.replace(/^import .* from "\.\.?\/.*$/gm, "").replace(/^export /gm, "");
-const page = [["/*STYLE*/", read("../ортақ/guide.css") + read("style.css")], ["/*SCRIPT*/", js]].reduce((s, [a, b]) => s.replace(a, () => b), read("page.html"));
-const out = join(here, "..", "..", "Архимед күші – Ақтау порты.html");
-writeFileSync(out, page);
-console.log("✓", out.split("/").pop(), Math.round(page.length / 1024), "КБ");
+import { dirname } from "node:path";
+import { buildLab } from "../ортақ/build.mjs";
+buildLab(dirname(fileURLToPath(import.meta.url)), { title: "Архимед күші", place: "Ақтау порты", about: "7, 10-сынып физикасы: Архимед күші, денелердің жүзу шарттары, кемелердің жүзуі, ауада жүзу. Қолмен жұмыс істейтін еркін 3D зертхана.", font: "Noto+Sans:wght@400;600;700;800", page: "show.html" });

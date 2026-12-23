@@ -1,17 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as M from "./model.mjs";
-const eq = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
-const show = (v) => Number(v.toFixed(1));
-test("ауада Архимед күші жоқ, толық батқанда ρgV", () => { eq(M.sunkShare(2, 1), 0); eq(M.sunkShare(-0.5, 1), 1); eq(M.sunkShare(0, 1), 0.5); eq(M.lift(1, 1), 9.8); });
-test("таразыдағы дөңгеленген сандардың айырмасы да дәл шығады", () => {
-  for (const [rho, v, liq] of [[2.3, 1, 1], [7.8, 1, 1], [2.3, 2, 1], [2.3, 3, 1], [2.3, 1, 1.26]]) {
-    const p1 = show(M.weight(rho * v)), p2 = show(M.hangingForce(rho * v, liq, v)); eq(show(p1 - p2), show(M.lift(liq, v)));
-  }
-});
-test("бату, жүзу, қалқу шарттары", () => { assert.equal(M.verdict(2.6, 1, 1), "sink"); assert.equal(M.verdict(0.7, 1, 1), "rise"); assert.equal(M.verdict(1, 1, 1), "hover"); });
-const settle = (mass, y = 1.5) => { let b = { y, v: 0 }; for (let i = 0; i < 3000; i++) b = M.moveBody(b, { mass, volume: 1, height: 1, rho: 1, floor: -4 }, 1 / 60); return b; };
-test("қайың мен мұз массасына сай бөлігі батып жүзеді", () => { for (const m of [0.7, 0.9]) { const b = settle(m); eq(M.sunkShare(b.y, 1), m, 0.01); eq(b.v, 0, 0.01); } });
-test("гранит түбіне түседі", () => eq(settle(2.6).y, -3.5, 1e-6));
-test("массасы тең дене су ішінде тоқтайды", () => { let b = { y: -1, v: -0.6 }; for (let i = 0; i < 900; i++) b = M.moveBody(b, { mass: 1, volume: 1, height: 1, rho: 1, floor: -4 }, 1 / 60); assert.ok(b.y < -1 && b.y > -3); eq(b.v, 0, 0.01); });
-test("кеме: 6 контейнер — дәл шек, 7 — артық, 8 — батады", () => { assert.deepEqual([5, 6, 7, 8].map((n) => M.shipState(n).state), ["light", "full", "over", "sunk"]); eq(M.shipState(6).draft, 0.8); });
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+const settle = (body, liquid) => { let s = { y: 0.8, v: 0 }; const mass = M.BODIES[body].rho; for (let i = 0; i < 2400; i++) s = M.moveBody(s, { mass, volume: 1, height: 1, rho: M.LIQUIDS[liquid].rho, floor: -2.4 }, 1 / 60); return s; };
+test("F = ρgV: 500 см³ дене суда 4,9 Н жеңілдейді", () => near(M.lift(1, 0.5), 4.9));
+test("толық батқаннан кейін күш тереңдікке тәуелсіз", () => { near(M.sunkVolume(0.4, 0.5), 0.2); assert.equal(M.sunkVolume(0.4, 1), M.sunkVolume(0.4, 1.8)); });
+test("жүзу шарты тығыздықпен анықталады", () => { assert.equal(M.verdict(0.9, 1, 1), "rise"); assert.equal(M.verdict(0.9, 1, 0.8), "sink"); assert.equal(M.verdict(1, 1, 1), "hover"); });
+test("ағаштың 70 пайызы батып қалқиды, болат түбіне жетеді", () => { near(M.sunkShare(settle("wood", "water").y, 1), 0.7, 0.02); near(settle("steel", "water").y, -1.9, 0.02); });
+test("мұз керосинде батады, суда қалқиды", () => { assert.ok(settle("ice", "kerosene").y < -1.8); near(M.sunkShare(settle("ice", "water").y, 1), 0.9, 0.02); });
+test("кеме теңізден өзенге шықса, тереңірек шөгеді; артық жүк батырады", () => { assert.ok(M.draft(5, 1) > M.draft(5, 1.03)); assert.equal(M.shipState(6, 1.03), "safe"); assert.equal(M.shipState(7, 1.03), "over"); assert.equal(M.shipState(8, 1.03), "sunk"); });
+test("қыздырылған шар көтеріледі, суығанда түседі", () => { assert.ok(M.balloonMass(20, 0) * M.G > M.balloonLift()); assert.ok(M.balloonMass(100, 100) * M.G < M.balloonLift()); let s = { y: 0, v: 0 }; for (let i = 0; i < 1200; i++) s = M.soar(s, 100, 100, 1 / 60); assert.ok(s.y > 5); });
