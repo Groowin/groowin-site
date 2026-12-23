@@ -1,11 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as M from "./model.mjs";
-const ok = (a, b) => assert.ok(M.near(a, b, 1e-9), `${a} ≠ ${b}`), S = M.makeShot;
-test("20 м мұнарадан көлденең: 2 с, қашықтық v·2", () => { for (const vx of [5, 10, 15, 20, 30]) { const s = S({ vx, h: 20 }); ok(M.flight(s), 2); ok(M.range(s), 2 * vx); } });
-test("алға тең, төмен 5 және 15 м", () => { const q = M.seconds(S({ vx: 10, h: 20 })); assert.deepEqual(q.map((p) => [p.x, p.y]), [[0, 20], [10, 15], [20, 0]]); });
-test("түсу уақыты алға жылдамдыққа тәуелсіз", () => ok(M.flight(S({ vx: 0, h: 20 })), M.flight(S({ vx: 30, h: 20 }))));
-test("15 және 20 м/с: 4 с, 60 м, ең биігі 20 м, шыңында тек алға", () => { const s = S({ vx: 15, vy: 20 }); ok(M.flight(s), 4); ok(M.range(s), 60); ok(M.peak(s), 20); ok(M.at(s, 2).vy, 0); ok(M.at(s, 2).vx, 15); });
-test("дуал: 40 м-ге тек 10/20 асады, 20/10 соғылады", () => { const w = { x: 20, h: 12 }, a = S({ vx: 10, vy: 20 }), b = S({ vx: 20, vy: 10 }); ok(M.range(a), 40); ok(M.range(b), 40); assert.equal(M.hitWall(a, w), null); ok(M.hitWall(b, w), 1); });
-test("кез келген тарту алаңнан асып кетпейді, 5-тен қадам", () => { for (const h of [0, 20]) for (let x = -10; x < 60; x += 3) for (let y = -10; y < 40; y += 3) { const v = M.aim(x, y, h), s = S({ ...v, h }); assert.ok(v.vx % 5 === 0 && v.vy % 5 === 0 && v.vx >= 0 && M.range(s) <= M.FIELD + 1e-9, JSON.stringify(v)); } });
-test("15/20 тартуға болады", () => assert.deepEqual(M.aim(16, 21, 0), { vx: 15, vy: 20 }));
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), shot = (v, angle, h = 0) => ({ v, angle, h });
+test("жерден атқанда ең алысқа 45°-та ұшады", () => { for (const a of [20, 35, 44, 46, 60]) assert.ok(M.range(shot(20, 45)) > M.range(shot(20, a))); });
+test("30° пен 60° бірдей қашықтыққа түседі", () => { near(M.range(shot(20, 30)), M.range(shot(20, 60)), 1e-9); });
+test("қашықтық пен биіктік формулалары", () => { near(M.range(shot(20, 45)), 400 / M.G, 1e-9); near(M.peak(shot(20, 90)), 400 / (2 * M.G), 1e-9); });
+test("көлденең атылғанда түсу уақыты жылдамдыққа байланысты емес", () => { near(M.flight(shot(5, 0, 10)), M.flight(shot(20, 0, 10))); near(M.flight(shot(5, 0, 4.9)), 1); });
+test("vx өзгермейді, жерге жеткенде биіктік нөл", () => { const s = shot(18, 50, 6); near(M.at(s, 2)[0] - M.at(s, 1)[0], M.vx(s)); near(M.at(s, M.flight(s))[1], 0, 1e-9); });
+test("көздеу 0–90° аралығында қалады", () => { assert.equal(M.aim(1, 1), 45); assert.equal(M.aim(1, -3), 0); assert.equal(M.aim(-5, 2), 90); });
