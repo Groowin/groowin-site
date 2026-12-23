@@ -319,7 +319,7 @@ async function startLab({ font, create, home }) {
     await Promise.race([Promise.all(font.map((f) => document.fonts.load(f, "0123АBСқғ"))), new Promise((r) => setTimeout(r, 1800))]).catch(() => { /* қаріп келмесе, жүйелік қаріппен сызылады */ });
     const canvas = byId("scene"), lab = await create(canvas), box = byId("view"), size = () => { const r = box.getBoundingClientRect(); if (r.width && r.height) lab.stage.resize(r.width, r.height, lab.side?.() || 0); lab.resize?.(); };
     new ResizeObserver(size).observe(box); addEventListener("resize", size); size(); const pace = createPacer(lab.stage.renderer, size); byId("home").addEventListener("click", () => home()); byId("load").remove(); let last = performance.now();
-    const frame = (now) => { const real = (now - last) / 1000; last = now; lab.tick(Math.min(0.05, real)); pace(real); requestAnimationFrame(frame); }; requestAnimationFrame(frame);
+    const frame = (now) => { const real = (now - last) / 1000; last = now; lab.tick(Math.max(0, Math.min(0.05, real))); pace(real); requestAnimationFrame(frame); }; requestAnimationFrame(frame);
   } catch (e) { byId("load").textContent = "3D көрініс ашылмады. Бетті жаңарт не басқа браузерден аш."; console.error(e); }
 }
 
