@@ -1,20 +1,16 @@
-/* Көлбеу науадағы шар. Науа 1,75 м; сырғанамай домалайтын шар үшін a = (5/7)·9,8·h/1,75 = 4h.
-   s — шардың алдыңғы шетінің таспадағы орны (м), төмен қарай өседі. */
-export const TROUGH = 1.75, TAPE = 1.6, HEIGHTS = [0.05, 0.1, 0.15, 0.2], PUSHES = [0.4, 0.6, 0.8], REACTION = 0.5;
-export const accel = (h) => 4 * h;
-/* run: { h — науа ұшының биіктігі, s0, v0 (жоғары қарай теріс), stop — цилиндр орны } */
-export const makeRun = (r) => ({ h: 0.05, s0: 0, v0: 0, stop: TAPE, ...r });
+/* Көлбеу науадағы болат шар. Науа 1,75 м; сырғанамай домалайтын шар үшін a = (5/7)·g·sinα.
+   s — шардың науа бойымен орны (м), төмен қарай өседі. v0 жоғары қарай теріс. */
+export const TROUGH = 1.75, TAPE = 1.6, H = { min: 0.02, max: 0.2 }, PUSH_MAX = 1.2, BEAT = 0.5, G = 9.8;
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const accel = (h) => 5 / 7 * G * h / TROUGH;
 export const speedAt = (r, t) => r.v0 + accel(r.h) * t;
 export const placeAt = (r, t) => r.s0 + r.v0 * t + accel(r.h) * t * t / 2;
-/* Төменге — цилиндрге жеткенше; жоғарыға — тоқтағанша */
-export const endTime = (r) => { const a = accel(r.h); if (r.v0 < 0) { const turn = -r.v0 / a, up = r.v0 * r.v0 / (2 * a); return up <= r.s0 + 1e-9 ? turn : (-r.v0 - Math.sqrt(r.v0 * r.v0 - 2 * a * r.s0)) / a; } return Math.sqrt(2 * Math.max(0, r.stop - r.s0) / a); };
-/* Әр секундтағы суреті: [t, s, v] */
-export const seconds = (r, upTo = endTime(r)) => Array.from({ length: Math.floor(upTo + 1e-6) + 1 }, (_, t) => [t, placeAt(r, t), speedAt(r, t)]);
-export const snap = (v, step) => Math.round(v / step) * step;
-export const nearest = (list, v) => list.reduce((best, q) => (Math.abs(q - v) < Math.abs(best - v) ? q : best));
-export const near = (v, target, gap = 1e-6) => Math.abs(v - target) <= gap;
-export const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
-export const labAccel = (s, t) => 2 * s / (t * t);
-/* Оқушы өз уақытымен есептейді: екі таңбаға дөңгелектесе де қабылданады */
-export const labAnswer = (v, s, t) => near(v, labAccel(s, t), 0.0101);
-export const timingFits = (t, r) => near(t, endTime(r), REACTION);
+/* Шар науаның жоғарғы шетінен шығып кетпейтін ең үлкен итеру */
+export const pushLimit = (s0, h) => Math.min(PUSH_MAX, Math.sqrt(2 * accel(h) * Math.max(0, s0)) * 0.97);
+export const makeRun = (s0, v0, h) => ({ s0, h, v0: v0 < 0 ? -Math.min(-v0, pushLimit(s0, h)) : Math.min(v0, PUSH_MAX) });
+/* Төменгі тіреуішке жеткен уақыты */
+export const endTime = (r) => { const a = accel(r.h); return (-r.v0 + Math.sqrt(r.v0 * r.v0 + 2 * a * Math.max(0, TAPE - r.s0))) / a; };
+/* Жоғарғы бұрылу нүктесінің уақыты; төмен қарай жіберілсе — 0 */
+export const turnTime = (r) => Math.max(0, -r.v0 / accel(r.h));
+/* Әр жарты секунд сайынғы орындары */
+export const beats = (r, upTo) => Array.from({ length: Math.floor(Math.min(upTo, endTime(r)) / BEAT + 1e-6) + 1 }, (_, i) => placeAt(r, i * BEAT));

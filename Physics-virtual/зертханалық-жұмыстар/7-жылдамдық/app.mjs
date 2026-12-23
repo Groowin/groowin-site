@@ -1,49 +1,39 @@
-import { RIDES, SPEEDS, LEG_TIME, POINT_TIMES, POINT_STEP, LENGTH, TIME_MAX, BEAT, byLegs, path, duration, averageSpeed, handStart, handMove, sameRide, pointsFit } from "./model.mjs";
-import { STEPS, TASKS, FREE } from "./lesson.mjs";
+import { BEAT, LENGTH, V_MAX, WINDOW, average, blocked, clamp, path, step } from "./model.mjs";
 import { createSound } from "./sound.mjs";
-import { createGraph } from "./gauge.mjs";
-import { createWorld } from "./world.mjs";
-import { el, byId, fmt, ignoreStopped } from "../ортақ/flow.mjs";
-import { createLesson, orbit, startLab } from "../ортақ/lesson-ui.mjs";
-
-const S = { legs: [2, 2, 2] }, sound = createSound(), pad = byId("pad"), G = { shown: false, marks: false, others: null, target: null, points: null, times: POINT_TIMES }; const grip = byId("grip"), HAND = { on: false, from: 0, to: 0, s: 0, x: 0, y: 0, wait: 0 }, HAND_STEP = 0.05, HAND_RATE = 10; let world, ui, graph, handFree = false, beat = 0, hum = 0, setPoint = null;
-function prepare(ride, more = {}) { world.set(ride, Boolean(more.marks)); Object.assign(G, { shown: false, marks: false, others: null, target: null, points: null }, more); setPoint = null; handFree = false; HAND.on = false; pad.classList.remove("on"); }
-/* Сапарды басынан аяғына дейін көрсетеді, график бірге сызылады */
-async function play() { const id = ui.waiter.next(); G.shown = true; ui.lock(true); sound.depart(); world.play(); await ui.waiter.until(() => !world.W.on, id); await ui.waiter.pause(250, id); ui.lock(false); }
-function launch(label, api, done, before) { const b = api.button("go", label, () => { if (S.busy) return; before?.(); play().then(done).catch(ignoreStopped); }); api.body.append(b); api.onRefresh(() => { b.disabled = S.busy; }); return b; }
-/* Үш бөліктің жылдамдығын таңдау */
-function legs(api, changed) {
-  const box = el("div", "legs"); S.legs.forEach((_, i) => { const row = el("div", "leg"), o = el("div", "opts"), name = `${i * LEG_TIME}–${(i + 1) * LEG_TIME} с`; row.setAttribute("role", "group"); row.setAttribute("aria-label", name); for (const v of SPEEDS) { const b = api.button("", String(v), () => { S.legs = S.legs.map((q, k) => (k === i ? v : q)); sound.click(); changed(); api.refresh(); }); b.setAttribute("aria-label", v ? `${v} м/с` : "тоқтау"); o.append(b); api.onRefresh(() => { b.disabled = S.busy || api.frozen; b.setAttribute("aria-pressed", String(S.legs[i] === v)); }); } row.append(el("span", "", name), o); box.append(row); }); api.body.append(el("p", "unit", "Жылдамдық, м/с"), box);
+import { createWorld, ropeAt } from "./world.mjs";
+import { byId } from "../ортақ/flow.mjs";
+import { plain } from "../ортақ/free-plot.mjs";
+import { createFree } from "../ортақ/free-ui.mjs";
+import { orbit } from "../ортақ/lesson-ui.mjs";
+/* v — берілген жылдамдық, now — қазіргі шын жылдамдық, track/pace — графиктер, marks — әр 5 с сайынғы орны */
+const RED = "#c7291f", BLUE = "#1b5e9c", V = { v: 3, now: 0, s: 0, t: 0, over: false, held: false, want: 0, grab: [], track: [[0, 0]], pace: [], marks: [], hum: 0, still: 0 }, sound = createSound(), OLD = [];
+let world, clock = 0, runs = 0; const ms = (v, n = 1) => `${plain(v, n).replace(/,0$/, "")}\u00a0м/с`;
+function rewind() { if (V.track.length > 20) { runs += 1; const name = `${runs}-сапар`; ui.keep({ name, points: V.track }); OLD.push({ name, points: V.pace }); OLD.splice(0, OLD.length - 3); } Object.assign(V, { s: 0, t: 0, now: 0, over: false, held: false, track: [[0, 0]], pace: [], marks: [], still: 0 }); }
+const give = (v) => { if (V.over) rewind(); V.v = v; V.still = 0; };
+/* Авто: баяу, тез, сосын аялдамасы бар сапар */
+async function auto(a) { const go = async (legs) => { rewind(); for (const [v, until] of legs) { V.v = v; ui.refresh(); await a.until(until); } await a.wait(1.2); }; const top = () => V.s >= LENGTH; await go([[2, () => V.s >= 40]]); await go([[5, top]]); await go([[4, () => V.t >= 8], [0, () => V.t >= 14], [-3, () => V.t >= 20], [6, top]]); }
+function move(dt) {
+  if (!dt || V.over) return; const was = V.s; V.s = V.held ? clamp(was + clamp((V.want - was) * Math.min(1, dt * 5), -V_MAX * 1.5 * dt, V_MAX * 1.5 * dt), 0, LENGTH) : step(was, V.v, dt); const now = (V.s - was) / dt; V.now += (now - V.now) * (V.held ? 0.07 : 1); if (!V.held && blocked(V.s, V.v)) { V.now = 0; if (!V.still) { sound.dock(); ui.done(); ui.refresh(); } V.still = 1; return; } V.still = 0;
+  if (!V.held && !V.v && V.t === 0) return; V.t += dt; ui.F.run = V.t; V.track.push([V.t, V.s]); V.pace.push([V.t, V.now]); if (V.t >= V.marks.length * BEAT) { V.marks.push(V.s); if (V.marks.length > 1) sound.beat(); } V.hum += dt; if (V.hum > 0.7 && Math.abs(V.now) > 0.2) { V.hum = 0; sound.hum(Math.abs(V.now)); } if (V.t >= WINDOW) { V.over = true; V.held = false; V.now = 0; ui.done(); ui.refresh(); }
 }
-const types = {
-  ride(t, api) { let asked = false; const b = launch(t.action, api, () => { if (asked) return; asked = true; b.textContent = "Қайта көру"; b.classList.add("quiet"); api.builtin[t.then](t, api); if (t.then === "number" && matchMedia("(hover:hover)").matches) api.body.querySelector("input").focus({ preventScroll: true }); }); },
-  points(t, api) {
-    const values = POINT_TIMES.map(() => POINT_STEP), box = el("div", "slide"), rows = values.map((_, i) => { const row = el("label", "bar"), input = el("input"), out = el("output"); Object.assign(input, { type: "range", min: 0, max: LENGTH, step: POINT_STEP, value: values[i] }); input.setAttribute("aria-label", `${POINT_TIMES[i]} секундтағы жол, метр`); row.append(el("span", "", `${POINT_TIMES[i]} с`), input, out); box.append(row); input.addEventListener("input", () => put(i, Number(input.value))); return { input, out }; });
-    function put(i, s) { if (S.busy || api.frozen) return; const v = Math.min(LENGTH, Math.max(0, Math.round(s / POINT_STEP) * POINT_STEP)); if (v !== values[i]) sound.click(); values[i] = v; world.set(RIDES[t.ride]); G.shown = false; show(); if (!byId("next").hidden) return; api.say("", ""); }
-    function show() { G.points = [...values]; rows.forEach(({ input, out }, i) => { input.value = values[i]; out.textContent = `${values[i]} м`; }); }
-    setPoint = put; pad.classList.add("on"); show(); api.body.append(box); launch("Тексеру", api, () => { if (api.frozen) return; if (pointsFit(values)) { pad.classList.remove("on"); api.solved(t.good); } else api.fail(t.bad); }); api.onRefresh(() => rows.forEach(({ input }) => { input.disabled = S.busy || api.frozen; }));
-  },
-  build(t, api) { S.legs = [2, 2, 2]; const target = RIDES[t.target], fresh = () => { world.set(byLegs(S.legs)); G.shown = false; api.say("", ""); }; legs(api, fresh); fresh(); launch("Жүргізу", api, () => { if (api.frozen) return; if (sameRide(byLegs(S.legs), target)) api.solved(t.good); else api.fail(t.bad); }); api.refresh(); },
-};
-function freeMode(api) {
-  api.head(FREE.title, FREE.hint); const fresh = () => { prepare(byLegs(S.legs), { marks: true }); handFree = true; api.say("", ""); }; legs(api, fresh); fresh();
-  launch("Жүргізу", api, () => { const r = world.W.ride, v = averageSpeed(r), whole = Math.abs(v * 10 - Math.round(v * 10)) < 1e-6; api.say("good", `Орташа жылдамдық: ${path(r)} : ${duration(r)} ${whole ? "=" : "≈"} ${fmt(v, 1)} м/с.`); }, fresh); api.refresh();
+function story() {
+  if (V.held) return ["Кабинаны қолыңмен жүргізіп тұрсың", "Тезірек сүйресең, s(t) сызығы тігірек шығады. Тоқтатсаң, көлденең болады.", ""]; if (V.over) return ["40 секунд өтті", `Кабина ${plain(path(V.track), 0)} м жол жүрді: орташа жылдамдығы ${ms(average(V.track), 1)}.`, BLUE]; if (V.still) return [V.s > 0 ? "Жоғарғы станцияға жетті" : "Төменгі станцияға келді", `${plain(path(V.track), 0)} м жолды ${plain(V.t)} с-та жүрді. Орташа жылдамдығы: s : t = ${ms(average(V.track), 1)}.`, BLUE];
+  if (!V.t) return ["Кабина төменгі станцияда тұр", "Кабинаны арқан бойымен қолыңмен сүйре немесе жылдамдығын беріп жүргіз.", ""]; if (V.v === 0) return ["Кабина аялдап тұр", "Уақыт өтіп жатыр, ал орны өзгермейді: s(t) сызығы көлденең, v = 0.", BLUE];
+  return V.v > 0 ? [`Бірқалыпты қозғалыс: ${ms(V.v)}`, `Әр секундта ${plain(V.v).replace(/,0$/, "")} м жүреді. Сары белгілер 5 с сайын қойылады: аралары бірдей.`, RED] : [`Кері қайтып барады: ${ms(V.v)}`, "Станцияға жақындап келеді, сондықтан s(t) сызығы төмен түседі.", RED];
 }
-ui = createLesson({
-  id: "speed", steps: STEPS, tasks: TASKS, state: S, sound, types, onFree: freeMode,
-  onTask(t) { prepare(RIDES[t.ride || t.target], { marks: Boolean(t.marks), others: t.others || null, target: t.target ? RIDES[t.target] : null }); if (t.ended) { world.end(); G.shown = true; } }, onSolved(t) { if (t.play) { G.others = null; play().catch(ignoreStopped); } },
+const ui = createFree({
+  id: "speed", sound, auto, speeds: [1, 2, 4], speed: 2, reset: () => { V.track = [[0, 0]]; rewind(); V.v = 3; OLD.length = 0; ui.F.old = []; runs = 0; },
+  panel: [{ kind: "range", id: "velocity", label: "Кабина жылдамдығы v", min: -V_MAX, max: V_MAX, step: 0.5, get: () => V.v, set: give, show: ms }, { kind: "push", id: "motion", label: "Кабина", items: { halt: ["Аялдату", () => give(0)], back: ["Кері жүргізу", () => give(-Math.abs(V.v || 3))], next: ["Жаңа сапар", () => { rewind(); if (V.v <= 0) V.v = 3; }] } }],
+  side: [{ kind: "plot", id: "way", x: "t, с", y: "Станциядан қашықтығы s, м" }, { kind: "plot", id: "rate", x: "t, с", y: "Жылдамдығы v, м/с" }, { kind: "facts", items: { v: ["Қазіргі жылдамдығы", RED], s: ["Жүрген жолы", BLUE], mean: ["Орташа жылдамдығы"] } }],
+  tips: [() => { const [x, y] = ropeAt(V.s); return { el: ui.spot(x, y - 0.85, 0.4, 0.8), round: true, text: "Кабинаны ұстап, арқан бойымен сүйре." }; }, () => ({ el: byId("velocity"), text: "Немесе жылдамдығын осы жерден бер." }), () => ({ el: byId("pause"), text: "Осы түйме қозғалысты бастайды." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
 });
-/* Нүктені графиктің өзінен де сүйреуге болады */
-{ let held = -1; const at = (e) => { const r = byId("graph").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }; pad.addEventListener("pointerdown", (e) => { if (!setPoint) return; const [x, y] = at(e), t = graph.timeAt(x); held = POINT_TIMES.reduce((best, q, i) => (Math.abs(q - t) < Math.abs(POINT_TIMES[best] - t) ? i : best), 0); pad.setPointerCapture(e.pointerId); setPoint(held, graph.toPath(y)); }); pad.addEventListener("pointermove", (e) => { if (held >= 0 && setPoint) setPoint(held, graph.toPath(at(e)[1])); }); for (const n of ["pointerup", "pointercancel"]) pad.addEventListener(n, () => { held = -1; }); }
-/* Еркін режимде кабинаны қолмен жүргізу: график қолмен бірге сызылады */
-const cabinHand = {
-  down(x, y) { if (!handFree || S.busy) return false; const [a, b] = world.onScreen(world.s); if (Math.hypot(a - x, b - y) > 46) return false; Object.assign(HAND, { on: true, from: world.s, to: world.s, s: world.s, x, y, wait: 0 }); G.shown = true; G.marks = false; world.W.marks = false; world.hand(handStart(world.s)); grip.classList.add("used"); ui.say("", ""); sound.click(); return true; },
-  drag(x, y) { if (!HAND.on) return; const [ax, ay] = world.onScreen(0), [bx, by] = world.onScreen(LENGTH), dx = bx - ax, dy = by - ay; HAND.to = Math.min(LENGTH, Math.max(0, HAND.from + ((x - HAND.x) * dx + (y - HAND.y) * dy) / (dx * dx + dy * dy) * LENGTH)); },
-  up() { if (!HAND.on) return; HAND.on = false; ui.say("good", "Тез сүйресең, сызық тік. Тоқтасаң, сызық жатық."); },
-  hover: (x, y) => { if (!handFree || S.busy) return ""; const [a, b] = world.onScreen(world.s); return Math.hypot(a - x, b - y) < 46 ? "grab" : ""; },
+const hand = {
+  hover: (x, y) => (world.hand(x, y) ? "pointer" : "grab"), down(x, y) { sound.start(); if (!world.hand(x, y)) return false; ui.hands(); if (V.over) rewind(); Object.assign(V, { held: true, want: V.s, grab: [x, V.s], still: 0 }); return true; },
+  drag(x) { const a = world.screen(...ropeAt(0))[0], b = world.screen(...ropeAt(LENGTH))[0]; V.want = clamp(V.grab[1] + (x - V.grab[0]) * LENGTH / (b - a), 0, LENGTH); }, up() { V.held = false; V.v = 0; V.now = 0; ui.refresh(); },
 };
-function handTick(dt) { if (HAND.on) { HAND.wait += dt; HAND.s += (HAND.to - HAND.s) * Math.min(1, dt * 12); if (HAND.wait >= HAND_STEP) { const t = Math.min(HAND.wait * HAND_RATE, TIME_MAX - duration(world.W.ride)); HAND.wait = 0; if (t > 1e-3) world.hand(handMove(world.W.ride, HAND.s, t)); else cabinHand.up(); } } const show = handFree && !S.busy; grip.hidden = !show; if (show) { const [x, y] = world.onScreen(world.s); grip.style.transform = `translate(${x}px,${y}px)`; } }
-startLab({
-  font: ["700 30px Commissioner"], home: () => world.home(),
-  create(canvas) { world = createWorld(canvas); graph = createGraph(byId("graph"), document.querySelector(".stage"), document.querySelector(".view")); orbit(canvas, world.stage, cabinHand); ui.go(0); return { stage: world.stage, tick(dt) { handTick(dt); world.tick(dt); const W = world.W; if (W.on) { const n = Math.floor(W.t / BEAT); if (n !== beat && W.marks) sound.bell(); beat = n; hum += dt; if (hum > 0.36) { hum = 0; sound.hum(); } } graph.draw({ ...G, ride: W.ride, t: W.t }, world.onScreen); ui.waiter.tick(); } }; },
-});
+function readings() {
+  const way = path(V.track), show = V.held || V.t ? V.now : 0; ui.say(...story()); ui.clock(`${plain(V.t)} с`); ui.fact("v", ms(show), Math.abs(show) / V_MAX); ui.fact("s", `${plain(way, 0)}\u00a0м`, way / LENGTH); ui.fact("mean", V.t ? ms(average(V.track)) : "–"); if (!ui.F.old.length) OLD.length = 0;
+  ui.plots.way({ runs: [...ui.F.old, { points: V.track, color: BLUE }], xr: [0, WINDOW], yr: [0, LENGTH], dots: V.marks.map((s, i) => ({ x: i * BEAT, y: s, r: 4.5, color: "#e59a00" })) }); ui.plots.rate({ runs: [...OLD.map((r) => ({ points: r.points, ghost: true, name: "" })), { points: V.pace, color: RED }], xr: [0, WINDOW], yr: [-V_MAX, V_MAX], lines: [{ y: 0, text: "", color: "#8b98a4" }] });
+  const [x, y] = ropeAt(V.s), at = world.screen(x + show * 0.15, y - 2.02 + show * 0.03, 0.5); ui.tag("v", at, Math.abs(show) > 0.05 ? `v = ${ms(show)}` : "", RED);
+}
+ui.start({ font: ["700 18px Fira Sans"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const span = ui.tick(dt); for (let left = span; left > 1e-6; left -= 1 / 40) move(Math.min(left, 1 / 40)); Object.assign(world.W, { s: V.s, v: V.t || V.held ? V.now : 0, beats: V.marks }); world.tick(dt); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

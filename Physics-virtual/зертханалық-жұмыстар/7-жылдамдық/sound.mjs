@@ -1,4 +1,4 @@
 import { createAudio } from "../ортақ/audio.mjs";
-/* Тау таңы: самал мен анда-санда құс даусы. Кабина жүргенде арқан гуілі */
-const morning = (a) => { const breeze = () => { if (a.ready && !document.hidden) a.burst(520 + Math.random() * 200, 320, 2.2, 0.022, 0.7); setTimeout(breeze, 2600 + Math.random() * 1400); }, bird = () => { if (a.ready && !document.hidden) for (let i = 0; i < 3; i++) a.tone("sine", 2300 + i * 180, 2900 + i * 120, 0.09, 0.012, i * 0.13); setTimeout(bird, 6000 + Math.random() * 7000); }; breeze(); setTimeout(bird, 2500); };
-export function createSound() { const a = createAudio(morning); return Object.assign(a, { hum: () => a.tone("triangle", 96, 98, 0.42, 0.035), bell: () => a.tone("sine", 1180, 1175, 0.35, 0.05), depart() { a.tone("sine", 740, 740, 0.25, 0.05); a.tone("sine", 988, 988, 0.4, 0.05, 0.18); } }); }
+/* Тау таңы: самал. Кабина жүргенде арқан гуілі */
+const morning = (a) => { const breeze = () => { if (a.ready && !document.hidden) a.burst(520 + Math.random() * 200, 320, 2.2, 0.02, 0.7); setTimeout(breeze, 2600 + Math.random() * 1400); }; breeze(); };
+export function createSound() { const a = createAudio(morning); return Object.assign(a, { hum: (v) => a.tone("triangle", 74 + v * 9, 76 + v * 9, 0.42, 0.03), beat: () => a.tone("sine", 1180, 1175, 0.12, 0.03), dock() { a.burst(500, 180, 0.12, 0.09); a.tone("sine", 740, 740, 0.25, 0.04); } }); }
