@@ -1,82 +1,56 @@
-import { BEADS, BLOCK, FASTER, HEAT_TIME, HOT, MELT, RODS, ROOM, RUB_FORCE, WARM, coldRod, comma, cooled, exchange, heatRod, rodAt, rubbed, tinStep } from "./model.mjs";
-import { STEPS, TASKS, FREE } from "./lesson.mjs";
+import { BEADS, COLD, FASTER, HEATER, LAYERS, MELT, RODS, ROOM, balance, clamp, coldRod, exchange, heatRod, kelvin, rodAt, settle, stillWater, tinStep, warmWater } from "./model.mjs";
 import { createSound } from "./sound.mjs";
-import { createTubes } from "./gauge.mjs";
-import { CANDLE_GOAL, COIN_SPAN, EYE, MUG_LOW, MUG_TOP, ROD_LONG, ROD_X, ROD_YS, ROD_ZS, SPIRAL_HOME, STOVE, TINS_FAR, TINS_NEAR, TIN_Z, UNIT, createWorld } from "./world.mjs";
-import { el, byId, ignoreStopped } from "../ортақ/flow.mjs";
-import { createLesson, orbit, startLab } from "../ортақ/lesson-ui.mjs";
-import { createGrips } from "../ортақ/grips.mjs";
-import { createMarks } from "../ортақ/marks.mjs";
-
-const INK = "#33190d", FLAME = "#b53200", CHILL = "#0f5c96", LIGHT = "#123", METRE = 0.1, SPIN_TIME = 1.6, SHINE_TIME = 8, FALL_SPEED = 9, PAUSE = 900, SAME = 0.6, SPIN = 5, TIN_HALF = 0.3, STOVE_FACE = 0.76, NAMES = { copper: "Мыс", iron: "Темір", wood: "Ағаш" };
-/* lit — шам металл астында; run — қыздыру не жылыту уақыты; spun — спираль айналған уақыт */
-const CLEAN = { held: "", lit: false, run: 0, spun: 0, done: false, hide: false }, V = {}, S = {}, sound = createSound();
-let world, ui, marks, tubes, onSame = null, onWarm = null, onRods = null, onSpin = null, onShine = null, clock = 0, scrape = 0;
-const W = () => world.W, within = (v, a, b) => Math.min(b, Math.max(a, v)), away = [-99, -99], say0 = () => ui.say("", ""), later = (api, job) => { const id = api.waiter.next(); job(id).catch(ignoreStopped); };
-/* Экрандағы сүйреуді x не y осіне түсіреді */
-const alongX = (dx, dy, z = 0) => { const a = world.screen(0, 0, z), b = world.screen(1, 0, z), x = b[0] - a[0], y = b[1] - a[1]; return (dx * x + dy * y) / (x * x + y * y); }, alongY = (dy) => -dy / (world.screen(0, 0)[1] - world.screen(0, 1)[1]);
-const grips = createGrips(byId("hands"), {
-  mug: { name: "Кружка", tip: "Кружканы тұтқасынан ұстап, төмен түсір.", drop: true, at: () => world.screen(0, W().mug + 1.43, 0), start() { say0(); V.held = "mug"; return W().mug; }, move(from, dx, dy) { if (V.held === "mug") sink(from + alongY(dy)); }, nudge(dir) { sink(W().mug + dir * 0.35); }, up() { V.held = ""; if (W().mug < 0.45) { W().mug = MUG_LOW; sound.splash(); } }, say: () => (W().mug < 0.45 ? "суда" : "жоғарыда") },
-  coin: { name: "Тиын", tip: "Қызыл тұтқадан ұстап, оңға-солға үйке.", drop: true, at: () => world.screen(W().coin, 0.85, 0), start() { say0(); V.held = "coin"; return W().coin; }, move(from, dx, dy) { if (V.held === "coin") rub(from + alongX(dx, dy)); }, nudge(dir) { rub(W().coin + dir * COIN_SPAN * 2); }, up() { V.held = ""; }, say: () => `${Math.round(W().warm)} градус` },
-  candle: { name: "Шам", tip: "Шамды ұстап, сұр металдың астына жылжыт.", drop: true, at: () => world.screen(W().candle, 0.3, 0.2), start() { say0(); V.held = "candle"; return W().candle; }, move(from, dx, dy) { if (V.held === "candle") W().candle = within(from + alongX(dx, dy), CANDLE_GOAL, 2.1); }, nudge(dir) { W().candle = within(W().candle + dir * 0.6, CANDLE_GOAL, 2.1); }, up() { V.held = ""; if (W().candle < CANDLE_GOAL + 0.45) W().candle = CANDLE_GOAL; }, say: () => (V.lit ? "металл астында" : "шетте") },
-  spiral: { name: "Спираль", tip: "Спиральді ұшындағы шарынан ұстап жылжыт.", drop: true, at: () => world.screen(W().spiral[0], W().spiral[1] + 0.56, 0.15), start() { say0(); V.held = "spiral"; return [...W().spiral]; }, move([x, y], dx, dy) { if (V.held === "spiral") hang(x + alongX(dx, dy), y + alongY(dy)); }, nudge(dir, axis) { const [x, y] = W().spiral; if (axis === "y") hang(x, y + dir * 0.2); else hang(x + dir * 0.45, y); }, up() { V.held = ""; }, say: () => (world.wind() > 0.4 ? "айналып тұр" : "айналмайды") },
-  tins: { name: "Банкалар", tip: "Орындықты ұстап, пешке жақындат.", drop: true, at: () => world.screen(W().tins, 0.3, 0), start() { say0(); V.held = "tins"; return W().tins; }, move(from, dx, dy) { if (V.held === "tins") W().tins = within(from + alongX(dx, dy), TINS_NEAR, TINS_FAR); }, nudge(dir) { W().tins = within(W().tins + dir * 0.5, TINS_NEAR, TINS_FAR); }, up() { V.held = ""; }, say: () => `пештен ${comma(gap(), 2)} метр` },
-}, () => S.busy);
-const gap = () => (W().tins - TIN_HALF - STOVE[0] - STOVE_FACE) * UNIT;
-function sink(y) { const w = W(); w.mug = within(y, MUG_LOW, MUG_TOP); if (w.mug > MUG_TOP - 0.1 && w.pair[0] < HOT - 1 && S.free) w.pair = [HOT, ROOM]; }
-function rub(x) { const w = W(), to = within(x, -COIN_SPAN, COIN_SPAN), path = Math.abs(to - w.coin) * METRE; w.coin = to; w.work += RUB_FORCE * path; w.warm = Math.min(95, rubbed(w.warm, path)); scrape += path; if (scrape > 0.06) { scrape = 0; sound.rub(); } if (w.warm >= WARM && !V.done) { V.done = true; onWarm?.(); } }
-function hang(x, y) { W().spiral = [within(x, STOVE[0], 2.3), within(y, 2.6, 3.1)]; }
-const MOVES = {
-  mix(w, dt) { if (w.mug > 0.45) return; w.pair = exchange(w.pair, dt); if (w.pair[0] - w.pair[1] < SAME && !V.done) { V.done = true; w.pair = [50, 50]; onSame?.(); } },
-  rub(w, dt) { const goal = w.warm; w.warm = cooled(goal, dt); },
-  rods(w, dt) {
-    V.lit = w.candle < CANDLE_GOAL + 0.3; if (V.lit && w.block < 25) sound.fire(); const quick = V.lit ? FASTER : FASTER * 5; w.block += ((V.lit ? BLOCK : ROOM) - w.block) * Math.min(1, dt * 2.5); if (V.lit) V.run += dt * FASTER; if (V.lit && V.run >= HEAT_TIME && !V.done) { V.done = true; onRods?.(); } if (V.done && V.lit && !S.free) return;
-    for (const [k, rod] of Object.entries(RODS)) { w.heat[k] = heatRod(w.heat[k], rod, w.block, dt * quick); w.drop[k] = w.drop[k].map((d, i) => (d > 0 ? d + dt * FALL_SPEED * Math.min(1, 0.3 + d) : rodAt(w.heat[k], BEADS[i]) >= MELT ? (sound.knock(), 0.01) : 0)); }
-    /* Шам әкетілсе, өзек суып, шарлар қайта ілінеді */
-    if (!V.lit && w.heat.copper[0] < 30 && w.drop.copper[0] > 0) { w.drop = { copper: [0, 0, 0, 0], iron: [0, 0, 0, 0], wood: [0, 0, 0, 0] }; w.heat = { copper: coldRod(), iron: coldRod(), wood: coldRod() }; Object.assign(V, { run: 0, done: false }); }
-  },
-  air(w, dt) { const wind = world.wind(); w.angle += wind * SPIN * dt; if (wind > 0.4) V.spun += dt; else V.spun = 0; if (V.spun > SPIN_TIME && !V.done) { V.done = true; sound.twirl(); onSpin?.(); } },
-  shine(w, dt) { if (V.done && !S.free) return; for (const k of Object.keys(TIN_Z)) w.tin[k] = tinStep(w.tin[k], k, gap(), dt); if (w.tins > TINS_NEAR + 0.25 || V.done) return; V.run += dt; if (V.run > SHINE_TIME) { V.done = true; onShine?.(); } },
+import { AWAY, CAN_X, CUP_UP, DOWN, LAMP_Y, MUG, ROD_X, ROD_Y, TANK, UP, createWorld } from "./world.mjs";
+import { plain } from "../ортақ/plain.mjs";
+import { createShow } from "../ортақ/show-ui.mjs";
+import { orbit } from "../ортақ/lesson-ui.mjs";
+const RED = "#b03408", BLUE = "#1f5796", GREEN = "#1d6338", INK = "#2c3a5c", NAMES = { copper: "Мыс", iron: "Темір", wood: "Ағаш" }, METRE = 0.4 / CAN_X, T_COLD = 10, sound = createSound(), kinds = Object.keys(RODS), noFall = () => Object.fromEntries(kinds.map((k) => [k, BEADS.map(() => null)])), coldRods = () => Object.fromEntries(kinds.map((k) => [k, coldRod()]));
+const S = { x: -0.88, y: UP, t: ROOM, hotTea: 80, rods: coldRods(), fell: noFall(), touch: 0, block: 230, water: stillWater(), depth: 0.05, on: false, stir: 0, tins: { black: ROOM, white: ROOM }, stove: 0, lit: false, wall: false, dip: 0, m1: 0.2, m2: 0.3, from: 80, t1: 80, t2: T_COLD, hold: "", grab: 0, rung: false };
+let world, clock = 0; const deg = (v) => `${Math.round(v)}\u00a0°C`, gram = (v) => `${Math.round(v * 1000)}\u00a0г`, temps = () => ({ ice: 0, warm: 40, hot: S.hotTea }), inMug = () => (S.y < 0.8 ? Object.keys(MUG).find((k) => Math.abs(S.x - MUG[k]) < 0.5) : "") || "air", around = () => (inMug() === "air" ? ROOM : temps()[inMug()]), dropped = (k) => S.fell[k].filter((f) => f !== null).length, wax = () => Object.assign(S, { rods: coldRods(), fell: noFall(), touch: 0 }), pour = () => Object.assign(S, { t1: S.from, t2: T_COLD, dip: 0, rung: false }), dist = (n) => (n === "black" ? S.stove + CAN_X : CAN_X - S.stove) * METRE;
+function put(k) { if (k !== inMug()) sound.dip(); if (k === "air") { S.y = UP; S.x = -0.88; } else { S.x = MUG[k]; S.y = DOWN; } }
+const tell = {
+  scale() { const here = around(), gap = Math.abs(S.t - here); ui.law([["T", `${Math.round(kelvin(S.t))}\u00a0K`, RED], "=", ["t", deg(S.t), BLUE], "+", ["273", ""]]); if (gap > 1.5) return ["Термометр әлі теңескен жоқ", "Ол өз температурасын көрсетеді. Ортамен теңескенше сәл күт.", RED]; return { ice: ["Еріп жатқан мұз – 0 °C", "Цельсий шкаласының нөлі осыдан алынған. Кельвинмен бұл – 273 K."], air: ["Бөлменің ауасы", "Температура жоғары болса, бөлшектер де жылдамырақ қозғалады."], warm: ["Жылы су", "Термометр енді судың температурасын көрсетіп тұр.", GREEN], hot: ["Ыстық су", "Судың молекулалары жылдам, ішкі энергиясы да көп.", GREEN] }[inMug()]; },
+  conduct() { ui.law(); const [c, i, w] = kinds.map(dropped); if (!S.touch && !c) return ["Қызған блокты өзектерге тигіз", "Балауыз 55 °C-та ериді. Қай өзектен бірінші түсетінін байқа."]; if (c === 4) return ["Мыс жылуды ең жақсы өткізеді", `Темірден ${i} шарик, ағаштан ${w} шарик түсті. Сондықтан қазан металдан, ал тұтқасы ағаштан жасалады.`, GREEN]; return ["Жылу өзектің бойымен барады", "Бөлшектер орнынан кетпейді, тербелісін көршісіне береді. Бұл – жылу өткізгіштік.", RED]; },
+  flow() { ui.law(); const top = S.water[LAYERS - 1], low = S.water[1]; if (!S.on && top - COLD < 3) return ["Қыздырғышты қос", "Ақ түйіршіктер судың қалай қозғалатынын көрсетеді."]; if (S.depth > 0.3 && top - low > 12) return ["Астыңғы су салқын қалды", "Жылы су жеңіл, үстінде қала береді. Қыздырғыштан төмен жақ араласпайды.", BLUE]; return S.on ? ["Су өзі айналып жатыр", "Жылы су жеңілдеп көтеріледі, орнына салқын су келеді. Бұл – конвекция. Сондықтан бөлменің жылытқышын төмен қояды.", RED] : ["Су жылынып қалды", "Қыздырғыш сөнді, ағын да тоқтайды."]; },
+  rays() { ui.law(); const { black, white } = S.tins; if (!S.lit) return black - ROOM > 5 ? ["Банкалар суып жатыр", "Қыздырғыш сөнді, банкалар жылуын бөлмеге береді."] : ["Қыздырғышты қос", "Екі банка бірдей, тек түсі бөлек."]; if (S.wall) return ["Қалқан сәулені тоқтатты", "Сәуле түзу тарайды, көлеңкедегі қара банкаға жетпейді.", BLUE]; return ["Жылу сәулемен келеді", black - white > 6 ? "Қара бет сәулені жақсы жұтады, ал ақ бет шағылыстырады. Күннің жылуы Жерге осылай, ауасыз кеңістік арқылы жетеді." : "Банкаға ештеңе тиіп тұрған жоқ, бірақ ол жылынып жатыр.", RED]; },
+  even() { const end = balance(S.m1, S.from, S.m2, T_COLD), gap = S.t1 - S.t2; ui.law([["t", deg(end), GREEN], "=", { over: [["m₁t₁ + m₂t₂", ""]], under: [["m₁ + m₂", ""]] }]); if (gap < 1) return ["Температуралары теңесті", `Ыстық су ${Math.round(S.from - S.t1)}° суыды, салқын су ${Math.round(S.t2 - T_COLD)}° жылыды. Бірі қанша жылу берсе, екіншісі сонша алды.`, GREEN]; return S.dip > 0.7 ? ["Жылу ыстықтан салқынға өтеді", "Температурасы теңескенше жалғасады.", RED] : ["Ыстық суды салқын суға түсір", "Сұйықтар араласпайды, тек жылу алмасады."]; },
 };
-/* ---- сабақ ---- */
-function reset() { onSame = onWarm = onRods = onSpin = onShine = null; Object.assign(V, CLEAN); grips.arm([]); }
-const setUp = (mode, more) => { Object.assign(V, CLEAN); world.set(mode, more); };
-function guess(t, api, act) { const box = el("div", "pick"); t.options.forEach((o, i) => box.append(api.button("", o, () => { sound.click(); box.remove(); api.head(t.then, t.thenHint); act(i === t.right ? t.good : t.miss); }))); api.body.append(box); }
-const finish = (api, text) => later(api, async (id) => { await api.waiter.pause(PAUSE, id); grips.arm([]); api.solved(typeof text === "function" ? text() : text); });
-const types = {
-  mix(t, api) { setUp("mix"); const form = api.numberForm(t.label, t.unit, (v, done, again) => { const [ok, text] = t.check(v); if (!ok) { api.fail(text); again(); return; } done(); sound.good(); api.say("", ""); api.head(t.then, t.thenHint); grips.arm(["mug"]); onSame = () => finish(api, t.good); }); api.body.append(form); },
-  rub(t, api) { setUp("rub"); grips.arm(["coin"]); onWarm = () => finish(api, () => { api.remember("Үйкеу жұмысы", `${Math.round(W().work)}\u00a0Дж`); return t.good; }); },
-  rods(t, api) { setUp("rods"); guess(t, api, (text) => { grips.arm(["candle"]); onRods = () => { for (const k of Object.keys(RODS)) api.remember(`${NAMES[k]}: түскен шар`, String(fallen(k))); finish(api, text); }; }); },
-  air(t, api) { setUp("air"); grips.arm(["spiral"]); onSpin = () => finish(api, t.good); },
-  shine(t, api) { setUp("shine"); guess(t, api, (text) => { grips.arm(["tins"]); onShine = () => { api.remember("Қара банка", `${Math.round(W().tin.black)}\u00a0°C`); api.remember("Ақ банка", `${Math.round(W().tin.white)}\u00a0°C`); finish(api, text); }; }); },
-};
-function freeMode(api) {
-  let mode = "mix"; const ids = { mix: "mug", rub: "coin", rods: "candle", air: "spiral", shine: "tins" }, box = el("div", "opts wrap"), begin = () => { setUp(mode); grips.arm([ids[mode]]); }; api.head(FREE.title, FREE.hint);
-  const change = (act) => { sound.click(); api.waiter.next(); act(); begin(); api.refresh(); }; for (const [k, name] of FREE.modes) { const b = api.button("", name, () => change(() => { mode = k; })); box.append(b); api.onRefresh(() => b.setAttribute("aria-pressed", String(mode === k))); } box.append(api.button("", FREE.again, () => change(() => {}))); api.body.append(box); begin();
-}
-/* ---- белгілер ---- */
-const point = (x, y, z = 0) => world.screen(x, y, z), tag = (x, y, z, s, color, side) => { const [a, b] = point(x, y, z); return { x: a, y: b, s, color, ...(side ? { side } : {}) }; }, deg = (t) => `${Math.round(t)} °C`, tone = (t) => (t > 40 ? FLAME : CHILL), arrow = (p, q, color, name, at, side = "middle") => ({ x: p[0], y: p[1], dx: q[0] - p[0], dy: q[1] - p[1], color, name, at, side });
-const fallen = (k) => W().drop[k].filter((d) => d > 0).length;
-const MARKS = {
-  mix(w) { const [a, b] = w.pair, wet = w.mug < 0.45, arrows = []; if (wet && a - b > 3) for (const s of [-1, 1]) { const p = point(s * 0.5, 0.5, 0.7), q = point(s * (0.65 + 0.35 * Math.min(1, (a - b) / 40)), 0.5, 0.7); arrows.push(arrow(p, q, FLAME, s < 0 ? "жылу" : "", [q[0] - 12, q[1] + 5], "end")); } return { arrows, tags: [tag(-0.86, w.mug + 0.86, 0, `1 кг, ${deg(a)}`, tone(a), "end"), tag(1.25, 0.12, 0, `1 кг, ${deg(b)}`, tone(b), "start")] }; },
-  rub(w) { const tags = [tag(w.coin, 0.02, 0.9, deg(w.warm), w.warm > 27 ? FLAME : INK), tag(EYE[0] + 0.78, EYE[1] + 0.2, EYE[2], "тиынның бөлшектері", INK, "start")]; return { tags }; },
-  rods(w) { const tags = Object.entries(ROD_YS).map(([k, y]) => tag(ROD_X + ROD_LONG + 0.12, y - 0.05, ROD_ZS[k], NAMES[k], LIGHT, "start")); if (w.block > 60) tags.push(tag(ROD_X - 0.3, 2.72, 0.6, deg(w.block), FLAME)); return { tags }; },
-  air(w) { const on = world.wind() > 0.4; return { tags: [tag(STOVE[0] + 0.95, 3.5, 0, "жылы ауа ↑", FLAME, "start"), tag(1.1, 0.02, 0.4, "← салқын ауа", CHILL), ...(on ? [tag(w.spiral[0] + 0.75, w.spiral[1] - 0.5, 0.15, "айналып тұр", INK, "start")] : [])] }; },
-  shine(w) { const tags = Object.entries(TIN_Z).map(([k, z]) => tag(w.tins, 1.52, z, deg(w.tin[k]), w.tin[k] > 30 ? FLAME : INK)); tags.push(tag(w.tins, -0.12, 1.25, `${comma(gap(), 2)} м`, INK)); return { tags }; },
-};
-const cell = (name, value, part, toneName) => ({ name, value, part, tone: toneName }), warmth = (name, t, toneName) => cell(name, deg(t), t / 100, toneName);
-const READS = {
-  mix: (w) => [warmth("кружка", w.pair[0], "a"), warmth("ыдыс", w.pair[1], "b")],
-  rub: (w) => [warmth("тиын", w.warm, "a"), cell("жұмыс", `${Math.round(w.work)}\u00a0Дж`, w.work / 120, "c")],
-  rods: () => Object.entries(NAMES).map(([k, n], i) => cell(n.toLowerCase(), `${fallen(k)} шар`, fallen(k) / BEADS.length, "abc"[i])),
-  air: () => [cell("ауа ағыны", `${Math.round(world.wind() * 100)}\u00a0%`, world.wind(), "a")],
-  shine: (w) => [warmth("қара", w.tin.black, "d"), warmth("ақ", w.tin.white, "e")],
-};
-ui = createLesson({ id: "heat-transfer", steps: STEPS, tasks: TASKS, state: S, sound, types, onSolved() { grips.arm([]); }, onFree(api) { reset(); freeMode(api); }, onTask(t) { reset(); if (t.type === "number") setUp("mix", { mug: MUG_LOW, pair: [50, 50] }); if (t.type === "match") setUp("air", { spiral: [STOVE[0], SPIRAL_HOME[1]] }); if (t.type === "number") V.done = true; } });
-startLab({
-  font: ["800 28px Piazzolla", "700 18px 'Commissioner'"], home: () => world.home(),
-  create(canvas) {
-    world = createWorld(canvas); marks = createMarks(byId("over"), INK); tubes = createTubes(byId("board")); orbit(canvas, world.stage); ui.go(0);
-    return { stage: world.stage, tick(dt) { const w = W(); MOVES[w.mode](w, dt); world.tick(dt); clock += dt; if (clock > 0.03) { clock = 0; marks(JSON.parse(JSON.stringify({ arrows: [], lines: [], ...MARKS[w.mode](w) }, (k, q) => (typeof q === "number" ? Math.round(q) : q)))); tubes(READS[w.mode](w)); } grips.tick(); ui.waiter.tick(); } };
-  },
+const chapters = [
+  { id: "scale", name: "Температура", enter: () => world.show("scale"), controls: [{ kind: "choice", id: "where", label: "Термометр қайда", options: { ice: "Мұзда", warm: "Жылыда", hot: "Ыстықта", air: "Ауада" }, get: inMug, set: put }, { kind: "range", id: "tea", label: "Ыстық судың температурасы", min: 50, max: 95, step: 5, get: () => S.hotTea, set: (v) => { S.hotTea = v; }, show: deg }], async auto(a) { S.hotTea = 80; for (const k of ["ice", "warm", "hot"]) { S.y = UP; await a.glide(S.x, MUG[k], 1, (v) => { S.x = v; }); await a.glide(UP, DOWN, 0.8, (v) => { S.y = v; }); sound.dip(); await a.wait(5); await a.glide(DOWN, UP, 0.6, (v) => { S.y = v; }); } put("hot"); } },
+  { id: "conduct", name: "Жылу өткізгіштік", enter: () => world.show("conduct"), controls: [{ kind: "push", id: "g1", items: { touch: [() => (S.touch > 0.98 ? "Блокты алу" : "Блокты тигізу"), () => { S.touch = S.touch > 0.98 ? 0 : 1; sound.clank(); }], wax: ["Балауызды қайта ілу", wax] } }, { kind: "range", id: "block", label: "Блоктың температурасы", min: 100, max: 300, step: 10, jump: 50, get: () => S.block, set: (v) => { S.block = v; }, show: deg }], async auto(a) { S.block = 230; wax(); ui.refresh(); await a.wait(2); await a.glide(0, 1, 1, (v) => { S.touch = v; }); sound.clank(); await a.until(() => dropped("copper") === 4 && dropped("iron") > 1); await a.wait(6); } },
+  { id: "flow", name: "Конвекция", enter: () => world.show("flow"), controls: [{ kind: "push", id: "g2", items: { boil: [() => (S.on ? "Сөндіру" : "Қосу"), () => { S.on = !S.on; sound.click(); }], fresh: ["Суды ауыстыру", () => { S.water = stillWater(); S.on = false; }] } }, { kind: "range", id: "deep", label: "Қыздырғыштың биіктігі", min: 5, max: 90, step: 5, get: () => Math.round(S.depth * 100), set: (v) => { S.depth = v / 100; }, show: (v) => (v < 20 ? "түбінде" : v > 75 ? "бетінде" : "ортасында") }], async auto(a) { for (const d of [0.05, 0.85]) { S.water = stillWater(); S.on = false; await a.glide(S.depth, d, 1.2, (v) => { S.depth = v; }); S.on = true; sound.click(); ui.refresh(); await a.wait(12); } S.on = false; ui.refresh(); } },
+  { id: "rays", name: "Сәуле шығару", enter: () => world.show("rays"), controls: [{ kind: "push", id: "g3", items: { glow: [() => (S.lit ? "Сөндіру" : "Қосу"), () => { S.lit = !S.lit; sound.click(); }], cool: ["Банкаларды суыту", () => { S.tins = { black: ROOM, white: ROOM }; }] } }, { kind: "range", id: "stove", label: "Қыздырғыштың орны", min: -10, max: 10, step: 1, jump: 5, get: () => Math.round(S.stove * 10), set: (v) => { S.stove = v / 10; }, show: (v) => (v ? `${v < 0 ? "қараға" : "аққа"} жақын` : "дәл ортада") }, { kind: "choice", id: "shield", label: "Қара банканың алдында", options: { no: "Бос", yes: "Қалқан" }, get: () => (S.wall ? "yes" : "no"), set: (v) => { S.wall = v === "yes"; } }], async auto(a) { Object.assign(S, { tins: { black: ROOM, white: ROOM }, stove: 0, wall: false, lit: false }); ui.refresh(); await a.wait(1.6); S.lit = true; sound.click(); ui.refresh(); await a.wait(14); S.wall = true; sound.clank(); ui.refresh(); await a.wait(9); S.wall = false; S.lit = false; ui.refresh(); } },
+  { id: "even", name: "Жылулық тепе-теңдік", enter: () => world.show("even"), controls: [{ kind: "push", id: "g4", items: { sink: [() => (S.dip > 0.7 ? "Көтеру" : "Суға түсіру"), () => { S.dip = S.dip > 0.7 ? 0 : 1; sound.dip(); }], again5: ["Басқа су құю", pour] } }, { kind: "range", id: "m1", label: "Ыстық су m₁", min: 0.1, max: 0.5, step: 0.05, get: () => S.m1, set: (v) => { S.m1 = v; pour(); }, show: gram }, { kind: "range", id: "m2", label: "Салқын су m₂", min: 0.1, max: 0.5, step: 0.05, get: () => S.m2, set: (v) => { S.m2 = v; pour(); }, show: gram }, { kind: "range", id: "t1", label: "Ыстық судың температурасы t₁", min: 40, max: 95, step: 5, get: () => S.from, set: (v) => { S.from = v; pour(); }, show: deg }], async auto(a) { S.from = 80; for (const [p, q] of [[0.2, 0.3], [0.5, 0.1]]) { S.m1 = p; S.m2 = q; pour(); ui.refresh(); await a.wait(1.8); await a.glide(0, 1, 1.2, (v) => { S.dip = v; }); sound.dip(); await a.until(() => S.t1 - S.t2 < 0.8); await a.wait(4); } } },
+];
+const ui = createShow({
+  id: "warmth", sound, chapters, reset(id) { S.hold = ""; if (id === "scale") Object.assign(S, { x: -0.88, y: UP, t: ROOM, hotTea: 80 }); if (id === "conduct") { S.block = 230; wax(); } if (id === "flow") Object.assign(S, { water: stillWater(), depth: 0.05, on: false, stir: 0 }); if (id === "rays") Object.assign(S, { tins: { black: ROOM, white: ROOM }, stove: 0, lit: false, wall: false }); if (id === "even") { Object.assign(S, { m1: 0.2, m2: 0.3, from: 80 }); pour(); } },
+  grab: () => ({ scale: () => ({ el: ui.spot(...world.at.probe(), 0, 0.6), round: true, text: "Термометрді ұстап, стақанға түсір." }), conduct: () => ({ el: ui.spot(...world.at.block(), 0, 0.5), round: true, text: "Блокты тұтқасынан ұстап, өзектерге тигіз." }), flow: () => ({ el: ui.spot(...world.at.coil(), 0, 0.5), round: true, text: "Қыздырғышты ұстап, жоғары не төмен жылжыт." }), rays: () => ({ el: ui.spot(S.stove, LAMP_Y, 0, 0.75), round: true, text: "Қыздырғышты ұстап, банкаға жақындат." }), even: () => ({ el: ui.spot(...world.at.cup(), 0, 0.5), round: true, text: "Ыстық су құйылған стақанды тұтқасынан ұстап, төмен түсір." }) })[ui.F.chapter](),
 });
+const hand = {
+  hover: (x, y) => (world.hand(x, y) ? "pointer" : "grab"),
+  down(x, y) { sound.start(); const what = world.hand(x, y); if (!what) return false; ui.hands(); const [px, py] = world.wall(x, y); S.hold = what; S.grab = { probe: [px - S.x, py - S.y], block: [px, S.touch], coil: [py, S.depth], stove: [px, S.stove], cup: [py, S.dip] }[what]; ui.refresh(); return true; },
+  drag(x, y) {
+    const [px, py] = world.wall(x, y), [a, b] = S.grab, h = S.hold;
+    if (h === "probe") { const was = inMug(), wx = clamp(px - a, -2.3, 2.3), wy = clamp(py - b, DOWN, UP + 0.15); if (S.y < 0.95 && wy < 0.95) { const k = Object.values(MUG).reduce((m, v) => (Math.abs(v - S.x) < Math.abs(m - S.x) ? v : m)); S.x = clamp(wx, k - 0.4, k + 0.4); S.y = wy; } else { S.x = wx; S.y = Object.values(MUG).some((v) => Math.abs(v - wx) < 0.4) ? wy : Math.max(wy, 0.98); } if (inMug() !== was) sound.dip(); }
+    if (h === "block") { const was = S.touch; S.touch = clamp(b + (px - a) / AWAY, 0, 1); if (S.touch === 1 && was < 1) sound.clank(); } if (h === "coil") S.depth = clamp(b + (py - a) / (TANK.h - 0.3), 0.05, 0.9); if (h === "stove") S.stove = clamp(b + px - a, -1, 1); if (h === "cup") { const was = S.dip; S.dip = clamp(b - (py - a) / CUP_UP, 0, 1); if (S.dip > 0.7 && was <= 0.7) sound.dip(); } ui.refresh();
+  },
+  up() { S.hold = ""; ui.refresh(); },
+};
+function melt(dt) { const touching = S.touch > 0.98; S.rods = Object.fromEntries(kinds.map((k) => [k, heatRod(S.rods[k], RODS[k], touching ? S.block : S.rods[k][0], dt * FASTER)])); S.fell = Object.fromEntries(kinds.map((k) => [k, S.fell[k].map((f, i) => { if (f !== null) return f + dt; if (rodAt(S.rods[k], BEADS[i]) < MELT) return null; sound.tick(); return 0; })])); }
+function move(dt) {
+  if (!dt) return; const t = ui.F.chapter;
+  if (t === "scale") S.t = settle(S.t, around(), dt); if (t === "conduct") melt(dt);
+  if (t === "flow") { S.water = warmWater(S.water, S.depth, S.on, dt); const want = S.on && S.water[LAYERS - 1] < HEATER - 2 ? 1 : 0; S.stir += (want - S.stir) * Math.min(1, dt * (want ? 1.5 : 0.6)); }
+  if (t === "rays") S.tins = { black: tinStep(S.tins.black, "black", dist("black"), S.lit && !S.wall, dt), white: tinStep(S.tins.white, "white", dist("white"), S.lit, dt) };
+  if (t === "even" && S.dip > 0.7) { [S.t1, S.t2] = exchange([S.t1, S.t2], S.m1, S.m2, dt); if (!S.rung && S.t1 - S.t2 < 1) { S.rung = true; sound.done(); } }
+}
+function push() { Object.assign(world.W, { x: S.x, y: S.y, t: S.t, temps: temps(), rods: S.rods, fell: S.fell, touch: S.touch, block: S.block, water: S.water, depth: S.depth, on: S.on, stir: S.stir, tins: S.tins, stove: S.stove, lit: S.lit, wall: S.wall, dip: S.dip, m1: S.m1, m2: S.m2, t1: S.t1, t2: S.t2 }); }
+function readings() {
+  const t = ui.F.chapter, [title, text, tone] = tell[t](), at = (...p) => world.screen(...p); ui.say(title, text, tone);
+  if (t === "scale") Object.entries(MUG).forEach(([k, x]) => ui.tag(k, at(x, 0.3, 0.75), { ice: "мұзды су", warm: "жылы су", hot: "ыстық су" }[k], { ice: BLUE, warm: INK, hot: RED }[k]));
+  if (t === "conduct") { kinds.forEach((k) => ui.tag(k, at(ROD_X[1] + 0.12, ROD_Y[k], 0.4), NAMES[k], INK)); ui.tag("b", at(ROD_X[0] - 0.25 - (1 - S.touch) * AWAY, 3.12, 0), deg(S.block), RED); }
+  if (t === "flow") { ui.tag("up", at(0.95, TANK.y + TANK.h - 0.25, 0.3), deg(S.water[LAYERS - 1]), RED); ui.tag("lo", at(0.95, TANK.y + 0.22, 0.3), deg(S.water[0]), BLUE); }
+  if (t === "rays") { ui.tag("bl", at(-CAN_X, 0.42, 0.6), "қара банка", INK); ui.tag("wh", at(CAN_X, 0.42, 0.6), "ақ банка", INK); }
+  if (t === "even") { ui.tag("h1", at(0, 0.14 + (1 - S.dip) * CUP_UP + 0.38, 0.6), deg(S.t1), RED); ui.tag("c1", at(-0.86, 0.36, 0.8), deg(S.t2), BLUE); }
+}
+ui.start({ font: ["700 18px Piazzolla"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

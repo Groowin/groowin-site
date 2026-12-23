@@ -1,11 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { IN, MOMENTUM, OUT, REACHES, SHAPES, TRACK, actorInertia, actorSpin, finish, nearestReach, reachFor, rodInertia, rolling, spinAfterPull, travel } from "./model.mjs";
-const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
-test("екі гирі: 1 м-де 4, жарты метрде 1 кг·м²", () => { near(rodInertia(1), 4); near(rodInertia(0.5), 1); });
-test("бірдей тартыс: 4 және 2 рад/с", () => { near(spinAfterPull(0.5), 4); near(spinAfterPull(0.25), 8); near(spinAfterPull(1), 2); });
-test("өнерпаз қолын жазғанда 4, қысқанда 1 кг·м²", () => { near(actorInertia(OUT), 4); near(actorInertia(IN), 1); near(actorSpin(OUT), 2); near(actorSpin(IN), 8); });
-test("импульс моменті кез келген қалыпта сақталады", () => { for (let r = IN; r <= OUT; r += 0.05) near(actorInertia(r) * actorSpin(r), MOMENTUM); });
-test("4 рад/с-қа сәйкес қол орны бар", () => { const r = reachFor(4); assert.ok(r > IN && r < OUT); near(actorSpin(r), 4); });
-test("диск құрсаудан бұрын жетеді", () => { assert.ok(finish(SHAPES.disk) < finish(SHAPES.hoop)); near(rolling(0.5) / rolling(1), 4 / 3); near(travel(SHAPES.hoop, finish(SHAPES.hoop)), TRACK); });
-test("гирі орны тұрақты мәндерге түседі", () => { assert.equal(nearestReach(0.6), 0.5); assert.equal(nearestReach(3), REACHES.at(-1)); });
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("қашықтық екі есе артса, инерция моменті төрт есе артады", () => { near(M.inertia(2, 1), 4 * M.inertia(2, 0.5)); near(M.angular(10, 2, 1), M.angular(10, 2, 0.5) / 4); });
+test("бау тарқағанда жұмыс кинетикалық энергияға өтеді", () => { let s = { turn: 0, w: 0 }; const e = M.angular(20, 2, 0.6); while (s.turn * M.DRUM < M.CORD) s = M.wind(s, e, 1 / 2000); near(M.inertia(2, 0.6) * s.w ** 2 / 2, 20 * M.CORD, 0.05); });
+test("импульс моменті сақталады, гір жақындаса жылдам айналады", () => { for (const r of M.REACH) near(M.standInertia(r) * M.standSpin(8, r), 8); assert.ok(M.standSpin(8, 0.2) > 3 * M.standSpin(8, 0.8)); assert.ok(M.spinEnergy(8, 0.2) > M.spinEnergy(8, 0.8)); });
+test("жарыста шар бірінші, құрсау соңғы; бәрі мәреге жетеді", () => { const t = Object.values(M.RACERS).map((k) => M.finish(6, k)); assert.ok(t[0] < t[1] && t[1] < t[2]); near(M.travel(6, 1, t[2]), M.TRACK); });
+test("гироскоп: жылдам айналса, баяу ауады", () => { near(M.precession(40, 0.4), 1.6); assert.ok(M.precession(60, 0.4) < M.precession(20, 0.4)); });

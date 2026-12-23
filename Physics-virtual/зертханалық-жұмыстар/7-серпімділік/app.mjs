@@ -13,7 +13,7 @@ const saved = () => { if (V.seen.length > 1) ui.keep({ name: `${SPRINGS[V.kind].
 function swap(kind) { saved(); Object.assign(V, { kind, x: 0, v: 0, peak: 0, seen: [], still: 0 }); W().on = [false, false, false, false]; world.bobs.forEach((b) => { b.near = false; }); sound.swap(); ui.refresh(); }
 function fresh() { saved(); ui.clear(); Object.assign(V, { x: 0, v: 0, peak: 0, seen: [], held: "", still: 0 }); Object.assign(W(), { on: [false, false, false, false], drag: null }); world.bobs.forEach((b) => { b.near = false; }); }
 function put(i, on = !W().on[i]) { if (W().on[i] === on) return; W().on = W().on.map((v, n) => (n === i ? on : v)); world.bobs[i].near = false; V.still = 0; if (on) setTimeout(() => sound.clink(), 260); else sound.lift(); ui.refresh(); }
-/* Авто: гирлерді бірінен соң бірін салады, сосын қатты серіппемен қайталайды */
+/* Авто: гірлерді бірінен соң бірін салады, сосын қатты серіппемен қайталайды */
 async function auto(a) { for (const kind of ["mid", "thick"]) { swap(kind); await a.wait(0.8); for (const i of [0, 1, 2, 3]) { put(i, true); await a.until(() => V.still > 0.9); } await a.wait(1.2); } }
 function move(dt) {
   if (V.held !== "pan") { const goal = rest(k(), load(), V.peak), n = swing(V, goal, dt); V.x = Math.min(PULL_MAX, n.x); V.v = n.x > PULL_MAX ? 0 : n.v; V.still = V.x === goal ? V.still + dt : 0; if (V.still > 0.25 && load() > 0 && V.peak <= LIMIT && !V.seen.some((p) => Math.abs(p[0] - V.x) < 0.05)) { V.seen = [...V.seen, [V.x, force()]]; if (V.seen.length > 2) ui.done(); } }
@@ -22,7 +22,7 @@ function move(dt) {
 function story() {
   const f = force(), s = SPRINGS[V.kind], left = leftover(k(), V.peak); if (V.x >= PULL_MAX - 0.01 && !V.held) return ["Табақ үстелге тиді", "Серіппе бұдан әрі созылмайды. Жүкті азайт не жуан серіппе ал.", RED];
   if (V.peak > LIMIT) return ["Серпімділік шегінен асты", `${LIMIT} см-ден артық созылған серіппе бастапқы қалпына келмейді: жүкті алсаң да ${cm(left)} ұзын болып қалады. «Басынан» жаңа серіппе береді.`, RED];
-  if (Math.abs(V.x) < 0.05 && !load()) return ["Серіппе бос тұр", "Гирді ұстап, табаққа сал. Табақты қолыңмен төмен тартып көруге де болады.", ""];
+  if (Math.abs(V.x) < 0.05 && !load()) return ["Серіппе бос тұр", "Гірді ұстап, табаққа сал. Табақты қолыңмен төмен тартып көруге де болады.", ""];
   if (V.held === "pan") return V.x < 0 ? ["Серіппе сығылды", `Енді ол төмен қарай ${N(-f)} күшпен итереді.`, BLUE] : ["Қолыңмен созып тұрсың", `Серіппе ${N(f)} күшпен кері тартады. Екі есе көп созсаң, күш те екі есе артады.`, GREEN];
   if (V.still < 0.05) return ["Серіппе тербеліп тұр", "Серпімділік күші ауырлық күшіне теңескенде тоқтайды.", BLUE];
   return ["Күштер теңесті", `Серпімділік күші ${N(f)}, ұзаруы ${cm(V.x)}. ${N(f)} : ${exact(V.x / 100, 4)} м = ${s.k} Н/м – бұл серіппенің қатаңдығы, жүк өзгерсе де өзгермейді.`, GREEN];
@@ -31,10 +31,10 @@ const ui = createFree({
   id: "spring", sound, speeds: [0.25, 0.5, 1], speed: 1, auto, reset: () => fresh(),
   panel: [
     { kind: "choice", id: "spring", label: "Серіппе", options: Object.fromEntries(Object.entries(SPRINGS).map(([n, s]) => [n, `${s.name}, ${s.k} Н/м`])), get: () => V.kind, set: swap },
-    { kind: "push", id: "bobs", label: "Гирді сал не ал", items: Object.fromEntries(WEIGHTS.map((kg, i) => [`w${i}`, [() => `${W()?.on[i] ? "✓ " : ""}${kg < 1 ? "500 г" : `${kg} кг`}`, () => put(i)]])) },
+    { kind: "push", id: "bobs", label: "Гірді сал не ал", items: Object.fromEntries(WEIGHTS.map((kg, i) => [`w${i}`, [() => `${W()?.on[i] ? "✓ " : ""}${kg < 1 ? "500 г" : `${kg} кг`}`, () => put(i)]])) },
   ],
   side: [{ kind: "plot", id: "chart", x: "ұзаруы x, см", y: "F, Н" }, { kind: "facts", items: { force: ["Серпімділік күші F", "#0f8a5f"], x: ["Ұзаруы x", "#c43a1e"], k: ["Қатаңдығы k = F : x"] } }],
-  tips: [() => ({ el: ui.spot(world.bobs[1].at[0], 0.28, 0.3, 0.24), round: true, text: "Гирді ұстап, табаққа апарып сал." }), () => ({ el: ui.spot(0, world.panY() + 0.06, 0.2, 0.36), round: true, text: "Табақты ұстап төмен тартсаң, серіппенің күшін өзің өлшейсің." }), () => ({ el: byId("spring"), text: "Серіппені ауыстырсаң, графиктен қайсысы қатты екенін көресің." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
+  tips: [() => ({ el: ui.spot(world.bobs[1].at[0], 0.28, 0.3, 0.24), round: true, text: "Гірді ұстап, табаққа апарып сал." }), () => ({ el: ui.spot(0, world.panY() + 0.06, 0.2, 0.36), round: true, text: "Табақты ұстап төмен тартсаң, серіппенің күшін өзің өлшейсің." }), () => ({ el: byId("spring"), text: "Серіппені ауыстырсаң, графиктен қайсысы қатты екенін көресің." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
 });
 const hand = {
   hover: (x, y) => (world.hand(x, y) ? "pointer" : "grab"),

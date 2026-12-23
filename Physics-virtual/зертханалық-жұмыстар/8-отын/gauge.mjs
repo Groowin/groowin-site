@@ -1,5 +1,0 @@
-/* Тірі график: температура – уақыт. series: [{ name, value, tone, points: [[x 0…1, t °C]] }] */
-export function createPlot(box) {
-  box.innerHTML = `<div class="names"></div><div class="plot"><span class="hi">100 °C</span><span class="mid">50</span><span class="lo">0</span><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="net" d="M0 0H100M0 50H100M0 100H100"/><g></g></svg><span class="axis"></span></div>`; const [names, plot] = box.children, lines = plot.querySelector("g"), axis = plot.querySelector(".axis"); let last = "";
-  return ({ series, label }) => { const id = JSON.stringify([series.map((q) => [q.name, q.value, q.points.length, q.points.at(-1)]), label]); if (id === last) return; last = id; axis.textContent = label; names.innerHTML = series.map((q) => `<p class="${q.tone}"><i></i><span>${q.name}</span><b>${q.value}</b></p>`).join(""); lines.innerHTML = series.map((q) => (q.points.length ? `<path class="${q.tone}" d="M${q.points.map(([x, t]) => `${(x * 100).toFixed(2)} ${(100 - t).toFixed(2)}`).join("L")}"/>` : "")).join(""); };
-}

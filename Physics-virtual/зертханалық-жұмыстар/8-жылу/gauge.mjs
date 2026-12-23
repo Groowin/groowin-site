@@ -1,2 +1,0 @@
-/* Тік термометрлер: [{ name, value, part (0…1), tone }] */
-export function createTubes(box) { let last = ""; return (items) => { const id = JSON.stringify(items); if (id === last) return; last = id; box.style.setProperty("--n", items.length); box.innerHTML = items.map((t) => `<div class="cell ${t.tone}"><i aria-hidden="true"><u style="--p:${(Math.min(1, Math.max(0, t.part)) * 100).toFixed(0)}%"></u></i><p><b>${t.value}</b><span>${t.name}</span></p></div>`).join(""); }; }

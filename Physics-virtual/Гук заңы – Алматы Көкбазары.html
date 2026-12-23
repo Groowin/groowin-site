@@ -228,6 +228,8 @@ function createStage(canvas, o = {}) {
     },
     pick(x, y, list) { aim(x, y); return ray.intersectObjects(list, true)[0]?.object || null; },
     ground(x, y, height = 0) { aim(x, y); plane.constant = -height; return ray.ray.intersectPlane(plane, tmp) ? tmp.clone() : null; },
+    /* Экрандағы нүктенің z = тұрақты тік жазықтықтағы орны */
+    wall(x, y, z = 0) { aim(x, y); const { origin: o, direction: d } = ray.ray; if (Math.abs(d.z) < 1e-6) return null; const k = (z - o.z) / d.z; return [o.x + d.x * k, o.y + d.y * k]; },
     screen(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * view.w, (1 - p.y) / 2 * view.h]; },
   };
 }
@@ -459,13 +461,22 @@ function coilSpring(parent, { r = 0.13, wire = 0.018, turns = 16, mat = metal.st
 /* Екі нүкте арасына тартылған жіп, арқан не сым */
 function cord(parent, r = 0.012, mat = new THREE.MeshStandardMaterial({ color: "#d8d2c4", roughness: 0.9 })) { const m = addMesh(new THREE.CylinderGeometry(r, r, 1, 10), mat, parent), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); m.link = (p, q) => { a.set(...p); b.set(...q); m.position.copy(a).add(b).multiplyScalar(0.5); b.sub(a); m.scale.y = Math.max(1e-4, b.length()); m.quaternion.setFromUnitVectors(up, b.normalize()); }; return m; }
 /* Күш не жылдамдық сызығы: set([x, y, z], [dx, dy, dz]) */
-function vectorLine(parent, color, r = 0.03) { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color, toneMapped: false, depthTest: false }), rod = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), mat), tip = new THREE.Mesh(new THREE.ConeGeometry(r * 2.9, r * 7, 22), mat), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(); rod.renderOrder = tip.renderOrder = 9; g.add(rod, tip); parent.add(g); g.set = (at, dir) => { d.set(...dir); const n = d.length(); g.visible = n > 0.02; if (!g.visible) return; const k = Math.min(1, n / (r * 9)), head = r * 7 * k; g.position.set(...at); g.quaternion.setFromUnitVectors(up, d.normalize()); rod.scale.set(1, Math.max(1e-3, n - head), 1); rod.position.y = (n - head) / 2; tip.scale.setScalar(k); tip.position.y = n - head / 2; }; return g; }
+function vectorLine(parent, color, r = 0.03) { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color, toneMapped: false, depthTest: false, transparent: true }), rod = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), mat), tip = new THREE.Mesh(new THREE.ConeGeometry(r * 2.9, r * 7, 22), mat), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(); rod.renderOrder = tip.renderOrder = 9; g.add(rod, tip); parent.add(g); g.set = (at, dir) => { d.set(...dir); const n = d.length(); g.visible = n > 0.02; if (!g.visible) return; const k = Math.min(1, n / (r * 9)), head = r * 7 * k; g.position.set(...at); g.quaternion.setFromUnitVectors(up, d.normalize()); rod.scale.set(1, Math.max(1e-3, n - head), 1); rod.position.y = (n - head) / 2; tip.scale.setScalar(k); tip.position.y = n - head / 2; }; return g; }
 /* Қолмен ұсталатын көрінбейтін көлем */
 function grabArea(geo, parent, hand, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.userData.hand = hand; parent.add(m); return m; }
 /* Алыстағы тау жотасы: жота сызығы мен қарлы, жартасты беткейі кездейсоқ қырлардан құралады. top, amp — жотаның биіктігі, line — қар қай тереңдікке дейін түседі (0…1) */
 function ranges(g, w, h, { seed = 1, top = 30, amp = 16, size = 40, light = "#8ea4bb", shade = "#4f6780", snow = "#f4f9ff", line = 0.6 } = {}) {
   const at = (n) => { const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return v - Math.floor(v); }, mix = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, q = (a, b) => at(a + b * 57); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; }, sharp = (x, y) => { let sum = 0, k = 0.5, f = 1; for (let i = 0; i < 4; i++) { sum += k * (1 - Math.abs(mix(x * f, y * f) * 2 - 1)); k *= 0.5; f *= 2.1; } return sum; };
   for (let x = 0; x < w; x++) { const crest = top - amp * (sharp(x / size, 3) - 0.55) * 2; for (let y = Math.max(0, Math.floor(crest)); y < h; y++) { const deep = (y - crest) / (h - crest), lean = x + (y - crest) * 0.5, face = sharp(lean / size * 1.6, y / size * 0.7) - sharp((lean + 2) / size * 1.6, y / size * 0.7), white = sharp(lean / 9, y / 17) > 0.34 + deep / line * 0.5; g.fillStyle = white ? snow : light; g.fillRect(x, y, 1.05, 1.05); g.globalAlpha = Math.min(0.75, Math.max(0, 0.3 + face * 5)); g.fillStyle = shade; g.fillRect(x, y, 1.05, 1.05); g.globalAlpha = 1; } }
+}
+/* Бөлімдердің камерасы: views[бөлім] = { theta, phi, target, need } */
+function tabViews(stage, views) { const v = new THREE.Vector3(); let tab = Object.keys(views)[0]; const now = () => ({ ...views[tab], need: [...views[tab].need] }); return { home: () => stage.look(now()), screen: (x, y, z = 0) => stage.screen(v.set(x, y, z)), show(id) { tab = id; const n = now(); Object.assign(stage.view, { theta: n.theta, phi: n.phi, zoom: 1, goal: null, need: n.need }); stage.view.target.set(...n.target); } }; }
+/* Ыдыстағы сұйық: geo биіктігі 1, табаны y = 0. set(биіктігі), tint(түсі, мөлдірлігі) */
+function liquid(parent, geo, color = "#3f9fc4", opacity = 0.42) { const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.08, transparent: true, opacity, depthWrite: false, side: THREE.FrontSide }), m = addMesh(geo, mat, parent, 0, 0, 0, false); m.renderOrder = 4; m.receiveShadow = false; m.set = (h) => { m.scale.y = Math.max(1e-3, h); m.visible = h > 0.004; }; m.tint = (c, a = opacity) => { mat.color.set(c); mat.opacity = a; }; return m; }
+/* Тілді манометр: бағаналары 0…max; set(мәні). marks — жазулы бөліктер саны */
+function dialGauge(parent, r, max, unit, marks = 4) {
+  const g = new THREE.Group(); parent.add(g); addMesh(placed(lathe([[0, -0.32 * r], [r * 0.96, -0.32 * r], [r * 1.12, -0.22 * r], [r * 1.12, 0.08 * r], [r * 1.02, 0.12 * r], [r, 0.02 * r], [0, 0.02 * r]], 56), 0, 0, 0, Math.PI / 2), metal.brass(), g); const A = 2.36, face = new THREE.Mesh(new THREE.CircleGeometry(r * 1.0, 56), new THREE.MeshStandardMaterial({ roughness: 0.6, map: drawnTexture(512, 512, (c, w) => { const m = w / 2; c.fillStyle = "#fbfaf4"; c.fillRect(0, 0, w, w); c.strokeStyle = c.fillStyle = "#1b2226"; const n = marks * 5; for (let i = 0; i <= n; i++) { const a = -A + 2 * A * i / n, big = i % 5 === 0, s = Math.sin(a), k = -Math.cos(a); c.lineWidth = big ? 8 : 4; c.beginPath(); c.moveTo(m + s * m * 0.9, m + k * m * 0.9); c.lineTo(m + s * m * (big ? 0.74 : 0.81), m + k * m * (big ? 0.74 : 0.81)); c.stroke(); if (big) { c.font = "700 58px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(max * i / n).replace(".", ","), m + s * m * 0.54, m + k * m * 0.54); } } c.font = "600 46px system-ui,sans-serif"; c.fillText(unit, m, m * 1.68); }) })); face.position.z = 0.03 * r; g.add(face);
+  const needle = new THREE.Group(); needle.position.z = 0.07 * r; g.add(needle); const hand = new THREE.Mesh(new THREE.ConeGeometry(r * 0.055, r * 1.02, 4).translate(0, r * 0.32, 0), new THREE.MeshStandardMaterial({ color: "#c8271a", roughness: 0.5 })); needle.add(hand); addMesh(placed(new THREE.CylinderGeometry(r * 0.11, r * 0.11, r * 0.08, 24), 0, 0, 0, Math.PI / 2), metal.iron(), needle); let now = 0; g.set = (v, ease = 1) => { now += (Math.min(max * 1.03, Math.max(0, v)) - now) * ease; needle.rotation.z = A - 2 * A * now / max; }; g.set(0); return g;
 }
 
 /* Гук заңы. Ұзындық өзгерісі x — сантиметрмен, қатаңдық k — Н/м, күш — ньютонмен. */
@@ -538,7 +549,7 @@ const saved = () => { if (V.seen.length > 1) ui.keep({ name: `${SPRINGS[V.kind].
 function swap(kind) { saved(); Object.assign(V, { kind, x: 0, v: 0, peak: 0, seen: [], still: 0 }); W().on = [false, false, false, false]; world.bobs.forEach((b) => { b.near = false; }); sound.swap(); ui.refresh(); }
 function fresh() { saved(); ui.clear(); Object.assign(V, { x: 0, v: 0, peak: 0, seen: [], held: "", still: 0 }); Object.assign(W(), { on: [false, false, false, false], drag: null }); world.bobs.forEach((b) => { b.near = false; }); }
 function put(i, on = !W().on[i]) { if (W().on[i] === on) return; W().on = W().on.map((v, n) => (n === i ? on : v)); world.bobs[i].near = false; V.still = 0; if (on) setTimeout(() => sound.clink(), 260); else sound.lift(); ui.refresh(); }
-/* Авто: гирлерді бірінен соң бірін салады, сосын қатты серіппемен қайталайды */
+/* Авто: гірлерді бірінен соң бірін салады, сосын қатты серіппемен қайталайды */
 async function auto(a) { for (const kind of ["mid", "thick"]) { swap(kind); await a.wait(0.8); for (const i of [0, 1, 2, 3]) { put(i, true); await a.until(() => V.still > 0.9); } await a.wait(1.2); } }
 function move(dt) {
   if (V.held !== "pan") { const goal = rest(k(), load(), V.peak), n = swing(V, goal, dt); V.x = Math.min(PULL_MAX, n.x); V.v = n.x > PULL_MAX ? 0 : n.v; V.still = V.x === goal ? V.still + dt : 0; if (V.still > 0.25 && load() > 0 && V.peak <= LIMIT && !V.seen.some((p) => Math.abs(p[0] - V.x) < 0.05)) { V.seen = [...V.seen, [V.x, force()]]; if (V.seen.length > 2) ui.done(); } }
@@ -547,7 +558,7 @@ function move(dt) {
 function story() {
   const f = force(), s = SPRINGS[V.kind], left = leftover(k(), V.peak); if (V.x >= PULL_MAX - 0.01 && !V.held) return ["Табақ үстелге тиді", "Серіппе бұдан әрі созылмайды. Жүкті азайт не жуан серіппе ал.", RED];
   if (V.peak > LIMIT) return ["Серпімділік шегінен асты", `${LIMIT} см-ден артық созылған серіппе бастапқы қалпына келмейді: жүкті алсаң да ${cm(left)} ұзын болып қалады. «Басынан» жаңа серіппе береді.`, RED];
-  if (Math.abs(V.x) < 0.05 && !load()) return ["Серіппе бос тұр", "Гирді ұстап, табаққа сал. Табақты қолыңмен төмен тартып көруге де болады.", ""];
+  if (Math.abs(V.x) < 0.05 && !load()) return ["Серіппе бос тұр", "Гірді ұстап, табаққа сал. Табақты қолыңмен төмен тартып көруге де болады.", ""];
   if (V.held === "pan") return V.x < 0 ? ["Серіппе сығылды", `Енді ол төмен қарай ${N(-f)} күшпен итереді.`, BLUE] : ["Қолыңмен созып тұрсың", `Серіппе ${N(f)} күшпен кері тартады. Екі есе көп созсаң, күш те екі есе артады.`, GREEN];
   if (V.still < 0.05) return ["Серіппе тербеліп тұр", "Серпімділік күші ауырлық күшіне теңескенде тоқтайды.", BLUE];
   return ["Күштер теңесті", `Серпімділік күші ${N(f)}, ұзаруы ${cm(V.x)}. ${N(f)} : ${exact(V.x / 100, 4)} м = ${s.k} Н/м – бұл серіппенің қатаңдығы, жүк өзгерсе де өзгермейді.`, GREEN];
@@ -556,10 +567,10 @@ const ui = createFree({
   id: "spring", sound, speeds: [0.25, 0.5, 1], speed: 1, auto, reset: () => fresh(),
   panel: [
     { kind: "choice", id: "spring", label: "Серіппе", options: Object.fromEntries(Object.entries(SPRINGS).map(([n, s]) => [n, `${s.name}, ${s.k} Н/м`])), get: () => V.kind, set: swap },
-    { kind: "push", id: "bobs", label: "Гирді сал не ал", items: Object.fromEntries(WEIGHTS.map((kg, i) => [`w${i}`, [() => `${W()?.on[i] ? "✓ " : ""}${kg < 1 ? "500 г" : `${kg} кг`}`, () => put(i)]])) },
+    { kind: "push", id: "bobs", label: "Гірді сал не ал", items: Object.fromEntries(WEIGHTS.map((kg, i) => [`w${i}`, [() => `${W()?.on[i] ? "✓ " : ""}${kg < 1 ? "500 г" : `${kg} кг`}`, () => put(i)]])) },
   ],
   side: [{ kind: "plot", id: "chart", x: "ұзаруы x, см", y: "F, Н" }, { kind: "facts", items: { force: ["Серпімділік күші F", "#0f8a5f"], x: ["Ұзаруы x", "#c43a1e"], k: ["Қатаңдығы k = F : x"] } }],
-  tips: [() => ({ el: ui.spot(world.bobs[1].at[0], 0.28, 0.3, 0.24), round: true, text: "Гирді ұстап, табаққа апарып сал." }), () => ({ el: ui.spot(0, world.panY() + 0.06, 0.2, 0.36), round: true, text: "Табақты ұстап төмен тартсаң, серіппенің күшін өзің өлшейсің." }), () => ({ el: byId("spring"), text: "Серіппені ауыстырсаң, графиктен қайсысы қатты екенін көресің." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
+  tips: [() => ({ el: ui.spot(world.bobs[1].at[0], 0.28, 0.3, 0.24), round: true, text: "Гірді ұстап, табаққа апарып сал." }), () => ({ el: ui.spot(0, world.panY() + 0.06, 0.2, 0.36), round: true, text: "Табақты ұстап төмен тартсаң, серіппенің күшін өзің өлшейсің." }), () => ({ el: byId("spring"), text: "Серіппені ауыстырсаң, графиктен қайсысы қатты екенін көресің." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." })],
 });
 const hand = {
   hover: (x, y) => (world.hand(x, y) ? "pointer" : "grab"),
