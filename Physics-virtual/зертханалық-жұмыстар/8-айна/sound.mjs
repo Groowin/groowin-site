@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Метро: алыстағы пойыз гүрілі */
+const metro = (a) => { const train = () => { if (a.ready && !document.hidden) { a.burst(160, 90, 4, 0.03, 0.6); a.tone("sine", 74, 58, 3.6, 0.012); } setTimeout(train, 9000); }, hum = () => { if (a.ready && !document.hidden) a.burst(240, 200, 2.6, 0.008, 0.5); setTimeout(hum, 2500); }; setTimeout(train, 2500); setTimeout(hum, 300); };
+export function createSound() { const a = createAudio(metro); return Object.assign(a, { knob: () => a.tone("triangle", 520, 400, 0.05, 0.05), click: () => { a.burst(1600, 800, 0.04, 0.12); a.tone("square", 230, 150, 0.03, 0.03); }, match: () => { a.tone("sine", 698, 698, 0.2, 0.05); a.tone("sine", 1047, 1047, 0.35, 0.05, 0.1); }, done() { a.tone("sine", 784, 784, 0.14, 0.05); a.tone("sine", 1175, 1175, 0.24, 0.05, 0.13); } }); }
