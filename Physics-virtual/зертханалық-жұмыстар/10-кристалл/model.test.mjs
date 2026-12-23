@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("70 °C-тан 20 °C-қа суығанда 100 г судан 41 г купорос бөлінеді", () => { near(M.grown(20), 40.8, 0.1); assert.equal(M.grown(70), 0); near(M.solubility(60), 61.8, 1e-9); });
+test("тұздың ішкі ионы алты көршімен байланысқан, таңбалары алмасады", () => { const { list, links } = M.LATTICES.salt, mid = list.findIndex((a) => a.p.every((v) => v === 0)), n = links.filter((l) => l.includes(mid)); assert.equal(list.length, 125); assert.equal(n.length, 6); for (const [a, b] of links) assert.notEqual(list[a].k, list[b].k); });
+test("алмаста төрт, графит қабатында үш байланыс, қабаттар арасында байланыс жоқ", () => { const most = (l) => Math.max(...l.list.map((_, i) => l.links.filter((k) => k.includes(i)).length)); assert.equal(most(M.LATTICES.diamond), 4); assert.equal(most(M.LATTICES.graphite), 3); for (const [a, b] of M.LATTICES.graphite.links) assert.equal(M.LATTICES.graphite.list[a].p[1], M.LATTICES.graphite.list[b].p[1]); });
+test("тұз күрт, шыны біртіндеп бұзылады", () => { assert.equal(M.loose("salt", 800), 0); assert.equal(M.loose("salt", 801), 1); assert.ok(M.loose("glass", 700) > 0 && M.loose("glass", 700) < M.loose("glass", 900)); assert.equal(M.loose("diamond", 1000), 0); });
+test("шайыр бөлме температурасында иілмейді, қызған сайын тез жұмсарады", () => { assert.equal(M.sagRate(20), 0); assert.ok(M.sagRate(100) > 5 * M.sagRate(70)); });
+test("гипсте дақ сопақ, шыныда дөңгелек", () => { const [a, b] = M.spot("gypsum", 3), [c, d] = M.spot("glass", 3); near(a / b, 1.5, 1e-9); assert.equal(c, d); });
