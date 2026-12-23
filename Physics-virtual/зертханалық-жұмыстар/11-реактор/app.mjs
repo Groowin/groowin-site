@@ -25,9 +25,9 @@ const chapters = [
   { id: "split", name: "Уранның бөлінуі", enter: () => { again(); world.show("split"); }, controls: [{ kind: "push", id: "fire", items: { go: ["Нейтрон жіберу", () => { if (S.fis?.stage === "apart") again(); shoot(); }], back: ["Қайтадан", again] } }],
     async auto(a) { again(); ui.refresh(); await a.wait(3.5); shoot(); ui.refresh(); await a.until(() => S.fis?.stage === "apart"); await a.wait(8); again(); await a.wait(2); shoot(); await a.until(() => S.fis?.stage === "apart"); await a.wait(5); } },
   { id: "chainre", name: "Тізбекті реакция", enter: () => world.show("chainre"), controls: [{ kind: "range", id: "deep", label: "Таяқшаның тереңдігі", min: 0, max: 100, step: 1, jump: 5, get: () => Math.round(S.depth * 100), set: (v) => { S.depth = v / 100; S.sink = null; S.scram = false; }, show: (v) => `${v}\u00a0%` }],
-    async auto(a) { const to = (v, sec) => a.glide(S.depth, v, sec, (d) => { S.depth = d; }); Object.assign(S, { depth: 0.5, power: 0.2, scram: false, sink: null }); await a.wait(4.5); await to(0.05, 2); await a.wait(1.6); await to(0.5, 1.5); await a.wait(4); await to(0.95, 2); await a.wait(3); await to(0, 2); await a.until(() => S.scram); await a.wait(4.5); } },
+    async auto(a) { const to = (v, sec) => a.glide(S.depth, v, sec, (d) => { S.depth = d; }); Object.assign(S, { depth: 0.5, power: 0.2, scram: false, sink: null }); ui.refresh(); await a.wait(4.5); await to(0.05, 2); await a.wait(1.6); await to(0.5, 1.5); await a.wait(4); await to(0.95, 2); await a.wait(3); await to(0, 2); await a.until(() => S.scram); await a.wait(4.5); } },
   { id: "fusion", name: "Ядролардың қосылуы", enter: () => { fill(); world.show("fusion"); }, controls: [{ kind: "range", id: "warm", label: "Температура", min: 5, max: HOT, step: 5, jump: 10, get: () => Math.round(S.T / 5) * 5, set: (v) => { S.T = v; }, show: (v) => unit(v, "млн °C") }],
-    async auto(a) { const to = (v, sec) => a.glide(S.T, v, sec, (x) => { S.T = x; }); fill(); S.T = 15; await a.wait(6); await to(70, 4); await a.wait(5); await to(150, 4); await a.wait(9); } },
+    async auto(a) { const to = (v, sec) => a.glide(S.T, v, sec, (x) => { S.T = x; }); fill(); S.T = 15; ui.refresh(); await a.wait(6); await to(70, 4); await a.wait(5); await to(150, 4); await a.wait(9); } },
 ];
 const ui = createShow({
   id: "reactor", sound, chapters,

@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Планетарий: баяу шырқайтын аккорд */
+const choir = (a) => { const pad = () => { if (a.ready && !document.hidden) [110, 165, 220].forEach((f, i) => a.tone("sine", f, f, 5, 0.007, i * 0.7)); setTimeout(pad, 5200); }; setTimeout(pad, 300); };
+export function createSound() { const a = createAudio(choir); let last = 0; return Object.assign(a, { knob: () => a.tone("triangle", 470, 380, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); a.tone("square", 220, 140, 0.03, 0.03); }, lap(f = 660) { const now = performance.now(); if (now - last > 160) { last = now; a.tone("sine", f, f, 0.35, 0.03); a.tone("sine", f * 2, f * 2, 0.2, 0.01); } }, roar: (level) => a.voice(70, level), done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }
