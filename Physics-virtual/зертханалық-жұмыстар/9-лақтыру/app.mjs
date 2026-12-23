@@ -2,7 +2,7 @@ import { BEAT, H_MAX, SPEED, aim, at, beats, flight, peak, range, vx, vy } from 
 import { createSound } from "./sound.mjs";
 import { M1, START, createWorld, groundX, pivotY } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 /* shot — ұшып бара жатқан оқ, past — бұрынғы үш жолы */

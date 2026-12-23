@@ -64,6 +64,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,31vw,560px);gr
 /* Телефонда атау жеке жолға түседі: батырмалармен қабаттаспайды */
 @media (max-width:860px){header{flex-wrap:wrap;gap:4px 8px;justify-content:flex-end}header>a:first-child{margin-right:auto}h1{order:9;flex:1 0 100%;margin:0;padding-bottom:3px;font-size:17px;line-height:1.2}header .place{display:none}}
 @media (max-width:860px){.panel{grid-template-columns:minmax(0,1fr);align-items:stretch}.panel>.set{width:100%;flex:1 1 100%}}
+.panel>.set[hidden]{display:none}
 :root{--ink:#1d272e;--soft:#4d5962;--line:#d5dce1;--main:#17654a;--main2:#0f4d37;--tint:#edf1f3;--bad:#a8172a;--paper:#fff;--r:8px;--font:Onest,system-ui,sans-serif;--bg:#dfe4e7}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -331,10 +332,13 @@ function createGrips(layer, defs, busy) {
   };
 }
 
+/* Сан жазуы: ондық үтір, дұрыс минус */
+const plain = (v, n = 1) => { const t = v.toFixed(n); return (Number(t) === 0 ? t.replace("-", "") : t).replace(".", ",").replace("-", "−"); };
+
 /* Еркін зертхананың графигі. Нүкте: [x, y, түс, атау]; түс пен атау берілсе, сол бөлік сол түспен сызылып, астына аты жазылады */
+
 const PLOT_GHOSTS = ["#7f9ab8", "#a78fb0", "#8fa88c"];
 const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const plain = (v, n = 1) => { const t = v.toFixed(n); return (Number(t) === 0 ? t.replace("-", "") : t).replace(".", ",").replace("-", "−"); };
 const plotStep = (span, parts) => { const raw = span / parts, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p; return (f > 5 ? 10 : f > 2 ? 5 : f > 1 ? 2 : 1) * p; }, PLOT_CLOCK = [10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200];
 /* axes: { x: "t, с", y: "v, м/с", clock: true — x осі минут:секунд } */
 function createPlot(canvas, axes) {
@@ -349,8 +353,8 @@ function createPlot(canvas, axes) {
     for (let v = Math.ceil(x0 / dx - 1e-9) * dx; v <= x1 + 1e-9; v += dx) { line(X(v), T, X(v), h - B, ink.line, 0.8); if (X(v) < w - R - room) text(axes.clock ? clockText(v) : plain(v, digits(dx)), X(v), h - B * 0.45, ink.soft, "center", false); } line(L, T, L, h - B, ink.soft, 1.5); line(L, h - B, w - R, h - B, ink.soft, 1.5); text(axes.y, 4, size * 0.75, ink.ink, "left", false); text(axes.x, w - R, h - B * 0.45, ink.ink, "right", false);
     let head = 4 + g.measureText(axes.y).width + size * 1.4; for (const q of lines) { const c = q.color || ink.main; if ("y" in q) line(L, Y(q.y), w - R, Y(q.y), c, 1.6, [7, 6]); else line(X(q.x), T, X(q.x), h - B, c, 1.6, [7, 6]); if (q.text) { line(head, size * 0.75, head + 20, size * 0.75, c, 1.8, [6, 4]); text(q.text, head + 25, size * 0.75, c, "left", false); head += 25 + g.measureText(q.text).width + size; } }
     g.save(); g.beginPath(); g.rect(L - 4, T - 6, w - L - R + 12, h - T - B + 12); g.clip(); const trace = (r, c, width) => { g.setLineDash(r.dash ? [7, 6] : []); g.strokeStyle = c; g.lineWidth = width; g.beginPath(); r.points.forEach((q, i) => g[i ? "lineTo" : "moveTo"](X(q[0]), Y(q[1]))); g.stroke(); g.setLineDash([]); }; const ghosts = runs.filter((r) => r.ghost), names = [];
-    ghosts.forEach((r, i) => { if (!r.points.length) return; const c = PLOT_GHOSTS[i % 3]; trace(r, c, 2); const top = r.points.reduce((a, b) => (b[1] > a[1] ? b : a)); names.push([r.name, X(top[0]), Math.max(T + size * 0.6, Y(top[1]) - size * 0.7), c]); });
-    for (const r of runs) { const p = r.points; if (r.ghost || !p.length) continue; const c = r.color || ink.main; if (p.some((q) => q[2])) for (let i = 1; i < p.length;) { let k = i; while (k < p.length && p[k][2] === p[i][2]) k += 1; trace({ points: p.slice(i - 1, k) }, p[i][2], 3.6); const a = X(p[i - 1][0]), b = X(p[k - 1][0]); if (p[i][3] && b - a > size * 3.4) names.push([p[i][3], (a + b) / 2, Y(p[i][1]) + size, p[i][2], "center"]); i = k; } else trace(r, c, r.dash ? 2.2 : 3.4); const e = p.at(-1); if (r.dash) { if (r.name) names.push([r.name, X(e[0]), Y(e[1]) - size * 0.8, c]); continue; } g.fillStyle = e[2] || c; g.strokeStyle = ink.paper; g.lineWidth = 2; g.beginPath(); g.arc(X(e[0]), Y(e[1]), 5.5, 0, 7); g.fill(); g.stroke(); if (r.name) names.push([r.name, X(e[0]), Y(e[1]) - size, c]); }
+    ghosts.forEach((r, i) => { if (!r.points.length) return; const c = PLOT_GHOSTS[i % 3]; trace(r, c, 2); const high = r.points.reduce((a, b) => (b[1] > a[1] ? b : a)), top = high === r.points[0] ? r.points[Math.floor(r.points.length * 0.6)] : high; names.push([r.name, X(top[0]), Math.max(T + size * 0.6, Y(top[1]) - size * 0.7), c]); });
+    for (const r of runs) { const p = r.points; if (r.ghost || !p.length) continue; const c = r.color || ink.main; if (p.some((q) => q[2])) for (let i = 1; i < p.length;) { let k = i; while (k < p.length && p[k][2] === p[i][2]) k += 1; trace({ points: p.slice(i - 1, k) }, p[i][2], 3.6); const a = X(p[i - 1][0]), b = X(p[k - 1][0]); if (p[i][3] && b - a > size * 3.4) names.push([p[i][3], (a + b) / 2, Y(p[i][1]) + size, p[i][2], "center"]); i = k; } else trace(r, c, r.dash ? 2.2 : 3.4); const e = p.at(-1); if (r.dash || r.open) { if (r.name) names.push([r.name, X(e[0]), Y(e[1]) - size * 0.8, c]); continue; } g.fillStyle = e[2] || c; g.strokeStyle = ink.paper; g.lineWidth = 2; g.beginPath(); g.arc(X(e[0]), Y(e[1]), 5.5, 0, 7); g.fill(); g.stroke(); if (r.name) names.push([r.name, X(e[0]), Y(e[1]) - size, c]); }
     for (const d of dots) { g.fillStyle = d.color || ink.main; g.strokeStyle = ink.paper; g.lineWidth = 2; g.beginPath(); g.arc(X(d.x), Y(d.y), d.r || 5, 0, 7); g.fill(); g.stroke(); if (d.text) names.push([d.text, X(d.x), Y(d.y) - size, d.color || ink.main]); } g.restore();
     /* Жазулар бір-бірінің үстіне түспейді */
     const taken = []; for (const [s, x, y, c, align] of names) { const n = g.measureText(s).width, left = align === "center" ? x - n / 2 : x > w * 0.6 ? x - n - 6 : x + 6; let at = Math.min(h - B - size * 0.6, Math.max(T + size * 0.5, y)); const from = Math.min(w - R - n, Math.max(L + 4, left)); for (let k = 0; k < 6 && taken.some((q) => Math.abs(q[2] - at) < size * 1.1 && from < q[1] + 6 && from + n > q[0] - 6); k++) at += size * 1.15; taken.push([from, from + n, at]); text(s, from, at, c); }
@@ -365,7 +369,7 @@ function createPlot(canvas, axes) {
 
 const FREE_ICONS = { pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>', play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' }, KEPT_RUNS = 3;
 /* o: { id, sound, panel, side, speeds, auto(a), reset(), tips }.
-   panel: { kind: "choice", id, label, options, get, set } | { kind: "range", id, label, min, max, step, get, set, show } | { kind: "push", id, label, items: { id: [жазу, әрекет] } }; quiet — басқару «Авто»-ны тоқтатпайды, бірақ set өзі reset шақыра алады
+   panel: { kind: "choice", id, label, options, get, set } | { kind: "range", id, label, min, max, step, get, set, show } | { kind: "push", id, label, items: { id: [жазу, әрекет] } }; quiet — басқару «Авто»-ны тоқтатпайды, бірақ set өзі reset шақыра алады; when() жалған болса, жасырылады
    side: { kind: "plot", id, x, y, clock } | { kind: "facts", title, items: { id: [атауы, жолақ түсі] } } | { kind: "lens", id, label } */
 function createFree(o) {
   const F = { auto: false, live: false, paused: false, speed: o.speed ?? 1, run: 0, old: [] }, list = [], waits = [], plots = {}, lenses = {}; let turn = 0;
@@ -394,10 +398,11 @@ function createFree(o) {
   const seg = () => el("div", "seg"), mode = seg(), auto = knob("Авто", () => api.startAuto()), hand = knob("Қолмен", () => { if (F.auto) api.hands(); }); auto.id = "auto"; hand.id = "hand"; mode.append(auto, hand); group("mode", "Тәжірибе", mode); list.push(() => { press(auto, F.auto); press(hand, !F.auto); });
   for (const c of o.panel) {
     for (const k of [c.id, ...Object.keys(c.kind === "push" ? c.items : {})]) if (byId(k)) throw new Error(`Беттегі id қайталанды: ${k}`);
+    if (c.when) list.push(() => { byId(c.id).closest(".set").hidden = !c.when(); });
     const act = (v) => { if (!c.quiet) api.hands(); c.set(v); api.refresh(); };
     if (c.kind === "choice") { const box = seg(); box.id = c.id; const all = Object.entries(c.options).map(([k, label]) => [k, knob(label, () => act(k))]); box.append(...all.map((q) => q[1])); group("choice", c.label, box); list.push(() => all.forEach(([k, b]) => press(b, String(c.get()) === k))); }
     if (c.kind === "range") { const r = el("input"); Object.assign(r, { type: "range", id: c.id, min: c.min, max: c.max, step: c.step }); r.setAttribute("aria-label", c.label); use(r, "input", () => act(Number(r.value))); const out = el("output"); group("slide", c.label, r).append(" ", out); list.push(() => { r.value = c.get(); out.textContent = c.show(c.get()); r.setAttribute("aria-valuetext", out.textContent); }); }
-    if (c.kind === "push") { const box = seg(); for (const [k, [label, fire]] of Object.entries(c.items)) { const b = knob("", () => { if (!c.quiet) api.hands(); fire(); api.refresh(); }); b.id = k; box.append(b); list.push(() => { const t = typeof label === "function" ? label() : label; if (b.textContent !== t) b.textContent = t; }); } group("push", c.label, box); }
+    if (c.kind === "push") { const box = seg(); box.id = c.id; for (const [k, [label, fire]] of Object.entries(c.items)) { const b = knob("", () => { if (!c.quiet) api.hands(); fire(); api.refresh(); }); b.id = k; box.append(b); list.push(() => { const t = typeof label === "function" ? label() : label; if (b.textContent !== t) b.textContent = t; }); } group("push", c.label, box); }
   }
   const time = seg(), stop = knob("", () => { if (!F.live) F.live = true; else F.paused = !F.paused; api.refresh(); }), again = knob("Басынан", () => { o.reset(); api.refresh(); }); stop.id = "pause"; again.id = "again"; list.push(() => { const halt = F.paused || !F.live, name = halt ? "Жүргізу" : "Кідірту"; stop.innerHTML = halt ? FREE_ICONS.play : FREE_ICONS.pause; stop.title = name; stop.setAttribute("aria-label", name); });
   if (!o.still) time.append(stop); if (o.speeds) { const s = el("select"); s.id = "speed"; s.setAttribute("aria-label", "Уақыт жылдамдығы"); for (const v of o.speeds) { const q = el("option", "", `×${String(v).replace(".", ",")}`); q.value = v; s.append(q); } s.addEventListener("change", () => { F.speed = Number(s.value); }); time.append(s); list.push(() => { s.value = F.speed; }); } time.append(again); const clock = el("output"); clock.id = "clock"; group("time", o.still ? "Қайта" : "Уақыт", time).append(" ", clock); api.clock = (t) => { if (clock.textContent !== t) clock.textContent = t; };
@@ -457,6 +462,11 @@ function cord(parent, r = 0.012, mat = new THREE.MeshStandardMaterial({ color: "
 function vectorLine(parent, color, r = 0.03) { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color, toneMapped: false, depthTest: false }), rod = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), mat), tip = new THREE.Mesh(new THREE.ConeGeometry(r * 2.9, r * 7, 22), mat), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(); rod.renderOrder = tip.renderOrder = 9; g.add(rod, tip); parent.add(g); g.set = (at, dir) => { d.set(...dir); const n = d.length(); g.visible = n > 0.02; if (!g.visible) return; const k = Math.min(1, n / (r * 9)), head = r * 7 * k; g.position.set(...at); g.quaternion.setFromUnitVectors(up, d.normalize()); rod.scale.set(1, Math.max(1e-3, n - head), 1); rod.position.y = (n - head) / 2; tip.scale.setScalar(k); tip.position.y = n - head / 2; }; return g; }
 /* Қолмен ұсталатын көрінбейтін көлем */
 function grabArea(geo, parent, hand, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.userData.hand = hand; parent.add(m); return m; }
+/* Алыстағы тау жотасы: жота сызығы мен қарлы, жартасты беткейі кездейсоқ қырлардан құралады. top, amp — жотаның биіктігі, line — қар қай тереңдікке дейін түседі (0…1) */
+function ranges(g, w, h, { seed = 1, top = 30, amp = 16, size = 40, light = "#8ea4bb", shade = "#4f6780", snow = "#f4f9ff", line = 0.6 } = {}) {
+  const at = (n) => { const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return v - Math.floor(v); }, mix = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, q = (a, b) => at(a + b * 57); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; }, sharp = (x, y) => { let sum = 0, k = 0.5, f = 1; for (let i = 0; i < 4; i++) { sum += k * (1 - Math.abs(mix(x * f, y * f) * 2 - 1)); k *= 0.5; f *= 2.1; } return sum; };
+  for (let x = 0; x < w; x++) { const crest = top - amp * (sharp(x / size, 3) - 0.55) * 2; for (let y = Math.max(0, Math.floor(crest)); y < h; y++) { const deep = (y - crest) / (h - crest), lean = x + (y - crest) * 0.5, face = sharp(lean / size * 1.6, y / size * 0.7) - sharp((lean + 2) / size * 1.6, y / size * 0.7), white = sharp(lean / 9, y / 17) > 0.34 + deep / line * 0.5; g.fillStyle = white ? snow : light; g.fillRect(x, y, 1.05, 1.05); g.globalAlpha = Math.min(0.75, Math.max(0, 0.3 + face * 5)); g.fillStyle = shade; g.fillRect(x, y, 1.05, 1.05); g.globalAlpha = 1; } }
+}
 
 /* Балқу және қатаю. Бірліктер: °C, кг, Дж, Вт, с. Зат күйі алған жылуы q арқылы анықталады */
 const ROOM = 20, HEATER_MAX = 800, COOLER = -40, AIR_LOSS = 0.3;

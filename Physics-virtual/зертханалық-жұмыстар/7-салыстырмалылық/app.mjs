@@ -2,7 +2,7 @@ import { EDGE, HALF_TRACK, WAGON, FIELD, WINDOW, add, ballY, blockedAt, clamp, f
 import { createSound } from "./sound.mjs";
 import { DECK, TONES, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 /* p — орындар, V — вагон, v — арбаның вагондағы жылдамдығы, a және b — графиктің екі сызығы, air — доптың ұшқан уақыты */

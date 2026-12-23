@@ -2,7 +2,7 @@ import { LONGEST, angle, between, boatAt, plus, polar, size, sumSize, trim } fro
 import { createSound } from "./sound.mjs";
 import { A_TONE, B_TONE, C_TONE, P_TONE, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 const START = { a: [400, 0], b: [300, 90] }, SPEED = 170;

@@ -2,7 +2,7 @@ import { F_MAX, GROUND, M_MAX, PLATE, SLED, V_MAX, accel, clamp, drag, step } fr
 import { createSound } from "./sound.mjs";
 import { SLED_X, TUG_X, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 /* s — шананың жолы мен жылдамдығы, f — күш, full — тартқыш ең үлкен жылдамдығына жетті */

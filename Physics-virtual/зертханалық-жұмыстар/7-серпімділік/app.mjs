@@ -2,7 +2,7 @@ import { LIMIT, PULL_MAX, PUSH_MAX, SPRINGS, bound, elastic, leftover, rest, swi
 import { createSound } from "./sound.mjs";
 import { PAN_DROP, CM, WEIGHTS, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 const GREEN = "#0f6f4e", RED = "#b3261a", BLUE = "#1f56b0", TOUCH = 0.62;

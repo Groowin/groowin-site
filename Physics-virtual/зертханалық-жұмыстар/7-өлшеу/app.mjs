@@ -2,7 +2,7 @@ import { THINGS, TOOLS, mean, placedSize, reading, relative, screw, toolError, v
 import { createSound } from "./sound.mjs";
 import { MM, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 const GOLD = "#8f5a00", GREEN = "#17694a", RED = "#ab2413", OPEN = 5, FAST = 16, SETTLE_S = 0.45, MANY = 10;

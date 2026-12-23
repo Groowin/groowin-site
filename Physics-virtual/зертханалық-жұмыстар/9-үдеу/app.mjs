@@ -2,7 +2,7 @@ import { BEAT, H, PUSH_MAX, TAPE, accel, beats, clamp, endTime, makeRun, placeAt
 import { createSound } from "./sound.mjs";
 import { TOP_X, ballAt, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 /* run — жіберілген шардың қозғалысы, s — орны, swing — қолдың соңғы жылдамдығы (м/с) */

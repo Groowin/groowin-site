@@ -2,7 +2,7 @@ import { FULL, LIQUIDS, MATTER, POUR, density, level, massOf, scale, sunk, volum
 import { createSound } from "./sound.mjs";
 import { CM, GLASS, ML, SPOTS, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 const RUST = "#9c3512", BLUE = "#155f92", GREEN = "#2c6b34", OVER = GLASS.rim + 0.12, FLY = 5.5, SETTLE_S = 0.6, REACH = 0.75;

@@ -1,7 +1,7 @@
 /* Еркін зертхананың графигі. Нүкте: [x, y, түс, атау]; түс пен атау берілсе, сол бөлік сол түспен сызылып, астына аты жазылады */
+import { plain } from "./plain.mjs";
 export const PLOT_GHOSTS = ["#7f9ab8", "#a78fb0", "#8fa88c"];
 export const clockText = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-export const plain = (v, n = 1) => { const t = v.toFixed(n); return (Number(t) === 0 ? t.replace("-", "") : t).replace(".", ",").replace("-", "−"); };
 const plotStep = (span, parts) => { const raw = span / parts, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p; return (f > 5 ? 10 : f > 2 ? 5 : f > 1 ? 2 : 1) * p; }, PLOT_CLOCK = [10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200];
 /* axes: { x: "t, с", y: "v, м/с", clock: true — x осі минут:секунд } */
 export function createPlot(canvas, axes) {

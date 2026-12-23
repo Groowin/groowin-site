@@ -2,7 +2,7 @@ import { BEAT, LENGTH, V_MAX, WINDOW, average, blocked, clamp, path, step } from
 import { createSound } from "./sound.mjs";
 import { createWorld, ropeAt } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 /* v — берілген жылдамдық, now — қазіргі шын жылдамдық, track/pace — графиктер, marks — әр 5 с сайынғы орны */

@@ -2,7 +2,7 @@ import { NU, R, clamp, drop, omega, period, point, pull, speed, tangent, turnBet
 import { createSound } from "./sound.mjs";
 import { HUB, M1, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 /* nu — қазіргі жиілік, goal — таңдалған жиілік, dir — айналу бағыты, line — y(t) жазбасы */

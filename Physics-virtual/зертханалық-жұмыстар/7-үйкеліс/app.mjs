@@ -2,7 +2,7 @@ import { SURFACES, contact, drag, factor, holding, press, sliding, within } from
 import { createSound } from "./sound.mjs";
 import { FINISH, HOOK, SENSOR, START, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 const BLUE = "#1559a8", RED = "#b8280f", GREEN = "#17694a", TRACK = FINISH - START, POSE_NAMES = { flat: "Жатқызып", side: "Қырынан", wheels: "Дөңгелек" }, WINDOW = 12, HAND = 1.3;

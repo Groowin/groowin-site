@@ -2,7 +2,7 @@ import { BEAT, LOW, PLACES, TOP, beats, clamp, fallTime, fallen, featherFallen, 
 import { createSound } from "./sound.mjs";
 import { BALL_X, M1, createWorld } from "./world.mjs";
 import { byId } from "../ортақ/flow.mjs";
-import { plain } from "../ортақ/free-plot.mjs";
+import { plain } from "../ортақ/plain.mjs";
 import { createFree } from "../ортақ/free-ui.mjs";
 import { orbit } from "../ортақ/lesson-ui.mjs";
 /* h — бастапқы биіктік, t — жіберілгеннен бергі уақыт, falling — түсіп барады, down — шар жерге тиді */
