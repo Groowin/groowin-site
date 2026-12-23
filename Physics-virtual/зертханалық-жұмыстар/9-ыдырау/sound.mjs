@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Курчатов: дала желі */
+const steppe = (a) => { const wind = () => { if (a.ready && !document.hidden) a.burst(360, 220, 4, 0.012, 0.5); setTimeout(wind, 4200); }; setTimeout(wind, 300); };
+export function createSound() { const a = createAudio(steppe); let last = 0; return Object.assign(a, { knob: () => a.tone("triangle", 470, 380, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); a.tone("square", 220, 140, 0.03, 0.03); }, geiger() { const now = performance.now(); if (now - last > 34) { last = now; a.burst(2600, 1700, 0.012, 0.14); } }, plate: () => { a.burst(700, 300, 0.09, 0.14); a.tone("triangle", 180, 130, 0.1, 0.05); }, decay: (alpha) => { a.tone(alpha ? "triangle" : "sine", alpha ? 240 : 720, alpha ? 130 : 1250, 0.3, 0.08); a.burst(alpha ? 900 : 2400, 400, 0.1, 0.07); }, done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }
