@@ -23,7 +23,7 @@ function move(dt) {
   const goal = target(); V.level += (goal - V.level) * Math.min(1, dt * 6); if (V.held || V.path.length) { V.still = 0; return; } V.still = Math.abs(goal - V.level) < 0.15 ? V.still + dt : 0;
   if (V.still < SETTLE_S) return; if (V.place === "scale" && V.m === null) { V.m = scale(massOf(V.matter, volume())); sound.beep(); note(); } if (V.place === "glass" && V.v === null && (V.press || !floats())) { V.v = Math.round(goal - POUR); sound.beep(); note(); }
 }
-function note() { if (V.m !== null && V.v !== null && !V.points.some((p) => p[0] === V.v)) { V.points = [...V.points, [V.v, V.m]]; ui.done(); } ui.refresh(); }
+function note() { if (V.m !== null && V.v !== null && !V.points.some((p) => p[0] === V.v)) { V.points = [...V.points, [V.v, V.m]]; } ui.refresh(); }
 function story() {
   const r = rho(), liq = LIQUIDS[V.liquid]; if (V.held || V.path.length) return [`${name()} керні қолда`, "Таразыға қойсаң массасын, мензуркаға салсаң көлемін көрсетеді.", ""];
   if (V.place === "glass" && floats() && !V.press) return [`${name()} қалқиды`, `Тығыздығы сұйықтан аз (${liq.name.toLowerCase()}: ${g3(liq.rho)}), көлемінің ${plain(deep() * 100, 0)}%-ы ғана батты. Көлемін өлшеу үшін сыммен бас.`, BLUE];

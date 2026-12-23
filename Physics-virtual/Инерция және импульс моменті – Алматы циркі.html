@@ -45,6 +45,15 @@ main{flex:1;min-height:0}.view{position:relative;overflow:hidden}.view canvas{po
 .coach-ring{position:fixed;z-index:59;pointer-events:none;box-shadow:0 0 0 3px #fff,0 0 0 7px #1c1b22;animation:coachRing 1.4s ease-in-out infinite}@keyframes coachRing{50%{transform:scale(1.05)}}
 .coach-help2{display:none}@media (min-width:861px) and (max-width:1100px){header{gap:8px;padding-inline:14px}header .nav span{min-width:46px}}@media (max-width:860px){.coach-help{display:none!important}.coach-help2{display:block;min-height:48px;align-self:flex-start;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:4px}}
 @media (prefers-reduced-motion:reduce){.coach-ring{animation:none}}
+/* Кіргендегі түсіндірме: 16:9 үлкен экранда соңғы партадан да оқылсын */
+.intro{margin:auto;width:min(92vw,max(1180px,72vw));max-height:94dvh;padding:clamp(20px,3.4vh,52px) clamp(20px,3vw,60px);border:0;border-radius:var(--r);background:var(--on,var(--paper));color:var(--strong,var(--ink));overflow:auto;box-shadow:0 24px 80px #0008}.intro::backdrop{background:#0a0f149c}
+.intro h2{font-size:clamp(28px,5.4vh,60px);line-height:1.1;font-weight:700;text-wrap:balance}.intro-lead{margin-top:1.4vh;font-size:clamp(18px,2.9vh,31px);line-height:1.35;max-width:62ch;text-wrap:pretty}
+.intro-list{list-style:none;padding:0;margin-top:2.4vh;border-top:2px solid currentColor}.intro-list li{border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}.intro-list li>*{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,9fr);gap:4px 28px;align-items:baseline;width:100%;text-align:left;padding:clamp(7px,1.25vh,16px) 10px;font-size:clamp(17px,2.55vh,28px);line-height:1.28}.intro-list b{font-weight:700}.intro-list button:hover{background:var(--key,var(--tint))}
+.intro-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:2.8vh}.intro-foot button{min-height:clamp(48px,7.4vh,78px);padding:0 clamp(20px,2.2vw,42px);border-radius:var(--r);font-weight:700;font-size:clamp(18px,2.7vh,29px)}.intro-auto{background:var(--main);color:var(--onMain,#fff)}.intro-hand{box-shadow:inset 0 0 0 2px currentColor}.intro-foot button:hover{filter:brightness(1.1)}
+.intro-never{margin-left:auto;display:flex;gap:10px;align-items:center;min-height:44px;font-size:clamp(16px,2.2vh,24px);cursor:pointer}.intro-never input{width:1.2em;height:1.2em;accent-color:var(--main)}
+#ahead:disabled{opacity:.35;cursor:default}.framed:fullscreen .by{display:inline}
+@media (max-width:860px){.intro-list li>*{grid-template-columns:1fr}.intro-foot button{flex:1 1 100%}.intro-never{margin:auto}#ahead{display:none}}
+@media (min-width:1600px) and (min-height:860px){.coach{width:460px;font-size:26px}.coach button{font-size:22px;min-height:56px}}
 /* Көрсетілімді зертхана. Әр зертхана түсін :root ішінде береді: --side (сол бағана), --on (ашық бөлім), --strong (бөлім мәтіні), --main (басқару) */
 body{font-size:17px;line-height:1.4}h1{font-size:22px;font-weight:700}header{background:var(--top);color:var(--topInk);padding-block:5px}header .place{opacity:.75}.ic{background:var(--topTint)}.ic:hover{filter:brightness(1.12)}
 main.show{display:grid;grid-template:minmax(0,1fr) auto/clamp(350px,28.5vw,600px) minmax(0,1fr);min-height:0}.side{grid-row:1/3}.show .view{background:var(--wall);min-height:0}.show .view canvas:focus-visible{outline-color:#fff}
@@ -86,7 +95,8 @@ input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;hei
 <script type="module">import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";/* Зертханалардың ортақ мінез-құлқы: элемент жасау, сан оқу, күту, бетті жылжыту. Көрініс пен стиль — әр зертхананың өзінде. */
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";const INTRO = {"lead":"Айналмалы қозғалыста массаның өзі ғана емес, оның осьтен қашықтығы да маңызды.","points":{"inertia":"Гірлер осьтен алыстаса, дискіні айналдыру қиындайды.","keep":"Қолын жиған адам тезірек айналады: Iω өзгермейді.","race":"Массасы шетінде жиналған құрсау ең баяу домалайды.","gyro":"Тез айналған дөңгелек осінің бағытын сақтайды."}};
+/* Зертханалардың ортақ мінез-құлқы: элемент жасау, сан оқу, күту, бетті жылжыту. Көрініс пен стиль — әр зертхананың өзінде. */
 const byId = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const fmt = (v, d = 1) => v.toFixed(d).replace(".", ",");
@@ -116,16 +126,15 @@ function createPacer(renderer, resize) {
   let slow = 0, ratio = renderer.getPixelRatio();
   return (sec) => { slow = sec > 0.034 && sec < 0.5 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && ratio > 0.7) { slow = 0; ratio *= 0.75; renderer.setPixelRatio(ratio); resize(); } };
 }
-function markDone(id) { try { const k = "alaqan-done", s = new Set(JSON.parse(localStorage.getItem(k) || "[]")); s.add(id); localStorage.setItem(k, JSON.stringify([...s])); } catch { /* жад жабық болса, белгі сақталмайды */ } }
 
-/* «Қайда басады?» нұсқауы: бірінші ашқанда үш қысқа кеңес, кейін оқушы тоқтап қалса ғана біреуі шығады. «Енді көрсетпе» барлық зертханаға бірден сақталады. */
+/* «Қайда басады?» нұсқауы: нені ұстау керегін сақинамен көрсетеді. Түсіндірмесі бар зертханада (free) begin() арқылы «Қолмен» басылғанда ғана шығады. «Енді көрсетпе» барлық зертханаға бірден сақталады. */
 const GUIDE_KEY = "alaqan-guide", IDLE = 10000;
-const guideStore = { get off() { try { return localStorage.getItem(GUIDE_KEY) === "off"; } catch { return false; } }, stop() { try { localStorage.setItem(GUIDE_KEY, "off"); } catch { /* жад жабық болса, осы бет жабылғанша ғана есте тұрады */ } } };
+const guideStore = { get off() { try { return localStorage.getItem(GUIDE_KEY) === "off"; } catch { return false; } }, stop() { guideStore.set(true); }, set(off) { try { if (off) localStorage.setItem(GUIDE_KEY, "off"); else localStorage.removeItem(GUIDE_KEY); } catch { /* жад жабық болса, осы бет жабылғанша ғана есте тұрады */ } } };
 const CONTROL = "input,button,canvas,[role=slider]";
 /* free — еркін зертхананың өз кеңестері: [() => ({ el, text, round, wide })]. Берілмесе, тапсырмалы зертхананың кеңестері шығады */
 function createGuide(free) {
   const $ = (id) => document.getElementById(id), make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; if (tag === "button") e.type = "button"; return e; };
-  const ring = make("div", "coach-ring"), card = make("div", "coach"), count = make("small", ""), text = make("p", ""), ok = make("button", "coach-ok", "Түсіндім"), never = make("button", "coach-no", "Енді көрсетпе"), row = make("div", "coach-row"); card.setAttribute("role", "status"); row.append(ok, never); card.append(count, text, row); ring.hidden = card.hidden = true; document.body.append(ring, card);
+  const ring = make("div", "coach-ring"), card = make("div", "coach"), count = make("small", ""), text = make("p", ""), ok = make("button", "coach-ok", "Түсіндім"), never = make("button", "coach-no", "Енді көрсетпе"), row = make("div", "coach-row"); card.setAttribute("role", "status"); row.append(ok); if (!free) row.append(never); card.append(count, text, row); ring.hidden = card.hidden = true; document.body.append(ring, card);
   let tour = -1, single = false, off = guideStore.off, last = performance.now(), told = false, toldNext = false, began = false, pressed = false, timer = 0;
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 4 && r.top < innerHeight - 4; }, inView = (e) => { const r = e.getBoundingClientRect(), v = $("view").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > v.left && x < v.right && y > v.top && y < v.bottom; };
   /* Қазір неге қол тигізу керек: «Келесі» → тұтқа → тапсырмадағы батырма → көріністің өзі */
@@ -142,7 +151,7 @@ function createGuide(free) {
     const a = t.el.getBoundingClientRect(), b = t.upto?.getBoundingClientRect(), r = b ? new DOMRect(a.left, a.top, a.width, b.bottom - a.top) : a, w = card.offsetWidth, h = card.offsetHeight, gap = 14, pad = t.round ? 0 : 6; ring.hidden = Boolean(t.wide) || !seen(t.el); Object.assign(ring.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px`, borderRadius: t.round ? "50%" : "16px" });
     const below = r.bottom + gap + h < innerHeight - 6, x = Math.min(innerWidth - w - 10, Math.max(10, r.left + r.width / 2 - w / 2)), y = t.wide ? (innerWidth > 860 ? r.bottom - h - 16 : r.bottom + 10) : below ? r.bottom + gap : r.top - h - gap; card.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.min(innerHeight - h - 8, Math.max(8, y)))}px)`; card.dataset.side = t.wide ? "" : below ? "top" : "bottom"; card.style.setProperty("--tail", `${Math.min(w - 26, Math.max(26, r.left + r.width / 2 - x))}px`); requestAnimationFrame(place);
   }
-  function show() { count.textContent = single ? "" : `${tour + 1} / ${STOPS.length}`; count.hidden = single; if (!open()) { card.hidden = false; place(); } }
+  function show() { count.textContent = single ? "" : `${tour + 1} / ${STOPS.length}`; count.hidden = single || STOPS.length < 2; if (!open()) { card.hidden = false; place(); } }
   function close() { card.hidden = ring.hidden = true; clearTimeout(timer); }
   function advance() { close(); if (single) return; tour += 1; if (tour < STOPS.length) timer = setTimeout(show, 250); else tour = -1; }
   function begin() { close(); single = false; tour = 0; document.querySelector("#task h2")?.scrollIntoView({ block: "nearest" }); show(); }
@@ -150,6 +159,7 @@ function createGuide(free) {
   addEventListener("pointerdown", (e) => { last = performance.now(); pressed = true; if (!open() || card.contains(e.target)) return; if (single || e.target.closest(CONTROL)) { if (!single && tour === 0) tour = 1; const go = !single; close(); if (go && ++tour < STOPS.length) { clearTimeout(timer); timer = setTimeout(show, 2500); } else if (go) tour = -1; } }, true);
   for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { last = performance.now(); pressed = false; }, true); addEventListener("keydown", (e) => { last = performance.now(); if (e.key === "Escape" && open()) { tour = -1; close(); } }, true);
   /* Түймесі: компьютерде жоғарыда, телефонда карточканың соңында */
+  if (free) return { begin };
   const help = make("button", "ic coach-help"), help2 = make("button", "coach-help2", "Қайда басу керек?"); help.title = "Қайда басу керек?"; help.setAttribute("aria-label", "Қайда басу керек?"); help.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9a3.6 3.6 0 1 1 5.2 3.2c-1.2.7-1.7 1.3-1.7 2.6M12 18.6v.1"/></svg>'; ($("home") || $("sound")).before(help); ($("log")?.closest(".log") || $("panel")).after(help2); for (const b of [help, help2]) b.addEventListener("click", begin);
   setInterval(() => {
     if ($("load")) { last = performance.now(); return; } if (off || open() || tour >= 0 || document.hidden) return; if (!began) { began = true; if (performance.now() - last > 700) begin(); else began = false; return; }
@@ -254,7 +264,7 @@ function createLesson({ id, steps, tasks, state: S, sound, types = {}, onTask, o
     },
     solved(text) {
       const t = api.task; frozen = true; sound.good(); extra.replaceChildren(); if (t.law) { const l = el("div", "law"), b = el("b"); b.innerHTML = t.law[1]; l.append(el("p", "", t.law[0]), b); if (t.law[2]) l.append(el("p", "", t.law[2])); extra.append(l); }
-      if (t.save) { const got = t.save(S); (Array.isArray(got[0]) ? got : [got]).forEach(([k, v]) => api.remember(k, v)); } next.hidden = false; next.textContent = api.last ? "Өзің зертте" : "Келесі"; api.say("good", text); if (api.last) markDone(id); onSolved?.(t); api.refresh();
+      if (t.save) { const got = t.save(S); (Array.isArray(got[0]) ? got : [got]).forEach(([k, v]) => api.remember(k, v)); } next.hidden = false; next.textContent = api.last ? "Өзің зертте" : "Келесі"; api.say("good", text); onSolved?.(t); api.refresh();
     },
     fail(text) { sound.bad(); api.say("bad", text); },
     go(i) {
@@ -332,10 +342,29 @@ function createGrips(layer, defs, busy) {
   };
 }
 
+/* Кіргендегі түсіндірме: тақырыптың мәні, бөлімдері, «Авто» не «Қолмен» деген таңдау. «Енді көрсетпе» белгісі барлық зертханаға ортақ (GUIDE_KEY). Мәтінін build.mjs INTRO деген атпен қосады. */
+
+
+/* o: { title, chapters: [{ id, name }] не жоқ, now(): ашық бөлім, open(id), auto(), hand() } */
+function createIntro(o) {
+  const text = INTRO, box = el("dialog", "intro"), head = el("h2", "", o.title), list = el("ul", "intro-list"), foot = el("div", "intro-foot"), button = (cls, label, act) => { const b = el("button", cls, label); b.type = "button"; b.addEventListener("click", act); return b; };
+  const rows = o.chapters ? o.chapters.map(({ id, name }) => [name, text.points[id], id]) : text.points, shut = () => box.close();
+  for (const [name, line, id] of rows) { const li = el("li"), row = id ? button("", "", () => { shut(); o.open(id); }) : el("div"); row.append(el("b", "", name), el("span", "", line)); if (id) row.dataset.id = id; li.append(row); list.append(li); }
+  const auto = button("intro-auto", "Авто көрсету", () => { shut(); o.auto(); }), hand = button("intro-hand", "Қолмен жасау", () => { shut(); o.hand(); }), tick = el("label", "intro-never"), check = el("input"); check.type = "checkbox"; tick.append(check, "Енді көрсетпе"); check.addEventListener("change", () => guideStore.set(check.checked));
+  foot.append(auto, hand, tick); box.append(head, el("p", "intro-lead", text.lead), list, foot); box.setAttribute("aria-label", "Түсіндірме"); document.body.append(box);
+  box.addEventListener("click", (e) => { if (e.target === box) shut(); });
+  const api = { get shown() { return box.open; }, show() { check.checked = guideStore.off; for (const b of list.querySelectorAll("button")) b.setAttribute("aria-current", String(b.dataset.id === o.now())); if (!box.open) box.showModal(); auto.focus({ preventScroll: true }); } };
+  const help = button("ic coach-help", "", api.show); help.title = "Түсіндірме"; help.setAttribute("aria-label", "Түсіндірме"); help.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9a3.6 3.6 0 1 1 5.2 3.2c-1.2.7-1.7 1.3-1.7 2.6M12 18.6v.1"/></svg>'; byId("home").before(help);
+  /* Проекторға: толық экран */
+  if (document.fullscreenEnabled) { const wide = button("ic", "", () => { const job = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); job.catch(() => { wide.hidden = true; }); }); wide.id = "wide"; wide.title = "Толық экран"; wide.setAttribute("aria-label", "Толық экран"); wide.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; byId("sound").after(wide); }
+  if (!guideStore.off) api.show(); return api;
+}
+
 /* Сан жазуы: ондық үтір, дұрыс минус */
 const plain = (v, n = 1) => { const t = v.toFixed(n); return (Number(t) === 0 ? t.replace("-", "") : t).replace(".", ",").replace("-", "−"); };
 
 /* Көрсетілімді зертхана: сол жақта тақырыптың бөлімдері, оң жақта үлкен көрініс. График жоқ — оның орнына мәндері тірі өзгеретін формула. */
+
 
 
 
@@ -344,14 +373,14 @@ const SHOW_ICONS = { pause: "M8 5v14M16 5v14", play: "M8 5l11 7-11 7z", less: "M
    chapter: { id, name, enter(), auto(a), controls }
    control: { kind: "choice", id, label, options: { кілт: жазу | [жазу, түсі] }, get, set } | { kind: "range", id, label, min, max, step, get, set, show } | { kind: "push", id, items: { id: [жазу не () → жазу, әрекет] } }; id бөлімдер арасында қайталанбайды; when: () => bool — тек сол кезде көрінеді */
 function createShow(o) {
-  const F = { auto: false, live: true, paused: false, speed: o.speed ?? 1, chapter: o.chapters[0].id }, list = [], waits = [], bodies = {}; let turn = 0, lawWas = "";
+  const F = { auto: false, live: true, paused: false, speed: o.speed ?? 1, chapter: o.chapters[0].id }, list = [], waits = [], bodies = {}; let turn = 0, lawWas = "", intro = null;
   const use = (node, type, act) => node.addEventListener(type, (e) => { o.sound.start(); act(e); }), knob = (text, act, cls = "") => { const b = el("button", cls, text); b.type = "button"; use(b, "click", act); return b; }, press = (b, on) => b.setAttribute("aria-pressed", String(on)), here = () => o.chapters.find((c) => c.id === F.chapter);
   const live = el("div", "live"), law = el("div", "law"); live.id = "live"; live.setAttribute("aria-live", "polite"); live.append(el("b"), el("span")); law.id = "law";
   const stopAuto = () => { turn += 1; F.auto = false; waits.splice(0).forEach((q) => q.no(new Stopped())); };
   /* token: "=" | [таңба, мәні, түсі] | { over: [...], under: [...] } */
   const token = (t) => { if (typeof t === "string") return `<span class="op">${t}</span>`; if (Array.isArray(t)) return `<span class="tk"${t[2] ? ` style="--c:${t[2]}"` : ""}><b>${t[0]}</b><i>${t[1] ?? ""}</i></span>`; return `<span class="fr"><span>${t.over.map(token).join("")}</span><span>${t.under.map(token).join("")}</span></span>`; };
   const api = {
-    F, hands() { if (F.auto) stopAuto(); F.paused = false; api.refresh(); }, refresh() { list.forEach((f) => f()); },
+    F, hands() { F.lead = false; if (F.auto) stopAuto(); F.paused = false; api.refresh(); }, refresh() { list.forEach((f) => f()); },
     say(title, text, tone = "") { for (const t of byId("tags").children) { if (t.stale) t.hidden = true; t.stale = true; } const [h, s] = live.children; if (h.textContent !== title) h.textContent = title; if (s.textContent !== text) s.textContent = text; live.style.setProperty("--tone", tone || "var(--strong)"); },
     law(...lines) { const html = lines.map((l) => `<p${l.length > 6 ? " class=\"many\"" : ""}>${l.map(token).join("")}</p>`).join(""); if (html !== lawWas) { lawWas = html; law.innerHTML = html; } law.hidden = !lines.length; },
     /* Көріністегі қысқа белгі: tag("k", [x, y], "F = 5 Н", түсі); мәтін бос болса, жасырылады */
@@ -359,12 +388,11 @@ function createShow(o) {
     open(id) { F.chapter = id; o.chapters.forEach((c) => { const on = c.id === id, b = bodies[c.id]; b.box.classList.toggle("on", on); b.head.setAttribute("aria-expanded", String(on)); b.body.hidden = !on; }); bodies[id].body.prepend(live, law); byId("tags").querySelectorAll(".tag").forEach((t) => { t.hidden = true; }); here().enter(); api.refresh(); if (matchMedia("(max-width:860px)").matches && scrollY > 40) bodies[id].box.scrollIntoView({ block: "start", behavior: "smooth" }); },
     /* Авто ашық тұрған бөлімді басынан аяғына дейін көрсетеді */
     startAuto() {
-      stopAuto(); const id = turn, c = here(); o.reset(c.id); api.open(c.id); Object.assign(F, { auto: true, paused: false }); const add = (test) => new Promise((ok, no) => { if (id !== turn) no(new Stopped()); else waits.push({ test, ok, no }); }), a = { until: add, wait: (sec) => { let left = sec; return add((dt) => (left -= dt) <= 0); }, glide: (x, y, sec, act) => { let at = 0; return add((dt) => { at = Math.min(1, at + dt / sec); act(x + (y - x) * at * at * (3 - 2 * at)); api.refresh(); return at >= 1; }); } };
-      api.refresh(); c.auto(a).then(() => { if (id !== turn) return; F.auto = false; markDone(o.id); api.refresh(); }).catch(ignoreStopped);
+      stopAuto(); const id = turn, c = here(); o.reset(c.id); api.open(c.id); Object.assign(F, { auto: true, lead: true, paused: false }); const add = (test) => new Promise((ok, no) => { if (id !== turn) no(new Stopped()); else waits.push({ test, ok, no }); }), a = { until: add, wait: (sec) => { let left = sec; return add((dt) => (left -= dt) <= 0); }, glide: (x, y, sec, act) => { let at = 0; return add((dt) => { at = Math.min(1, at + dt / sec); act(x + (y - x) * at * at * (3 - 2 * at)); api.refresh(); return at >= 1; }); } };
+      api.refresh(); c.auto(a).then(() => { if (id !== turn) return; F.auto = false; api.refresh(); }).catch(ignoreStopped);
     },
-    done: () => markDone(o.id),
     /* Нақты dt → тәжірибе уақыты; «Авто» қадамдары да осында жүреді */
-    tick(dt) { if (F.paused) return 0; for (const q of [...waits]) if (q.test(dt)) { const i = waits.indexOf(q); if (i >= 0) waits.splice(i, 1)[0].ok(); } return dt * F.speed; },
+    tick(dt) { if (F.paused || intro?.shown) return 0; for (const q of [...waits]) if (q.test(dt)) { const i = waits.indexOf(q); if (i >= 0) waits.splice(i, 1)[0].ok(); } return dt * F.speed; },
   };
   /* ---- басқару ---- */
   const fresh = (id) => { if (byId(id) || taken.has(id)) throw new Error(`Беттегі id қайталанды: ${id}`); taken.add(id); return id; }, taken = new Set(["auto", "hand", "pause", "again", "speed", "live", "law"]);
@@ -376,13 +404,17 @@ function createShow(o) {
     },
     push(c) { const box = el("div", "seg"), s = el("div", "set push"); box.id = fresh(c.id); for (const [k, [label, fire]] of Object.entries(c.items)) { const b = knob("", () => act(fire)); b.id = fresh(k); box.append(b); list.push(() => { const t = typeof label === "function" ? label() : label; if (b.textContent !== t) b.textContent = t; }); } s.append(box); return s; },
   };
-  for (const c of o.chapters) { const box = el("section", "chap"), head = knob(c.name, () => { if (F.chapter === c.id) return; stopAuto(); F.paused = false; o.sound.click?.(); o.reset(c.id); api.open(c.id); }, "chap-name"), body = el("div", "chap-body"); body.append(...c.controls.map((k) => { const node = makers[k.kind](k); if (k.when) list.push(() => { node.hidden = !k.when(); }); return node; })); box.dataset.id = c.id; box.append(head, body); byId("panel").append(box); bodies[c.id] = { box, head, body }; }
+  const visit = (id) => { stopAuto(); Object.assign(F, { paused: false, lead: false }); o.reset(id); api.open(id); };
+  /* Келесі не алдыңғы бөлім (презентация пульті де). «Авто» көрсетіп тұрса, жаңа бөлім де өзі көрсетіледі */
+  const step = (dir) => { const c = o.chapters[o.chapters.indexOf(here()) + dir], lead = F.lead; if (!c) return; o.sound.start(); visit(c.id); if (lead) api.startAuto(); };
+  for (const c of o.chapters) { const box = el("section", "chap"), head = knob(c.name, () => { if (F.chapter !== c.id) { o.sound.click?.(); visit(c.id); } }, "chap-name"), body = el("div", "chap-body"); body.append(...c.controls.map((k) => { const node = makers[k.kind](k); if (k.when) list.push(() => { node.hidden = !k.when(); }); return node; })); box.dataset.id = c.id; box.append(head, body); byId("panel").append(box); bodies[c.id] = { box, head, body }; }
   /* ---- көрініс үстіндегі жолақ ---- */
   const mode = el("div", "seg"), auto = knob("Авто", () => api.startAuto()), hand = knob("Қолмен", () => { if (F.auto) api.hands(); }), stop = knob("", () => { F.paused = !F.paused; api.refresh(); }), again = knob("Басынан", () => { stopAuto(); F.paused = false; o.reset(F.chapter); api.open(F.chapter); }); auto.id = "auto"; hand.id = "hand"; stop.id = "pause"; again.id = "again"; mode.append(auto, hand); byId("bar").append(mode, stop); list.push(() => { press(auto, F.auto); press(hand, !F.auto); const name = F.paused ? "Жүргізу" : "Кідірту"; if (stop.title !== name) { stop.innerHTML = showIcon(F.paused ? "play" : "pause"); stop.title = name; stop.setAttribute("aria-label", name); } });
-  if (o.speeds) { const s = el("select"); s.id = "speed"; s.setAttribute("aria-label", "Уақыт жылдамдығы"); for (const v of o.speeds) { const q = el("option", "", `×${String(v).replace(".", ",")}`); q.value = v; s.append(q); } s.addEventListener("change", () => { F.speed = Number(s.value); }); byId("bar").append(s); list.push(() => { s.value = F.speed; }); } byId("bar").append(again);
+  if (o.speeds) { const s = el("select"); s.id = "speed"; s.setAttribute("aria-label", "Уақыт жылдамдығы"); for (const v of o.speeds) { const q = el("option", "", `×${String(v).replace(".", ",")}`); q.value = v; s.append(q); } s.addEventListener("change", () => { F.speed = Number(s.value); }); byId("bar").append(s); list.push(() => { s.value = F.speed; }); }
+  const ahead = knob("Келесі бөлім", () => step(1)); ahead.id = "ahead"; list.push(() => { ahead.disabled = here() === o.chapters.at(-1); }); byId("bar").append(again, ahead);
+  addEventListener("keydown", (e) => { const dir = { PageDown: 1, PageUp: -1 }[e.key]; if (dir && !intro?.shown) { e.preventDefault(); step(dir); } });
   use(byId("sound"), "click", () => { const ok = o.sound.toggle(); press(byId("sound"), ok); byId("sound").setAttribute("aria-label", ok ? "Дыбысты өшіру" : "Дыбысты қосу"); });
-  const tips = [() => o.grab(), () => ({ el: byId("panel").querySelector(".chap:not(.on) .chap-name"), text: "Тақырыптың басқа бөлімін осы жерден аш." }), () => ({ el: auto, text: "«Авто» осы бөлімнің тәжірибесін өзі көрсетіп береді. Бірдеңеге қол тигізсең, басқару өзіңе өтеді." })];
-  api.start = ({ font, create, tick }) => startLab({ font, home: () => api.world.home(), create(canvas) { api.world = create(canvas); o.reset(F.chapter); api.open(F.chapter); createGuide(tips); return { stage: api.world.stage, tick }; } });
+  api.start = ({ font, create, tick }) => startLab({ font, home: () => api.world.home(), create(canvas) { api.world = create(canvas); o.reset(F.chapter); api.open(F.chapter); const guide = createGuide([() => o.grab()]); intro = createIntro({ title: document.querySelector("h1").textContent, chapters: o.chapters, now: () => F.chapter, open: visit, auto: () => { o.sound.start(); api.startAuto(); }, hand: () => { o.sound.start(); api.hands(); guide.begin(); } }); return { stage: api.world.stage, tick }; } });
   /* Кеңес сақинасы 3D нүктені қоршайды: spot(x, y, z, радиусы) */
   api.spot = (x, y, z, r) => ({ getBoundingClientRect() { const b = byId("view").getBoundingClientRect(), [px, py] = api.world.screen(x, y, z), k = Math.abs(api.world.screen(x + r, y, z)[0] - px); return new DOMRect(b.left + px - k, b.top + py - k, k * 2, k * 2); } });
   return api;
@@ -443,6 +475,17 @@ function dialGauge(parent, r, max, unit, marks = 4) {
   const g = new THREE.Group(); parent.add(g); addMesh(placed(lathe([[0, -0.32 * r], [r * 0.96, -0.32 * r], [r * 1.12, -0.22 * r], [r * 1.12, 0.08 * r], [r * 1.02, 0.12 * r], [r, 0.02 * r], [0, 0.02 * r]], 56), 0, 0, 0, Math.PI / 2), metal.brass(), g); const A = 2.36, face = new THREE.Mesh(new THREE.CircleGeometry(r * 1.0, 56), new THREE.MeshStandardMaterial({ roughness: 0.6, map: drawnTexture(512, 512, (c, w) => { const m = w / 2; c.fillStyle = "#fbfaf4"; c.fillRect(0, 0, w, w); c.strokeStyle = c.fillStyle = "#1b2226"; const n = marks * 5; for (let i = 0; i <= n; i++) { const a = -A + 2 * A * i / n, big = i % 5 === 0, s = Math.sin(a), k = -Math.cos(a); c.lineWidth = big ? 8 : 4; c.beginPath(); c.moveTo(m + s * m * 0.9, m + k * m * 0.9); c.lineTo(m + s * m * (big ? 0.74 : 0.81), m + k * m * (big ? 0.74 : 0.81)); c.stroke(); if (big) { c.font = "700 58px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(max * i / n).replace(".", ","), m + s * m * 0.54, m + k * m * 0.54); } } c.font = "600 46px system-ui,sans-serif"; c.fillText(unit, m, m * 1.68); }) })); face.position.z = 0.03 * r; g.add(face);
   const needle = new THREE.Group(); needle.position.z = 0.07 * r; g.add(needle); const hand = new THREE.Mesh(new THREE.ConeGeometry(r * 0.055, r * 1.02, 4).translate(0, r * 0.32, 0), new THREE.MeshStandardMaterial({ color: "#c8271a", roughness: 0.5 })); needle.add(hand); addMesh(placed(new THREE.CylinderGeometry(r * 0.11, r * 0.11, r * 0.08, 24), 0, 0, 0, Math.PI / 2), metal.iron(), needle); let now = 0; g.set = (v, ease = 1) => { now += (Math.min(max * 1.03, Math.max(0, v)) - now) * ease; needle.rotation.z = A - 2 * A * now / max; }; g.set(0); return g;
 }
+/* Сұйықты термометр: (0, 0, 0) — колбасы. set(t); step — жазулы бөлік */
+function thermoTube(parent, len, lo, hi, step = 20, ink = "#c8271a") {
+  const g = new THREE.Group(), L = len - 0.3, y = (t) => 0.22 + (t - lo) / (hi - lo) * L; parent.add(g); const back = plate(0.4, len, (c, w, h) => { c.fillStyle = "#fffdf6"; c.fillRect(0, 0, w, h); c.fillStyle = "#18222c"; c.textAlign = "right"; c.textBaseline = "middle"; c.font = `700 ${w * 0.27}px system-ui,sans-serif`; const fine = step / 5, at = (t) => h * (1 - (y(t) - 0.08) / len); for (let t = lo; t <= hi + 1e-6; t += fine) { const big = Math.abs(t / step - Math.round(t / step)) < 1e-6; c.fillRect(w * 0.66, at(t) - 2, w * (big ? 0.3 : 0.17), 4); if (big) c.fillText(String(Math.round(t)).replace("-", "−"), w * 0.6, at(t)); } }, 256); back.material = new THREE.MeshBasicMaterial({ map: back.material.map, toneMapped: false }); back.position.set(-0.12, len / 2 + 0.08, -0.03); g.add(back); addMesh(rounded(0.46, len + 0.06, 0.05, 0.03), metal.painted("#3a4650"), g, -0.12, len / 2 + 0.08, -0.07);
+  const red = new THREE.MeshBasicMaterial({ color: ink }); addMesh(new THREE.SphereGeometry(0.075, 24, 16), red, g); const col = addMesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 14).translate(0, 0.5, 0), red, g), tube = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len + 0.1, 20), glassy(0.08, 0.5)); tube.position.y = len / 2 + 0.05; g.add(tube); g.set = (t) => { col.scale.y = Math.max(0.05, y(Math.min(hi, Math.max(lo, t)))); }; g.set(lo); g.height = y; return g;
+}
+/* Бу мен тұман: draw(күші 0…1, жасы, y, шашырауы) */
+function steamPuffs(parent, n = 10, { rise = 1.2, size = 0.8, spread = 0.2, dense = 0.5, color = "#ffffff" } = {}) { const map = drawnTexture(64, 64, (c, w) => { const q = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, "rgba(255,255,255,.6)"); q.addColorStop(1, "rgba(255,255,255,0)"); c.clearRect(0, 0, w, w); c.fillStyle = q; c.fillRect(0, 0, w, w); }), list = Array.from({ length: n }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, depthWrite: false })); s.renderOrder = 9; s.userData = { k: i / n, a: kitChance() * 7 }; parent.add(s); return s; }); return (hot, age, y = 0, lean = 0) => list.forEach((s) => { const k = (s.userData.k + age * 0.35) % 1; s.visible = hot > 0.02; s.position.set(Math.sin(s.userData.a + k * 3) * spread * (0.4 + k) + lean * k, y + k * rise, Math.cos(s.userData.a) * spread * 0.6); s.scale.setScalar(size * (0.4 + k * 0.9)); s.material.opacity = Math.min(1, hot) * dense * Math.sin(k * Math.PI); }); }
+/* Электр плитка: heat(0…1); айналатын тұтқасы — g.knob */
+function hotPlate(parent, r = 0.75, color = "#e9e4da") { const g = new THREE.Group(); parent.add(g); addMesh(rounded(r * 2.5, 0.34, r * 2.1, 0.07), metal.painted(color), g, 0, 0.2, 0); const top = new THREE.MeshStandardMaterial({ color: "#2c2b2d", emissive: "#ff3a08", emissiveIntensity: 0, roughness: 0.6 }); addMesh(lathe([[0, 0.06], [r * 0.96, 0.06], [r, 0.03], [r, 0], [0, 0]], 60), top, g, 0, 0.37, 0); const rings = new THREE.MeshStandardMaterial({ color: "#3a3230", emissive: "#ff5a18", emissiveIntensity: 0, roughness: 0.5 }); addMesh(joined([0.3, 0.52, 0.74].map((k) => placed(new THREE.TorusGeometry(r * k, 0.018, 8, 56), 0, 0.435, 0, Math.PI / 2))), rings, g); g.knob = new THREE.Group(); g.knob.position.set(0, 0.2, r * 1.05); g.add(g.knob); addMesh(new THREE.CylinderGeometry(0.13, 0.15, 0.12, 36).rotateX(Math.PI / 2), metal.painted("#23282d"), g.knob, 0, 0, 0.05); addMesh(rounded(0.035, 0.12, 0.03, 0.01), metal.brass(), g.knob, 0, 0.07, 0.12); let glow = 0; g.heat = (v, ease = 1) => { glow += (v - glow) * ease; top.emissiveIntensity = glow * 0.35; rings.emissiveIntensity = glow * 2.2; g.knob.rotation.z = -v * 2.4; }; g.top = 0.45; return g; }
+/* Стақан, колба: beaker(r, h) → { g, fill(биіктігі, түсі, мөлдірлігі) } */
+function glassJar(parent, r, h, x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); const m = new THREE.Mesh(lathe([[0, 0.02], [r, 0.02], [r + 0.03, 0.06], [r + 0.03, h], [r + 0.06, h + 0.02]], 60), glassy(0.05, 0.5)); m.renderOrder = 8; g.add(m); const w = liquid(g, new THREE.CylinderGeometry(r, r * 0.98, 1, 56).translate(0, 0.5, 0)); w.position.y = 0.04; return { g, water: w, fill(height, color, opacity) { w.set(height); if (color) w.tint(color, opacity); } }; }
 
 /* Айналмалы қозғалыс: инерция моменті, импульс моменті, домалау, гироскоп. SI бірліктері, g = 10 */
 const G = 10, DRUM = 0.2, CORD = 1.6;

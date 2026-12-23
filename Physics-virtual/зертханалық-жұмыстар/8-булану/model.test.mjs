@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("су 101,3 кПа қысымда 100 °C-та қайнайды, биікте төмен, қысымды қазанда жоғары", () => { near(M.satT(101.3), 100, 0.1); near(M.satT(M.PLACES.peak), 77, 1); near(M.satT(M.PLACES.pot), 120, 1); });
+test("қаныққан будың тығыздығы кестемен сәйкес", () => { near(M.satRho(20), 17.3, 0.2); near(M.satRho(30), 30.3, 0.3); near(M.satRho(0), 4.84, 0.05); });
+test("булану температура, жел, аудан артса тездейді, май буланбайды", () => { const b = M.loss("water", 20, 0, M.AREA.wide); assert.ok(M.loss("water", 50, 0, M.AREA.wide) > b * 5); assert.ok(M.loss("water", 20, 3, M.AREA.wide) > b * 3); near(M.loss("water", 20, 0, M.AREA.narrow) / b, 0.25, 0.01); assert.ok(M.loss("spirit", 20, 0, M.AREA.wide) > b); assert.equal(M.loss("oil", 60, 4, M.AREA.wide), 0); });
+test("қайнағанда температура көтерілмейді, қысым түссе бірден қайнап суиды", () => { let t = 20; for (let i = 0; i < 400; i++) t = M.warmTo(t, 101.3, true, 0.05); near(t, 100, 0.1); near(M.warmTo(80, 20, false, 5), M.satT(20), 1e-6); });
+test("булану жылуы: 200 кДж суға 87 г, спиртке 222 г", () => { near(M.vapour("water", 2e5) * 1000, 87, 0.1); near(M.vapour("spirit", 2e5) * 1000, 222, 0.3); });
+test("психрометр: ылғалдылық 100 % болса көрсетулер тең, құрғақ ауада айырма үлкен", () => { near(M.wetBulb(25, 1), 25, 0.01); near(M.wetBulb(20, 0.5), 13.8, 0.4); assert.ok(M.wetBulb(30, 0.2) < M.wetBulb(30, 0.6)); });
+test("шық нүктесі: 22 °C, 50 % болса шамамен 11 °C", () => { near(M.dewPoint(0.5), 11.1, 0.4); near(M.humidity(M.satRho(11.1), 22), 0.5, 0.03); assert.equal(M.fog(5, 30), 0); });

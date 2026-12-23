@@ -15,7 +15,7 @@ function travel(place) { ready(); V.place = place; sound.calm(place === "mars" |
 /* Авто: ауада, ауасыз, Марста, Айда бірдей биіктіктен */
 async function auto(a) { V.h = TOP; for (const place of ["air", "vacuum", "mars", "moon"]) { travel(place); ui.refresh(); await a.wait(1); drop(); ui.refresh(); await a.until(() => V.over); await a.wait(1.4); } }
 function move(dt) {
-  if (!V.falling || V.over || !dt) return; const end = Math.max(tBall(), tFeather()); V.t = Math.min(V.t + dt, end); const n = Math.floor(Math.min(V.t, tBall()) / BEAT + 1e-6); if (n > V.seen) { V.seen = n; sound.tick(); } if (!V.down && V.t >= tBall() - 1e-9) { V.down = true; sound.thud(at().g * tBall()); } if (V.t >= end - 1e-9) { V.over = true; ui.done(); ui.refresh(); }
+  if (!V.falling || V.over || !dt) return; const end = Math.max(tBall(), tFeather()); V.t = Math.min(V.t + dt, end); const n = Math.floor(Math.min(V.t, tBall()) / BEAT + 1e-6); if (n > V.seen) { V.seen = n; sound.tick(); } if (!V.down && V.t >= tBall() - 1e-9) { V.down = true; sound.thud(at().g * tBall()); } if (V.t >= end - 1e-9) { V.over = true; ui.refresh(); }
 }
 function story() {
   const { g, limit } = at(), hit = `${plain(g * tBall(), 1)} м/с`; if (V.held) return [`Биіктігі ${plain(V.h, 0)} м`, "Қолыңды жіберсең, шар мен қауырсын бірге түседі.", ""]; if (!V.falling) return [`${at().name}: g = ${plain(g)} м/с²`, limit ? "Болат шар мен қауырсынды көтеріп, жіберіп көр. Мұнда ауа бар." : "Мұнда ауа кедергісі жоқ. Шар мен қауырсынды бірге жібер.", ""];

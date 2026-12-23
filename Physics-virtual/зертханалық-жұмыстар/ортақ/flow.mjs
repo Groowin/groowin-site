@@ -28,4 +28,3 @@ export function createPacer(renderer, resize) {
   let slow = 0, ratio = renderer.getPixelRatio();
   return (sec) => { slow = sec > 0.034 && sec < 0.5 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && ratio > 0.7) { slow = 0; ratio *= 0.75; renderer.setPixelRatio(ratio); resize(); } };
 }
-export function markDone(id) { try { const k = "alaqan-done", s = new Set(JSON.parse(localStorage.getItem(k) || "[]")); s.add(id); localStorage.setItem(k, JSON.stringify([...s])); } catch { /* жад жабық болса, белгі сақталмайды */ } }

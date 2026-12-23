@@ -16,7 +16,7 @@ function put(i, on = !W().on[i]) { if (W().on[i] === on) return; W().on = W().on
 /* Авто: гірлерді бірінен соң бірін салады, сосын қатты серіппемен қайталайды */
 async function auto(a) { for (const kind of ["mid", "thick"]) { swap(kind); await a.wait(0.8); for (const i of [0, 1, 2, 3]) { put(i, true); await a.until(() => V.still > 0.9); } await a.wait(1.2); } }
 function move(dt) {
-  if (V.held !== "pan") { const goal = rest(k(), load(), V.peak), n = swing(V, goal, dt); V.x = Math.min(PULL_MAX, n.x); V.v = n.x > PULL_MAX ? 0 : n.v; V.still = V.x === goal ? V.still + dt : 0; if (V.still > 0.25 && load() > 0 && V.peak <= LIMIT && !V.seen.some((p) => Math.abs(p[0] - V.x) < 0.05)) { V.seen = [...V.seen, [V.x, force()]]; if (V.seen.length > 2) ui.done(); } }
+  if (V.held !== "pan") { const goal = rest(k(), load(), V.peak), n = swing(V, goal, dt); V.x = Math.min(PULL_MAX, n.x); V.v = n.x > PULL_MAX ? 0 : n.v; V.still = V.x === goal ? V.still + dt : 0; if (V.still > 0.25 && load() > 0 && V.peak <= LIMIT && !V.seen.some((p) => Math.abs(p[0] - V.x) < 0.05)) { V.seen = [...V.seen, [V.x, force()]]; } }
   const was = V.peak; V.peak = Math.max(V.peak, V.x); if (was <= LIMIT && V.peak > LIMIT) sound.bend(); Object.assign(W(), { x: V.x, force: force(), load: load(), kind: V.kind });
 }
 function story() {

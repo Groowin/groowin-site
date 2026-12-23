@@ -30,7 +30,7 @@ function simulate(span) {
   const w = W(), s = stuff(), { F } = ui; let { t, part } = stateAt(V.matter, V.q, V.mass); const rate = flow(V.matter, V.place, V.power, t), still = Math.abs(rate) < 0.5; V.phase = F.live ? phaseOf(part, rate) : "still";
   if (span && !still && (V.place !== "air" || V.held)) {
     V.q = advance(V.matter, V.mass, V.q, V.place, V.power, span); F.run += span; ({ t, part } = stateAt(V.matter, V.q, V.mass)); w.lumps = Math.min(w.lumps, 1 - part); const last = V.points.at(-1), tone = TONES[V.phase], name = PHASE_NAMES[V.phase]; if (!last) V.points.push([0, s.from, tone, name]); if (!last || last[2] !== tone || last[3] !== name || F.run - last[0] > F.run / 500) V.points.push([F.run, t, tone, name]); if (V.points.length > POINT_LIMIT) V.points = V.points.filter((p, i, all) => i % 2 === 0 || p[2] !== all[i - 1][2]);
-    if (t >= s.top && V.power > 0 && V.place === "heater") { V.power = 0; V.alarm = true; sound.shut(); ui.refresh(); } V.melted ||= part === 1; if (V.melted && part === 0 && !V.frozen) { V.frozen = true; ui.done(); }
+    if (t >= s.top && V.power > 0 && V.place === "heater") { V.power = 0; V.alarm = true; sound.shut(); ui.refresh(); } V.melted ||= part === 1; if (V.melted && part === 0 && !V.frozen) { V.frozen = true; }
   }
   Object.assign(w, { t, part, rate: V.phase === "still" ? 0 : rate, power: V.power }); return { t, part };
 }

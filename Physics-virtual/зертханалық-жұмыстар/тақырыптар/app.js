@@ -4,12 +4,11 @@ const LABS = new Map(); let grade = 0, back = 0;
 SECTIONS.forEach(([, , topics], s) => topics.forEach(([title, , labs, extra], t) => (labs || []).forEach(([name, file], k) => LABS.set(k === 0 && extra && extra.id ? extra.id : `t${s + 1}-${t + 1}-${k + 1}`, { file, title: k ? `${title}: ${name}` : title }))));
 const idOf = (file) => [...LABS].find(([, l]) => l.file === file)[0];
 const refs = (r) => { const p = make("span", "r"); Object.entries(r).forEach(([g, [par, lab]], i) => { const one = make("span", "g"); one.append(make("i", "", `${g}-сынып`), ` §${par}${lab ? `, зерт. ${lab}` : ""}`); p.append(i ? "  " : "", one); }); return p; };
-let done = []; try { done = JSON.parse(localStorage.getItem("alaqan-done") || "[]"); } catch { /* жад жабық */ }
 
 function row([title, r, labs, extra = {}]) {
   const li = make("li", labs && labs.length ? "ready" : "soon"), t = make("span", "t", title);
   if (!labs || !labs.length) { li.append(t, make("span", "w", extra.where || "жақында"), refs(r)); return li; }
-  const id = idOf(labs[0][1]), a = make("a", "open"); a.href = `#${id}`; if (extra.fresh) t.append(make("span", "badge", done.includes(id) ? "Өттің" : "Жаңа")); a.append(t, refs(r)); a.insertAdjacentHTML("beforeend", ARROW); li.append(a);
+  const id = idOf(labs[0][1]), a = make("a", "open"); a.href = `#${id}`; a.append(t, refs(r)); a.insertAdjacentHTML("beforeend", ARROW); li.append(a);
   if (labs.length > 1) { const more = make("div", "more"); labs.slice(1).forEach(([name, file]) => { const l = make("a", "", name); l.href = `#${idOf(file)}`; more.append(l); }); li.append(more); }
   return li;
 }
@@ -30,7 +29,7 @@ function route(id) {
   if (open && !shown) back = scrollY;
   shown = open ? id : ""; $("viewer").hidden = !open; $("home").hidden = open; $("frame").replaceChildren(); document.title = open ? lab.title : "Алақандағы физика";
   if (open) { $("vt").textContent = lab.title; const f = make("iframe"); f.title = lab.title; f.allow = "fullscreen; autoplay"; f.src = `./${encodeURIComponent(lab.file)}`; $("frame").append(f); return; }
-  try { done = JSON.parse(localStorage.getItem("alaqan-done") || "[]"); } catch { /* жад жабық */ } draw(); scrollTo(0, back);
+  draw(); scrollTo(0, back);
 }
 const fromHash = () => route(decodeURIComponent(location.hash.slice(1)));
 addEventListener("click", (e) => { const a = e.target.closest?.('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey) return; e.preventDefault(); const id = a.getAttribute("href").slice(1); route(id); location.hash = id; });

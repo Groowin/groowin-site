@@ -17,7 +17,7 @@ const tilt = (h) => { ready(V.start); V.h = clamp(h, H.min, H.max); };
 /* Авто: үш биіктік, сосын төменнен жоғары итеру */
 async function auto(a) { for (const h of [0.05, 0.1, 0.2]) { ready(0); await a.glide(V.h, h, 0.9, (v) => { V.h = v; ui.refresh(); }); await a.wait(0.4); release(); ui.refresh(); await a.until(() => V.over); await a.wait(1.3); } ready(1.4); await a.glide(V.h, 0.08, 0.9, (v) => { V.h = v; ui.refresh(); }); await a.wait(0.4); release(-0.9); ui.refresh(); await a.until(() => V.over); await a.wait(1); }
 function move(dt) {
-  if (!V.run || V.over || !dt) return; V.t = Math.min(V.t + dt, endTime(V.run)); V.s = placeAt(V.run, V.t); const now = Math.abs(speedAt(V.run, V.t)), n = Math.floor(V.t / BEAT + 1e-6); if (n > V.seen) { V.seen = n; sound.tick(); } V.noise += dt; if (V.noise > 0.12 && now > 0.04) { V.noise = 0; sound.roll(now); } if (V.t >= endTime(V.run) - 1e-9) { V.over = true; sound.hit(); ui.done(); ui.refresh(); }
+  if (!V.run || V.over || !dt) return; V.t = Math.min(V.t + dt, endTime(V.run)); V.s = placeAt(V.run, V.t); const now = Math.abs(speedAt(V.run, V.t)), n = Math.floor(V.t / BEAT + 1e-6); if (n > V.seen) { V.seen = n; sound.tick(); } V.noise += dt; if (V.noise > 0.12 && now > 0.04) { V.noise = 0; sound.roll(now); } if (V.t >= endTime(V.run) - 1e-9) { V.over = true; sound.hit(); ui.refresh(); }
 }
 function story() {
   const a = accel(V.h); if (V.held === "end") return [`Науаның биіктігі ${cmText(V.h)}`, `Науа неғұрлым көлбеу болса, үдеу соғұрлым үлкен: a = ${ms2(a)}.`, TEAL]; if (V.held === "ball") return ["Шар қолыңда", "Жай ғана жібер немесе сілтеп жібер: жоғары не төмен итеруге болады.", ""];

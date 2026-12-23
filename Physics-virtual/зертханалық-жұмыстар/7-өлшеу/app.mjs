@@ -18,7 +18,7 @@ async function auto(a) { change({ tool: "ruler", thing: "bead" }); for (const to
 function move(dt) {
   const was = V.gap; if (V.plan === "open") { V.gap = Math.min(wideOpen(), V.gap + FAST * dt); if (V.gap >= wideOpen()) V.plan = "close"; } else if (V.plan === "close") { const left = V.gap - V.size; V.gap = Math.max(V.size, V.gap - Math.max(1.2, Math.min(FAST, left * 5)) * dt); }
   if (V.gap > V.size + 1 && !V.ready) settle(); if (Math.abs(V.gap - was) > 1e-6) { V.noise += Math.abs(V.gap - was); if (V.noise > (V.tool === "micro" ? 0.5 : 1.6)) { V.noise = 0; if (V.tool === "micro") sound.ratchet(); else sound.slide(); } if (touching()) sound.touch(); }
-  V.hold = touching() ? V.hold + dt : 0; if (V.ready && V.hold > SETTLE_S && V.list.length < MANY) { V.list = [...V.list, reading(V.gap, T().div)]; V.ready = false; V.plan = ""; if (V.list.length === 3) ui.done(); ui.refresh(); }
+  V.hold = touching() ? V.hold + dt : 0; if (V.ready && V.hold > SETTLE_S && V.list.length < MANY) { V.list = [...V.list, reading(V.gap, T().div)]; V.ready = false; V.plan = ""; ui.refresh(); }
 }
 function story() {
   const e = toolError(T().div), n = V.list.length, bad = relative(e, THINGS[V.thing].d); if (!touching()) return n ? ["Тағы бір рет өлше", "Бұйымды қайта қысқанда ол сәл басқаша тұрады, сондықтан соңғы цифр өзгеруі мүмкін.", ""] : ["Бұйымды қысып өлше", V.tool === "micro" ? "Микрометрдің оң жақтағы барабанын солға қарай тарт." : "Оң жақтағы тіректі бұйымға тигенше солға тарт.", ""];

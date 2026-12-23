@@ -17,7 +17,7 @@ function move(dt) {
   if (!dt || V_.over) return; const was = V_.p, next = step(V_.p, V_.held === "wagon" ? 0 : V_.V, V_.held === "cart" ? 0 : V_.v, dt); V_.p = next; const pull = (from, a, b) => clamp(from + clamp((V_.want - from) * Math.min(1, dt * 10), -HAND_MAX * dt, HAND_MAX * dt), a, b); if (V_.held === "wagon") V_.p = { ...next, X: pull(was.X, -HALF_TRACK, HALF_TRACK) }; if (V_.held === "cart") V_.p = { ...next, s: pull(was.s, EDGE, WAGON - EDGE) };
   V_.now = { V: V_.now.V + ((V_.p.X - was.X) / dt - V_.now.V) * 0.25, v: V_.now.v + ((V_.p.s - was.s) / dt - V_.now.v) * 0.25 }; V_.t += dt; ui.F.run = V_.t; const x = trolleyX(V_.p); V_.cart.push([V_.t, mark(x)]); V_.car.push([V_.t, mark(V_.p.X - WAGON / 2)]); V_.rel.push([V_.t, V_.p.s]); V_.bump += Math.abs(V_.p.X - was.X); if (V_.bump > 2.2) { V_.bump = 0; sound.rail(); }
   if (V_.air >= 0) { V_.air += dt; V_.trail.push({ x: x + 0.48, y: ballY(Math.min(V_.air, flight)) - 1.04, p: V_.p }); if (V_.air >= flight) { V_.air = -1; sound.land(); } }
-  if ((!V_.held && blockedAt(V_.p) && V_.air < 0) || V_.t >= WINDOW) { V_.over = true; V_.held = ""; sound.brake(); if (V_.t > 1) ui.done(); ui.refresh(); }
+  if ((!V_.held && blockedAt(V_.p) && V_.air < 0) || V_.t >= WINDOW) { V_.over = true; V_.held = ""; sound.brake(); ui.refresh(); }
 }
 function story() {
   const { V, v, view } = V_, sum = add(V, v); if (V_.held) return [V_.held === "wagon" ? "Вагонды қолыңмен жүргізіп тұрсың" : "Арбаны қолыңмен жүргізіп тұрсың", V_.held === "wagon" ? "Екі график те қозғалысыңды бірден сызады: вагонға қатысты графикке вагонның қозғалысы әсер етпейді." : "Арбаның қозғалысы екі графикте де көрінеді.", ""];

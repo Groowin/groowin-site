@@ -1,5 +1,5 @@
 /* Сабақ қозғалтқышы: тапсырма, жауап тексеру, кезең, жазба. Мәтін мен 3D әр зертханада өз алдына. */
-import { byId, el, parseNumber, createWaiter, createReveal, createPacer, markDone } from "./flow.mjs";
+import { byId, el, parseNumber, createWaiter, createReveal, createPacer } from "./flow.mjs";
 import { createNav } from "./nav.mjs";
 /* Сан мен бірлігі екі жолға бөлінбейді */
 const tie = (s) => s.replace(/(\d) (?=(?:г|кг|мл|мм|мН|кДж|Дж|кВт|Вт|м|км|см|см³|с|н|па|°)(?![а-яәіңғүұқөһ]))/gi, "$1\u00a0").replace(/(м|г|Н)\/(с|м|кг)/g, "$1/\u2060$2");
@@ -20,7 +20,7 @@ export function createLesson({ id, steps, tasks, state: S, sound, types = {}, on
     },
     solved(text) {
       const t = api.task; frozen = true; sound.good(); extra.replaceChildren(); if (t.law) { const l = el("div", "law"), b = el("b"); b.innerHTML = t.law[1]; l.append(el("p", "", t.law[0]), b); if (t.law[2]) l.append(el("p", "", t.law[2])); extra.append(l); }
-      if (t.save) { const got = t.save(S); (Array.isArray(got[0]) ? got : [got]).forEach(([k, v]) => api.remember(k, v)); } next.hidden = false; next.textContent = api.last ? "Өзің зертте" : "Келесі"; api.say("good", text); if (api.last) markDone(id); onSolved?.(t); api.refresh();
+      if (t.save) { const got = t.save(S); (Array.isArray(got[0]) ? got : [got]).forEach(([k, v]) => api.remember(k, v)); } next.hidden = false; next.textContent = api.last ? "Өзің зертте" : "Келесі"; api.say("good", text); onSolved?.(t); api.refresh();
     },
     fail(text) { sound.bad(); api.say("bad", text); },
     go(i) {

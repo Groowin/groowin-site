@@ -1,14 +1,15 @@
 /* Еркін (тапсырмасыз) зертхананың басқаруы: «Авто / Қолмен», таңдаулар, жүгірткілер, уақыт, қысқа түсіндірме, өлшеулер. */
-import { byId, el, ignoreStopped, markDone, Stopped } from "./flow.mjs";
+import { byId, el, ignoreStopped, Stopped } from "./flow.mjs";
 import { createPlot } from "./free-plot.mjs";
 import { createGuide } from "./guide.mjs";
+import { createIntro } from "./intro.mjs";
 import { startLab } from "./lesson-ui.mjs";
 const FREE_ICONS = { pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>', play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' }, KEPT_RUNS = 3;
 /* o: { id, sound, panel, side, speeds, auto(a), reset(), tips }.
    panel: { kind: "choice", id, label, options, get, set } | { kind: "range", id, label, min, max, step, get, set, show } | { kind: "push", id, label, items: { id: [жазу, әрекет] } }; quiet — басқару «Авто»-ны тоқтатпайды, бірақ set өзі reset шақыра алады; when() жалған болса, жасырылады
    side: { kind: "plot", id, x, y, clock } | { kind: "facts", title, items: { id: [атауы, жолақ түсі] } } | { kind: "lens", id, label } */
 export function createFree(o) {
-  const F = { auto: false, live: false, paused: false, speed: o.speed ?? 1, run: 0, old: [] }, list = [], waits = [], plots = {}, lenses = {}; let turn = 0;
+  const F = { auto: false, live: false, paused: false, speed: o.speed ?? 1, run: 0, old: [] }, list = [], waits = [], plots = {}, lenses = {}; let turn = 0, intro = null;
   const use = (node, type, act) => node.addEventListener(type, (e) => { o.sound.start(); act(e); }), knob = (text, act) => { const b = el("button", "", text); b.type = "button"; use(b, "click", act); return b; }, group = (cls, label, body) => { const s = el("div", `set ${cls}`), h = el("h2", "", label); s.append(h, body); byId("panel").append(s); return h; }, press = (b, on) => b.setAttribute("aria-pressed", String(on));
   const stopAuto = () => { turn += 1; F.auto = false; waits.splice(0).forEach((q) => q.no(new Stopped())); }, api = {
     F, plots, lenses,
@@ -25,10 +26,9 @@ export function createFree(o) {
     startAuto() { o.reset(); stopAuto(); const id = turn; Object.assign(F, { auto: true, live: true, paused: false }); const alive = () => { if (id !== turn) throw new Stopped(); }, a = {
       until: (test) => new Promise((ok, no) => { if (id !== turn) no(new Stopped()); else waits.push({ test: () => test(), ok, no }); }), wait: (sec) => { let left = sec; return new Promise((ok, no) => { if (id !== turn) no(new Stopped()); else waits.push({ test: (dt) => (left -= dt) <= 0, ok, no }); }); },
       glide: (from, to, sec, act) => { let at = 0; return new Promise((ok, no) => { if (id !== turn) no(new Stopped()); else waits.push({ test: (dt) => { at = Math.min(1, at + dt / sec); act(from + (to - from) * at * at * (3 - 2 * at)); return at >= 1; }, ok, no }); }); }, check: alive,
-    }; api.refresh(); o.auto(a).then(() => { if (id !== turn) return; F.auto = false; markDone(o.id); api.refresh(); }).catch(ignoreStopped); },
-    done: () => markDone(o.id),
+    }; api.refresh(); o.auto(a).then(() => { if (id !== turn) return; F.auto = false; api.refresh(); }).catch(ignoreStopped); },
     /* Нақты dt → тәжірибе уақыты; «Авто» қадамдары да осында жүреді */
-    tick(dt) { if (F.paused) return 0; for (const q of [...waits]) if (q.test(dt)) { const i = waits.indexOf(q); if (i >= 0) waits.splice(i, 1)[0].ok(); } if (!F.live) return 0; return dt * F.speed; },
+    tick(dt) { if (F.paused || intro?.shown) return 0; for (const q of [...waits]) if (q.test(dt)) { const i = waits.indexOf(q); if (i >= 0) waits.splice(i, 1)[0].ok(); } if (!F.live) return 0; return dt * F.speed; },
   };
   /* ---- басқару жолағы ---- */
   const seg = () => el("div", "seg"), mode = seg(), auto = knob("Авто", () => api.startAuto()), hand = knob("Қолмен", () => { if (F.auto) api.hands(); }); auto.id = "auto"; hand.id = "hand"; mode.append(auto, hand); group("mode", "Тәжірибе", mode); list.push(() => { press(auto, F.auto); press(hand, !F.auto); });
@@ -51,7 +51,7 @@ export function createFree(o) {
   }
   use(byId("sound"), "click", () => { const ok = o.sound.toggle(); press(byId("sound"), ok); byId("sound").setAttribute("aria-label", ok ? "Дыбысты өшіру" : "Дыбысты қосу"); });
   /* world: { stage, home }, tick(dt) — кадр сайын */
-  api.start = ({ font, create, tick }) => startLab({ font, home: () => api.world.home(), create(canvas) { api.world = create(canvas); o.reset(); api.refresh(); createGuide(o.tips); return { stage: api.world.stage, tick }; } });
+  api.start = ({ font, create, tick }) => startLab({ font, home: () => api.world.home(), create(canvas) { api.world = create(canvas); o.reset(); api.refresh(); const guide = createGuide(o.tips.slice(0, 1)); intro = createIntro({ title: document.querySelector("h1").textContent, now: () => "", auto: () => { o.sound.start(); api.startAuto(); }, hand: () => { o.sound.start(); if (F.auto) api.hands(); guide.begin(); } }); return { stage: api.world.stage, tick }; } });
   /* Кеңес сақинасы 3D нүктені қоршайды: spot(x, y, z, радиусы) */
   api.spot = (x, y, z, r) => ({ getBoundingClientRect() { const b = byId("view").getBoundingClientRect(), [px, py] = api.world.screen(x, y, z), k = Math.abs(api.world.screen(x + r, y, z)[0] - px); return new DOMRect(b.left + px - k, b.top + py - k, k * 2, k * 2); } });
   return api;
