@@ -6,6 +6,8 @@ import { SECTIONS } from "./topics.mjs";
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..", ".."), read = (f) => readFileSync(join(here, f), "utf8");
 const topics = SECTIONS.flatMap(([, , t]) => t), files = topics.flatMap(([, , labs]) => (labs || []).map(([, f]) => f)), lost = files.filter((f) => !existsSync(join(root, f)));
 if (lost.length) throw new Error(`Файл жоқ: ${lost.join(", ")}`);
+const ids = topics.map((t) => t[3]?.id).filter(Boolean), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+if (twice.length) throw new Error(`Тақырып id-і қайталанды: ${twice.join(", ")}`);
 const covered = (g, last) => { const seen = new Set(topics.flatMap(([, r]) => (r[g] ? r[g][0].split(", ").flatMap((p) => { const [a, b = a] = p.split("–").map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); }) : []))); return Array.from({ length: last }, (_, i) => i + 1).filter((p) => !seen.has(p)); };
 for (const [g, last] of [[7, 39], [8, 41], [9, 43], [10, 52], [11, 51]]) { const miss = covered(g, last); if (miss.length) console.log(`${g}-сынып, тізімге кірмеген §: ${miss.join(", ")}`); }
 const image = `data:image/webp;base64,${readFileSync(join(here, "көл.webp")).toString("base64")}`;
