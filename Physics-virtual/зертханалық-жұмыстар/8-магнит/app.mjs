@@ -50,7 +50,7 @@ function move() { if (ui.F.chapter !== "crane") return; const c = cap(), h = cou
 const sync = () => { const [px, py] = spotOf(S.ang, S.rad); Object.assign(world.W, { look: S.look, pair: S.pair, x: S.x, y: S.y, a: turned(), other: second(), push: push(), px, py, inner: S.inner, I: S.I, bx: S.bx, bz: S.bz, hx: S.hx, hy: S.hy, amp: S.amp, turns: S.turns, core: S.core, piece: S.piece }); };
 function readings() {
   const t = ui.F.chapter, at = (...p) => world.screen(...p), [title, text, tone] = tell[t](); ui.say(title, text, tone); if (t === "bar" && S.pair !== "one" && Math.hypot(...push()) > 0.05) ui.tag("f", at(S.x, S.y + 0.62, 0.3), S.pair === "same" ? "тебіледі" : "тартылады", RED);
-  if (t === "earth") { ui.tag("gn", at(GLOBE[0] - 0.72, GLOBE[1] + EARTH_R + 0.05, 0), "солтүстік", BLUE); ui.tag("gs", at(GLOBE[0] - 0.72, GLOBE[1] - EARTH_R - 0.05, 0), "оңтүстік", RED); } if (t === "wire") ui.tag("cur", at(0.42, 2.2, 0), S.I ? "ток" : "", RED);
+  if (t === "earth") { ui.tag("gn", at(GLOBE[0] - 0.72, GLOBE[1] + EARTH_R + 0.05, 0), "солтүстік", BLUE); ui.tag("gs", at(GLOBE[0] - 0.72, GLOBE[1] - EARTH_R - 0.05, 0), "оңтүстік", RED); ui.tag("au", at(GLOBE[0] + 0.98, GLOBE[1] + EARTH_R + 0.22, 0), "полярлық шұғыла", GREEN); } if (t === "wire") ui.tag("cur", at(0.42, 2.2, 0), S.I ? "ток" : "", RED);
   if (t === "crane") { const h = count("held"); ui.tag("n", at(S.hx + 1.0, S.hy + 0.2, 0), h ? `${h} бөлік` : "", GREEN); ui.tag("cu", at(PILE_X, 0.02, 0.95), "мыс", GOLD); }
 }
 /* «Ішіне кіру» есіктері */
