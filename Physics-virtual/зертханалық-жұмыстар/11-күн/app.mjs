@@ -55,7 +55,7 @@ function move(dt) {
   if (t === "sizes" && typeof fly === "string") { const [p, q] = spotFor(fly), [x, y] = S.guest, k = Math.min(1, dt * 4); S.guest = [x + (p - x) * k, y + (q - y) * k]; if (Math.hypot(p - x, q - y) < 0.01) { fly = null; sound.lap(); } }
   sound.roar(t === "star" ? 0.02 * (1 - clamp(S.r, 0, 1)) : 0);
 }
-function sync() { const M = S.M, [x, y] = ellipse(M, S.e), [p, q] = ellipse(M + 0.01, S.e), v = orbitSpeed(Math.hypot(x, y)) / 29.78 * 0.42, l = Math.hypot(p - x, q - y), T = heatAt(S.r); Object.assign(world.W, { years: S.years, chosen: S.chosen, M, e: S.e, vx: (p - x) / l * v, vy: (q - y) / l * v, a: S.a, turn: S.turn, turnE: S.turnE, guest: S.guest, host: host() === "earth" ? "" : host(), r: S.r, heat: T > 0.1 ? T.toFixed(1).replace(".", ",") : "0,0055", note: "температура, млн °C" }); }
+function sync() { const M = S.M, [x, y] = ellipse(M, S.e), [p, q] = ellipse(M + 0.01, S.e), v = orbitSpeed(Math.hypot(x, y)) / 29.78 * 0.42, l = Math.hypot(p - x, q - y); Object.assign(world.W, { years: S.years, chosen: S.chosen, M, e: S.e, vx: (p - x) / l * v, vy: (q - y) / l * v, a: S.a, turn: S.turn, turnE: S.turnE, guest: S.guest, host: host() === "earth" ? "" : host(), r: S.r }); }
 function readings() {
   const t = ui.F.chapter, at = (...p) => world.screen(...p); if (t === "system" && S.run && ++beat % 8 === 0) ui.refresh(); const [title, text, tone] = tell[t](); ui.say(title, text, tone);
   if (t === "system") { const p = world.planetAt(S.chosen); ui.tag("nm", at(p[0], p[1] + 0.36, p[2]), PLANETS[S.chosen][0], RED); }

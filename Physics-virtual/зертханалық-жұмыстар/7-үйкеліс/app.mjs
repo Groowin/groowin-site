@@ -36,7 +36,7 @@ const ui = createFree({
     { kind: "range", id: "speed", label: "Шығыр", min: 1, max: 15, step: 1, get: () => V.speed, set: (v) => { V.speed = v; }, show: (v) => `${v} см/с` },
     { kind: "push", id: "pull", label: "Шығыр", items: { tow: [() => (V.pulling ? "Тоқтату" : "Тарту"), () => { if (!V.pulling && V.s.x >= TRACK - 0.05) rewind(); V.pulling = !V.pulling; }] } },
   ],
-  side: [{ kind: "lens", id: "lens", label: "Беттердің түйісуі, үлкейтілген" }, { kind: "facts", items: { f: ["Үйкеліс күші Fү", "#d8321c"], top: ["Орнынан қозғалу шегі", "#e08a1e"], n: ["Қысым күші N", "#1668c4"], mu: ["μ = Fү : N"] } }],
+  side: [{ kind: "lens", id: "lens", label: "Беттердің түйісуі" }, { kind: "facts", items: { f: ["Үйкеліс күші Fү", "#d8321c"], top: ["Орнынан қозғалу шегі", "#e08a1e"], n: ["Қысым күші N", "#1668c4"], mu: ["μ = Fү : N"] } }],
   tips: [() => ({ el: ui.spot(START + V.s.pull + HOOK + SENSOR, world.hookY(), 0.1, 0.5), round: true, text: "Датчикті ұстап, оңға қарай баяу тарт." }), () => ({ el: byId("pose"), text: "Қойылуын не бетін ауыстырып, қайта тартып салыстыр." }), () => ({ el: byId("auto"), text: "Мұны бассаң, бүкіл тәжірибе өзі жүреді." }), () => ({ el: byId("view"), wide: true, text: "Бос жерді сүйресең, көрініс айналады." })],
 });
 const unit = () => world.screen(1, 0)[0] - world.screen(0, 0)[0], hand = {
