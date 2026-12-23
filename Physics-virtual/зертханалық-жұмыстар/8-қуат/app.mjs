@@ -67,6 +67,6 @@ function readings() {
 }
 /* «Ішіне кіру» есіктері */
 const DOORS = [
-  { tab: "toast", at: () => [0, 1.35, 0.5], shift: [0, 60], room: wireRoom, data: () => ({ I: world.W.cur / 10, heat: Math.min(1, world.W.glow) }), say: ({ I }) => (Math.abs(I) < 0.01 ? ["Ток жоқ", "Көк ұшқындар – еркін электрондар. Олар иондардың арасында бет-бетімен қозғалады."] : ["Электрондар бір жаққа ағып барады", "Өріс оларды ығыстырады, бұл – электр тогы. Жолай иондарға соғылып, спиральді қыздырады."]) },
+  { tab: "toast", at: () => [0, 1.35, 0.5], shift: [0, 60], size: 0.6, room: wireRoom, data: () => ({ I: world.W.cur / 10, heat: Math.min(1, world.W.glow) }), say: ({ I }) => (Math.abs(I) < 0.01 ? ["Ток жоқ", "Көк ұшқындар – еркін электрондар. Олар иондардың арасында бет-бетімен қозғалады."] : ["Электрондар бір жаққа ағып барады", "Өріс оларды ығыстырады, бұл – электр тогы. Жолай иондарға соғылып, спиральді қыздырады."]) },
 ];
 ui.start({ font: ["700 18px Geist"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); createDive(ui, world.stage, DOORS, sound); return world; }, tick(dt) { const g = ui.tick(dt); move(g); sync(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

@@ -54,6 +54,6 @@ function readings() {
 }
 /* «Ішіне кіру» есіктері */
 const DOORS = [
-  { tab: "neon", at: () => [0, 1.9, 0.2], room: atomRoom, data: () => ({ gas: S.gas, hit: world.W.glow, color: GAS[S.gas].color }), say: ({ hit }) => (hit < 0.02 ? [`${GAS[S.gas].name} атомы`, "Ортасында ядро, айналасында электрондар. Газ тығыз кезде оған жылдам электрон жете алмайды."] : [`${GAS[S.gas].name} атомы жарқырап тұр`, "Жылдам электрон соғылып, атомның электронын жоғары деңгейге көтереді. Ол қайтып түскенде жарық шығады."]) },
+  { tab: "neon", at: () => [0, 1.9, 0.2], size: 1, room: atomRoom, data: () => ({ gas: S.gas, hit: world.W.glow, color: GAS[S.gas].color }), say: ({ hit }) => (hit < 0.02 ? [`${GAS[S.gas].name} атомы`, "Ортасында ядро, айналасында электрондар. Газ тығыз кезде оған жылдам электрон жете алмайды."] : [`${GAS[S.gas].name} атомы жарқырап тұр`, "Жылдам электрон соғылып, атомның электронын жоғары деңгейге көтереді. Ол қайтып түскенде жарық шығады."]) },
 ];
 ui.start({ font: ["700 18px Scada"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); createDive(ui, world.stage, DOORS, sound); return world; }, tick(dt) { const g = ui.tick(dt); move(g); sync(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

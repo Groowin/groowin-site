@@ -100,7 +100,7 @@ function readings() {
 }
 /* «Ішіне кіру» есіктері */
 const DOORS = [
-  { tab: "kin", at: () => [0.1, 1.5, 0.6], shift: [0, 84], room: gasRoom, data: () => ({ T: world.W.T, kind: world.W.kind, dense: world.W.count / 40 }), say: ({ T }) => [`Газдың іші, ${Math.round(T)} К`, "Молекулалар үздіксіз соқтығысып ұшады. Көгі баяу, қызылы жылдам. Қабырғаға тиген әр соққы қысым туғызады."] },
-  { tab: "hor", at: () => [0, 1.75, 0.3], shift: [0, 96], room: gasRoom, data: () => ({ T: world.W.Tf, dense: 0.6 }), say: ({ T }) => [`Газдың іші, ${Math.round(T)} К`, "Молекулалар үздіксіз соқтығысып ұшады. Көгі баяу, қызылы жылдам. Қабырғаға тиген әр соққы қысым туғызады."] },
+  { tab: "kin", at: () => [0.1, 1.5, 0.6], shift: [0, 84], size: 0.9, room: gasRoom, data: () => ({ T: world.W.T, kind: world.W.kind, dense: world.W.count / 40 }), say: ({ T }) => [`Газдың іші, ${Math.round(T)} К`, "Молекулалар үздіксіз соқтығысып ұшады. Көгі баяу, қызылы жылдам. Қабырғаға тиген әр соққы қысым туғызады."] },
+  { tab: "hor", at: () => [0, 1.75, 0.3], shift: [0, 96], size: 0.6, room: gasRoom, data: () => ({ T: world.W.Tf, dense: 0.6 }), say: ({ T }) => [`Газдың іші, ${Math.round(T)} К`, "Молекулалар үздіксіз соқтығысып ұшады. Көгі баяу, қызылы жылдам. Қабырғаға тиген әр соққы қысым туғызады."] },
 ];
 ui.start({ font: ["700 18px Cuprum"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); createDive(ui, world.stage, DOORS, sound); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

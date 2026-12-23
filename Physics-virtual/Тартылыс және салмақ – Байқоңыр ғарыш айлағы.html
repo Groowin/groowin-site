@@ -230,7 +230,7 @@ function createStage(canvas, o = {}) {
   /* adapt: кадрлар баяуласа, сурет дәлдігі сатылап түседі (әлсіз компьютерде де қозғалыс тегіс) */
   const SLOW_MS = 34, FRAMES = 30, LOWEST = 0.6, pace = { last: 0, sum: 0, n: 0 }, keepPace = () => { const now = performance.now(), gap = now - pace.last; pace.last = now; if (gap > 1000) return; pace.sum += gap; if (++pace.n < FRAMES) return; const slow = pace.sum / pace.n > SLOW_MS, ratio = renderer.getPixelRatio(); pace.sum = pace.n = 0; if (slow && ratio > LOWEST) renderer.setPixelRatio(Math.max(LOWEST, ratio * 0.8)); };
   return {
-    scene, camera, renderer, view, key,
+    scene, camera, renderer, view, key, keepPace,
     /* side — оң жақта карточка жауып тұрған ен: көрініс қалған бөліктің ортасына жылжиды */
     resize(w, h, side = 0) { Object.assign(view, { w, h, free: (w - side) / h }); renderer.setSize(w, h, false); camera.aspect = w / h; if (side) camera.setViewOffset(w, h, side / 2, 0, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); if (view.shown) renderer.render(scene, camera); },
     look(v) { view.goal = v; }, rotate(dx, dy) { view.goal = null; view.theta = clamp(view.theta - dx * 0.006, -lim.theta, lim.theta); view.phi = clamp(view.phi - dy * 0.006, ...lim.phi); }, zoom(f) { view.goal = null; view.zoom = clamp(view.zoom * f, ...lim.zoom); },
