@@ -95,4 +95,4 @@ function readings() {
   if (t === "gain") { const s = share(S.hot, S.cold); ui.tag("q1", at(-2.3, 2.95, 0), `Q₁ = 1000 Дж, ${deg(S.hot)}`, RED); ui.tag("aa", at(WHEEL[0] + 0.95, 3.45, 0), `A = ${joule(s.A)}`, GREEN); ui.tag("q2", at(2.35, 2.2, 0), `Q₂ = ${joule(s.Q2)}, ${deg(S.cold)}`, BLUE); }
   if (t === "fridge") { ui.tag("bk", at(1.78, 3.35, 0), `тор ${deg(S.back)}`, RED); ui.tag("wk", at(PUMP[0], 0.08, 0.6), S.spin > 0.5 ? `жұмыс ${watt(S.Q1 - S.Q2)}` : "компрессор", GREEN); }
 }
-ui.start({ font: ["700 18px Vollkorn"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
+ui.start({ font: ["600 18px Oswald"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
