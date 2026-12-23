@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("поршень бекітілсе бар жылу ішкі энергияға кетеді", () => { const r = M.firstLaw("fixed", 1000); assert.equal(r.A, 0); near(r.dU, 1000, 1e-9); near(r.T, 420, 0.01); });
+test("поршень еркін болса Q = ΔU + A, жұмыс pΔV-ға тең", () => { const r = M.firstLaw("free", 1000); near(r.dU + r.A, 1000, 1e-9); near(r.A, 100000 * (r.V - 10) / 1000, 1e-6); near(r.A / r.Q, 2 / 7, 1e-9); });
+test("оқшауланған газды қысса қызады, кеңейтсе суиды", () => { const a = M.firstLaw("sealed", 0, 5), b = M.firstLaw("sealed", 0, 14); near(a.T, 395.9, 0.2); assert.ok(a.A < 0 && b.A > 0 && b.T < 300); near(a.dU + a.A, 0, 1e-9); });
+const press = (time, ratio) => { let T = M.ROOM, V = 1, top = T; const n = 200, end = 1 / ratio; for (let i = 1; i <= n; i++) { const w = 1 - (1 - end) * i / n; T = M.squeeze(T, V, w, time / n); V = w; top = Math.max(top, T); } return top; };
+test("ауа шақпағы: тез басса мақта тұтанады, баяу басса тұтанбайды", () => { assert.ok(press(0.2, 15) > M.COTTON); assert.ok(press(5, 15) < M.COTTON, `${press(5, 15)}`); assert.ok(press(0.2, 3) < M.COTTON); });
+test("тактілер реті: сору, сығу, жұмыс жүрісі, шығару", () => { assert.deepEqual([0.5, 1.5, 2.5, 3.5, 4.5].map((k) => M.tactOf(k * Math.PI)), ["suck", "press", "burn", "out", "suck"]); assert.equal(M.tactOf(-0.5), "out"); near(M.pinY(0) - M.pinY(Math.PI), 2 * M.CRANK, 1e-9); });
+test("ең үлкен ПӘК: 550 °C пен 30 °C арасында 63 %", () => { near(M.carnot(823, 303), 0.632, 0.001); const s = M.share(823, 303); near(s.A + s.Q2, s.Q1, 1e-9); });
+test("тоңазытқыш: Q₁ = Q₂ + A, іші суып, арты жылиды; тоқтаса бәрі теңеседі", () => { let s = { box: M.ROOM, back: M.ROOM }; for (let i = 0; i < 1200; i++) s = M.fridge(s, M.CRANK_W, 0.05); near(s.Q1, s.Q2 + s.work, 1e-9); assert.ok(s.box < 283 && s.back > 303, `${s.box} ${s.back}`); for (let i = 0; i < 2400; i++) s = M.fridge(s, 0, 0.05); near(s.box, M.ROOM, 1); near(s.back, M.ROOM, 1); });
