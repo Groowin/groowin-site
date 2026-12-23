@@ -2,4 +2,4 @@
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
 import { buildLab } from "../ортақ/build.mjs";
-buildLab(dirname(fileURLToPath(import.meta.url)), { title: "Молекулалар және диффузия", place: "Шымкент шайханасы", about: "7–8-сынып физикасы: заттың үш күйі, броундық қозғалыс, диффузия, молекулалардың өзара әсері. Қолмен жұмыс істейтін еркін 3D зертхана.", font: "Wix+Madefor+Display:wght@400;600;700", page: "show.html" });
+buildLab(dirname(fileURLToPath(import.meta.url)), { title: "Молекулалар және диффузия", place: "Шымкент шайханасы", about: "7–8-сынып физикасы: заттың үш күйі, броундық қозғалыс, диффузия, молекулалардың өзара әсері. Қолмен жұмыс істейтін еркін 3D зертхана.", font: "Moderustic:wght@400;600;700", page: "show.html" });

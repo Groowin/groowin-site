@@ -43,4 +43,4 @@ function readings() {
   if (t === "dye") [0, 1].forEach((i) => ui.tag(`t${i}`, at((i ? 1 : -1) * GLASS_X, 0.32, 0.75), deg(S.temp[i]), i ? RED : BROWN));
   if (t === "pair") { const f = between(S.gap); ui.tag("f", at(0, PAIR_Y + 0.95, 0), S.gap > FAR ? "әсер жоқ" : Math.abs(S.gap - 1) < 0.015 ? "тепе-теңдік" : f > 0 ? "тебіледі" : "тартылады", f > 0.05 ? RED : GREEN); ui.tag("r", at(0, 0.4, 0.5), `r = ${plain(S.gap, 2)} r₀`, BROWN); }
 }
-ui.start({ font: ["700 18px Wix Madefor Display"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
+ui.start({ font: ["700 18px Moderustic"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); push(); world.tick(dt, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });
