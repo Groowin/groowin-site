@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("ағын өзгермесе, ЭҚК жоқ; орам екі еселенсе, ЭҚК да екі еселенеді", () => { assert.equal(M.emf(300, 0, 0.1), 0); near(M.emf(600, 0.5, 0.1), 2 * M.emf(300, 0.5, 0.1)); near(M.emf(300, 1, 0.3), 1); });
+test("жақындағанда ағын өседі, алыстағанда кемиді", () => { assert.ok(M.flux(0.2) > M.flux(1)); near(M.flux(0.5), M.flux(-0.5)); });
+const drop = (kind) => { let s = { y: 0, v: 0, t: 0 }; for (let i = 0; i < 2000 && s.y < M.TUBE; i++) s = M.fall(s, kind, 0.01); return s.t; };
+test("пластикте еркін түседі, мыста баяу, кесілген мыста аралық", () => { near(drop("plastic"), Math.sqrt(2 * M.TUBE / M.G), 0.004); assert.ok(drop("copper") > 2.4 && drop("copper") < 2.8); assert.ok(drop("cut") > drop("plastic") && drop("cut") < drop("copper")); });
+test("катушкалы шам кеш жанады, өзекше кіргізілсе, одан да кеш; ажыратқанда екеуі бірге баяу сөнеді", () => { const a = M.lamps({ coil: 0 }, true, 0, 0.5), b = M.lamps({ coil: 0 }, true, 1, 0.5); assert.equal(a.plain, 1); assert.ok(b.coil < a.coil && a.coil < 1); const c = M.lamps({ coil: 1 }, false, 1, 0.5); assert.ok(c.coil > 0.6); near(c.plain, c.coil); });
+test("жылдам айналса, ЭҚК та, жиілік те өседі; таңбасы жарты айналымда ауысады", () => { near(M.peak(10), 2); near(M.hertz(2 * Math.PI), 1); assert.ok(M.wave(1, 5) > 0 && M.wave(1 + Math.PI, 5) < 0); let w = 0; for (let i = 0; i < 900; i++) w = M.turbine(w, 0.5, 1 / 60); near(w, 7, 0.01); });
