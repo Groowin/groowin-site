@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Кітапхана: қабырға сағатының тықылы */
+const library = (a) => { let k = 0; const tick = () => { if (a.ready && !document.hidden) a.burst(k++ % 2 ? 2300 : 1800, 1200, 0.03, 0.018); setTimeout(tick, 1000); }; setTimeout(tick, 400); };
+export function createSound() { const a = createAudio(library); let last = 0; return Object.assign(a, { knob: () => a.tone("triangle", 470, 380, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); }, page() { a.burst(1700, 500, 0.35, 0.12, 0.5); a.burst(900, 300, 0.25, 0.07, 0.5); }, bell(f = 660) { const now = performance.now(); if (now - last > 160) { last = now; a.tone("sine", f, f, 0.6, 0.035); a.tone("sine", f * 2.7, f * 2.7, 0.3, 0.01); } }, boom() { a.burst(110, 30, 1.8, 0.45, 0.6); a.tone("sine", 90, 28, 1.5, 0.2); }, done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }

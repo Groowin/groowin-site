@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Мұражай залы: алыстан естілетін жаңғырық */
+const gallery = (a) => { const hall = () => { if (a.ready && !document.hidden) { const f = [196, 247, 294, 330][Math.floor(Math.random() * 4)]; a.tone("sine", f, f, 3.4, 0.008); a.tone("sine", f * 1.5, f * 1.5, 3, 0.004, 0.6); } setTimeout(hall, 4600); }; setTimeout(hall, 500); };
+export function createSound() { const a = createAudio(gallery); let last = 0; return Object.assign(a, { knob: () => a.tone("triangle", 470, 380, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); a.tone("square", 220, 140, 0.03, 0.03); }, chime(f = 660) { const now = performance.now(); if (now - last > 200) { last = now; a.tone("sine", f, f, 0.5, 0.035); a.tone("sine", f * 2, f * 2, 0.3, 0.012); } }, boom() { a.burst(90, 26, 2.6, 0.5, 0.6); a.tone("sine", 80, 24, 2.2, 0.25); }, done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }
