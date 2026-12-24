@@ -3561,7 +3561,6 @@ function openAvatarPicker(after) {
   ok.onclick = () => { saveAvatar(avMake(cur.e, cur.c)); SFX.ok(); close(); after && after(); }; no.onclick = () => { close(); after && after(); };
   rnd.onclick = () => { const all = [...AV_SK, ...AV_E, ...AV_M]; cur.e = all[Math.floor(Math.random() * all.length)]; cur.c = Math.floor(Math.random() * AV_C.length); SFX.pop(); paint(); }; acts.append(ok, rnd, no); box.append(pv, grid, cols, acts); paint();
 }
-if ($('meAv')) $('meAv').onclick = e => { e.stopPropagation(); if (matchMedia('(max-width:760px)').matches) go('account'); else openAvatarPicker(); };
 
 // ===== Хабарландырулар =====
 let meRole = '', isOwner = false, isAdmin = false, isStaff = false, meName = '', newsTimer = null, newsCache = [], nKindTab = 'all', stuCache = [];
@@ -3667,7 +3666,7 @@ if (ls.get('sideCollapsed')) { $('app').classList.add('collapsed'); $('sideBtn')
   function mmOpen() {
     mm.replaceChildren(); tipHide();
     const h = document.createElement('div'); h.className = 'mmh';
-    const av = document.createElement('span'); av.className = 'av'; av.textContent = $('meAv').textContent;
+    const av = document.createElement('span'); av.className = 'av'; av.append(...[...$('meAv').childNodes].map(n => n.cloneNode(true))); av.style.cssText = $('meAv').style.cssText;
     const mt = document.createElement('span'); mt.className = 'mt'; const st = document.createElement('strong'), sm = document.createElement('small'); st.textContent = $('meNm').textContent; sm.textContent = $('meRl').textContent; mt.append(st, sm); h.append(av, mt); mm.appendChild(h);
     const add = (t, f, k, cls) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); if (cls) b.className = cls; b.append(t); if (k) { const x = document.createElement('kbd'); x.textContent = k; b.appendChild(x); } b.onclick = () => { mmClose(); f(); }; mm.appendChild(b); };
     add('Менің аккаунтым', () => go('account'));
