@@ -44,3 +44,6 @@ if ($("fly").checked) (window.requestIdleCallback || setTimeout)(() => FLIGHT.re
 /* Зертхана ішіндегі «Тақырыптар» сілтемесі бұл бетті iframe ішінде ашса, сыртқы бет тізімге қайтады */
 addEventListener("message", (e) => { if (e.data === "alaqan-home" && e.source === $("frame").firstChild?.contentWindow) $("back").click(); });
 if (window.parent !== window) window.parent.postMessage("alaqan-home", "*");
+/* Хабқа қайту батырмасы тек Groowin хабынан (не оның қосымшасынан) кіргенде шығады; тікелей ашқанда және сабақ режимінің ішінде көрінбейді */
+const fromHub = () => { if (window.parent !== window) return false; if (/GroowinApp/.test(navigator.userAgent)) return true; try { const r = new URL(document.referrer); return r.origin === location.origin && r.pathname.startsWith("/Groowin-hub/"); } catch { return false; } };
+if (fromHub()) document.querySelectorAll(".hub").forEach((a) => { a.hidden = false; });
