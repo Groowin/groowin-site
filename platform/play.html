@@ -280,6 +280,7 @@ function onState(s) {
     if (curQ !== s.qi || lastPh !== 'q') { curQ = s.qi; picked = -1; lastPh = 'q'; question(s); }
     return;
   }
+  if (s.ph === 'hold') { if (lastPh === 'hold' && curQ === s.qi) return; lastPh = 'hold'; curQ = s.qi; paused = false; m.classList.remove('pz-on'); clearInterval(tmr); waitScreen(picked >= 0 ? 'Болжамың қабылданды' : 'Талқылау', s.ms || ''); return; }
   if (s.ph === 'rev') {
     if (lastPh === 'rev' && curQ === s.qi) return;
     lastPh = 'rev'; curQ = s.qi; paused = false; m.classList.remove('pz-on'); clearInterval(tmr); result(s); return;
@@ -289,7 +290,7 @@ function onState(s) {
 
 function question(s) {
   const top = el('div', 'top'), tm = el('div', 'tm', String(s.dur)), bar = el('div', 'bar'), fill = el('i'); bar.appendChild(fill);
-  top.append(tm, bar, el('span', 'mute', s.qi < s.n ? (s.qi + 1) + '/' + s.n : 'Қайталау'));
+  top.append(tm, bar, el('span', 'mute', s.lb || (s.qi < s.n ? (s.qi + 1) + '/' + s.n : 'Қайталау')));
   const q = el('div', 'q', s.t), opts = el('div', 'opts');
   const nodes = [top]; const tt = teamTag(); if (tt) nodes.push(tt); nodes.push(q);
   if (s.img) { const im = document.createElement('img'); im.className = 'img'; im.src = s.img; im.alt = ''; nodes.push(im); }
