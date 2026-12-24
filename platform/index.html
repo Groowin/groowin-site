@@ -1285,6 +1285,13 @@ html[data-theme=light] .ai-f textarea{background:#fff}
 #aiNudge button{font:inherit;font-size:.82rem;border-radius:11px;border:1px solid rgba(170,200,255,.4);background:rgba(77,124,255,.18);color:var(--ink);padding:6px 11px;cursor:pointer}
 #aiNudge button.go2{background:linear-gradient(90deg,#3b6bff,#19b0dd);color:#fff;border:0;font-weight:700}
 #aiNudge button.x{padding:6px 8px;opacity:.7}
+#aiNudge.tale{flex-wrap:wrap;overflow:hidden;width:min(340px,calc(100vw - 32px));box-sizing:border-box}#aiNudge.tale .pic{flex:0 0 100%;height:132px;margin:-12px -14px 2px;width:calc(100% + 28px);flex-basis:calc(100% + 28px);background:#8FA0A0 50% 62%/cover}
+#aiNudge.tale .col{flex:1;min-width:0}#aiNudge.tale .tx b{display:block;font-size:1rem;margin-bottom:2px}#aiNudge.tale .tx span{display:block}#aiNudge.tale .ai-row{display:flex;flex-wrap:wrap;gap:8px}#aiNudge.tale button{min-height:40px;padding:8px 14px;font-size:.9rem}
+#aiNudge button.go2:focus-visible,#aiNudge.tale button:focus-visible{outline:3px solid var(--sun,#ffc83d);outline-offset:2px}
+#taleVeil{position:fixed;inset:0;z-index:100004;background:#1b2b36 center/cover;opacity:0;transition:opacity .6s ease;pointer-events:none}#taleVeil.on{opacity:1;pointer-events:auto}
+#decorBtn.taleHit{animation:taleHit .8s ease-in-out 9;outline:3px solid #FFC83D;outline-offset:3px;position:relative;z-index:2}
+@keyframes taleHit{50%{outline-color:transparent;box-shadow:0 0 0 12px rgba(255,200,61,.45);transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){#decorBtn.taleHit{animation:none}#taleVeil{transition:none}}
 .aiHit{animation:aiPulse 1.2s ease 3;outline:3px solid var(--sun);outline-offset:2px;border-radius:14px}
 @keyframes aiPulse{50%{box-shadow:0 0 0 10px rgba(255,200,61,.35)}}
 @media (max-width:560px){#aiPanel{right:8px;left:8px;width:auto;bottom:calc(80px + env(safe-area-inset-bottom));height:calc(100vh - 100px)}}
@@ -11123,14 +11130,48 @@ addEventListener('load', () => { try { const r = document.getElementById('pdSvg'
     row.append(y, l, x); const col = el('div', 'col'); col.append(tx, row); b.append(av, col); document.body.append(b);
     setTimeout(hideNudge, 30000);
   }
+  // ---- Ертегі режимін бір рет ұсыну: қосып көру → баптаудағы орнын көрсету ----
+  const TK = 'taleAsk'; // '' | '1'..'3' (жауапсыз қалған рет саны) | 'done'
+  function taleBubble(text, sub, btns, pic, ms) {
+    hideNudge(); const b = el('div'); b.id = 'aiNudge'; b.className = 'tale'; b.setAttribute('role', 'status');
+    if (pic) { const i = el('div', 'pic'); i.style.backgroundImage = 'url("' + pic + '")'; i.setAttribute('aria-hidden', 'true'); b.append(i); }
+    const av = el('div', 'av'), tx = el('div', 'tx'), row = el('div', 'ai-row'), col = el('div', 'col'); av.innerHTML = PANDA; tx.append(el('b', '', text), el('span', '', sub));
+    btns.forEach(([t, c, f]) => { const k = el('button', c, t); k.type = 'button'; k.onclick = () => { hideNudge(); f && f(); }; row.append(k); });
+    col.append(tx, row); b.append(av, col); document.body.append(b); if (ms) setTimeout(() => { if (b.isConnected) b.remove(); }, ms); return b;
+  }
+  const taleQuiet = () => !document.querySelector('.qh-modal,dialog[open],#fpw,#aiNudge') && !$('app').hidden && !(g('aiPanel') && !g('aiPanel').hidden) && $('stage').hidden && $('qzHost').hidden && !document.hidden && !(typeof lessonRun !== 'undefined' && lessonRun) && curView !== 'viewer' && curView !== 'room' && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
+  const TPIC = () => 'tale/valley-' + ({ winter: 'w', spring: 's', autumn: 'a' }[window.taleSeason ? taleSeason() : ''] || 'd') + '.webp';
+  async function taleTry() {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = n => new Promise(q => setTimeout(q, n)), v = el('div'); v.id = 'taleVeil'; v.style.backgroundImage = 'url("' + TPIC() + '")'; document.body.append(v);
+    try {
+      await wait(30); v.classList.add('on'); await wait(still ? 60 : 620); ls.set('decor', 'tale'); applyDecor(); go('home'); scrollTo(0, 0); try { SFX.fan(); } catch { }
+      for (let i = 0; i < 40 && !(window.taleMap && $('taleCss') && $('taleCss').sheet && document.querySelector('.tmap')); i++) await wait(100);
+      await wait(still ? 60 : 900);
+    } finally { v.classList.remove('on'); setTimeout(() => v.remove(), 900); }
+    await wait(2200); if (decorMode() === 'tale') taleBubble('Ертегі режимі қосылды ✨', 'Мұны кез келген уақытта баптаудан өзгерте аласың. Қай жерде екенін көрсетейін бе?', [['Көрсету', 'go2', taleShow], ['Керек емес', '', null]], '', 60000);
+  }
+  function taleShow() {
+    go('account'); const b = $('decorBtn'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, to = () => { if (curView === 'account') b.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); };
+    setTimeout(to, 350); setTimeout(() => { to(); b.classList.remove('taleHit'); void b.offsetWidth; b.classList.add('taleHit'); try { b.focus({ preventScroll: true }); } catch { } }, 1200);
+    const off = () => { b.classList.remove('taleHit'); b.removeEventListener('click', off); }; b.addEventListener('click', off); setTimeout(off, 9000);
+  }
+  function taleOffer() {
+    const a = ls.get(TK) || '0'; if (a === 'done' || +a >= 3 || decorMode() === 'tale' || ls.get('gwAiNgOff') === '1') return; let n = 0;
+    const t = setInterval(() => {
+      if (++n > 200 || $('app').hidden || decorMode() === 'tale') return clearInterval(t); if (!taleQuiet()) return; clearInterval(t); ls.set(TK, String(+a + 1));
+      taleBubble('Ертегі режимі жаңарды 🏔', 'Бүкіл сайт 3D алқапқа айналады. Қосайын ба, сынап көресің бе?', [['Иә, қосып көр', 'go2', () => { ls.set(TK, 'done'); taleTry(); }], ['Керек емес', '', () => ls.set(TK, 'done')]], TPIC(), 60000);
+    }, 1500);
+  }
+  window.taleOffer = taleOffer;
   function maybeNudge() {
+    if (g('aiNudge')) return;
     if (!isStaff || ls.get('gwAiNgOff') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches && false) return;
     const s = nst(); if (s.day === dayK()) return; if (!g('aiPanel').hidden) return;
     const n = pickNudge(); if (!n) return; ls.set(NK, JSON.stringify({ day: dayK(), id: n.id })); showNudge(n);
   }
 
   window.aiOpenChat = id => { if (!built) build(); const p = g('aiPanel'); if (p.hidden) g('aiFab').click(); openChat(id); };
-  window.aiInit = () => { setTimeout(() => { try { maybeNudge(); } catch { } }, 9000); if (!isStaff) { const f = g('aiFab'); if (f) f.hidden = true; return; } if (!built) build(); const p = g('aiPanel'); g('aiFab').hidden = !p.hidden; g('aiAdm').hidden = !isAdmin; memLoad(); if (firstTime()) setTimeout(() => { if (firstTime() && p.hidden) { g('aiFab').click(); ls.set(WK(), '1'); } }, 2500); };
+  window.aiInit = () => { setTimeout(() => { try { taleOffer(); } catch { } }, 1200); setTimeout(() => { try { maybeNudge(); } catch { } }, 9000); if (!isStaff) { const f = g('aiFab'); if (f) f.hidden = true; return; } if (!built) build(); const p = g('aiPanel'); g('aiFab').hidden = !p.hidden; g('aiAdm').hidden = !isAdmin; memLoad(); if (firstTime()) setTimeout(() => { if (firstTime() && p.hidden) { g('aiFab').click(); ls.set(WK(), '1'); } }, 2500); };
 })();
 
 // ===== Брендтің маусымдық безендірілуі (автоматты, батырмасыз) =====
