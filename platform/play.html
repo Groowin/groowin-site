@@ -112,6 +112,21 @@ html[data-ps=retro] .go{color:#04210E}
 #pset .ch button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 #pset .sw button{width:30px;height:30px;padding:0;border-radius:50%;background:var(--c)}#pset .sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
 #psb{background:none;border:0;color:var(--mute);font-size:1.2rem;cursor:pointer;margin-left:8px}
+/* Сапар: Ертегі кейпі (мұғалім экраны Ертегіде болса) және кідіріс */
+@font-face{font-family:TaleSerif;font-weight:400 700;font-display:swap;src:url(tale/lora-cyrillic-ext.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F}
+@font-face{font-family:TaleSerif;font-weight:400 700;font-display:swap;src:url(tale/lora-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:TaleSerif;font-weight:400 700;font-display:swap;src:url(tale/lora-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+2122}
+html[data-th=dala][data-th]{--bg:#1B1A20;--surf:#F3E8CC;--ink:#FFF8EC;--mute:#E6D9C4;--line:rgba(227,178,84,.4);--accent:#0F666E;--ok:#8FD6A6;--bad:#FFB3A6}
+html[data-th=dala] body::before{background:linear-gradient(180deg,rgba(14,14,20,.66),rgba(14,14,20,.42) 45%,rgba(14,14,20,.78)),url(tale/dala-m.webp) center/cover;animation:none}
+html[data-th=dala]{background:var(--bg)}html[data-th=dala] body{background:transparent}html[data-th=dala] .big{color:#F3CE84}
+html[data-th=dala] :is(h1,.q,.res,.pts,.big){font-family:TaleSerif,Georgia,serif}
+html[data-th=dala] .q{padding:16px 18px;border-radius:14px;background:radial-gradient(120% 120% at 50% 40%,#F6ECD2,#EBDCB8 75%,#DCC89B);color:#2B2116;border:0;box-shadow:inset 0 0 26px rgba(128,86,30,.28),0 14px 26px -14px #000}
+html[data-th=dala] .opt{background:linear-gradient(#F8F0DB,#EBDDBB);color:#2B2116;border:0;box-shadow:inset 0 0 0 1px rgba(120,84,36,.45),0 8px 14px -8px #000}
+html[data-th=dala] .opt>span:first-child{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 3px rgba(0,0,0,.18)}
+html[data-th=dala] .opt.pick{outline:3px solid #E3B254;box-shadow:0 0 20px rgba(255,208,110,.6)}
+html[data-th=dala] .center{background:rgba(20,18,24,.74);border-radius:18px;padding:26px 22px;flex:none;width:100%;box-sizing:border-box;margin:auto 0}
+html[data-th=dala] input{background:#FBF4E2;color:#2B2116}html[data-th=dala] #pset{--surf:#23212A}
+.pz-on .opts,.pz-on .q{filter:blur(9px)}.pz-on .tm{opacity:.5}
 </style>
 </head>
 <body>
@@ -150,7 +165,7 @@ async function detectAcct() {
     if (acct) { try { const r2 = await c.from('profiles').select('avatar').eq('id', uid).single(); if (r2.data && r2.data.avatar) acct.av = r2.data.avatar; } catch {} }
   } catch {}
 }
-let sb = null, ch = null, code = '', name = '', gotState = false, curQ = -1, picked = -1, endAt = 0, tmr = null, helloTimer = null, lastPh = '', done = false;
+let sb = null, ch = null, code = '', name = '', gotState = false, curQ = -1, picked = -1, endAt = 0, paused = false, tmr = null, helloTimer = null, lastPh = '', done = false;
 
 // ===== Толық экран және басқа бетке өтуді бақылау =====
 const fsEl = document.documentElement;
@@ -249,7 +264,7 @@ function end(title, text, kicked) {
 }
 
 function onState(s) {
-  if (!s || done) return; gotState = true; paintFS();
+  if (!s || done) return; gotState = true; paintFS(); if (s.th) document.documentElement.dataset.th = s.th; else delete document.documentElement.dataset.th;
   if (s.tm && s.tm[myId] !== undefined) myTeam = s.tm[myId]; else if (s.r && s.r[myId] && s.r[myId].t !== undefined && s.r[myId].t >= 0) myTeam = s.r[myId].t;
   if (s.g === 'spy') return spyScreen(s);
   if (s.g === 'croc') return crocScreen(s);
@@ -261,20 +276,20 @@ function onState(s) {
   if (s.ph === 'lobby') { if (lastPh !== 'lobby') { lastPh = 'lobby'; curQ = -1; waitScreen('Сен кірдің!', 'Мұғалім квизді бастағанша күт. Атың экранда көрінеді.'); } return; }
   if (dq && s.ph !== 'lobby') { lastPh = s.ph; if (!$('warn').hidden) return; showDq(); return; }
   if (s.ph === 'q') {
-    endAt = Date.now() + (typeof s.left === 'number' ? s.left : s.dur * 1000);
+    paused = !!s.pz; m.classList.toggle('pz-on', paused); endAt = Date.now() + (typeof s.left === 'number' ? s.left : s.dur * 1000);
     if (curQ !== s.qi || lastPh !== 'q') { curQ = s.qi; picked = -1; lastPh = 'q'; question(s); }
     return;
   }
   if (s.ph === 'rev') {
     if (lastPh === 'rev' && curQ === s.qi) return;
-    lastPh = 'rev'; curQ = s.qi; clearInterval(tmr); result(s); return;
+    lastPh = 'rev'; curQ = s.qi; paused = false; m.classList.remove('pz-on'); clearInterval(tmr); result(s); return;
   }
   if (s.ph === 'end') { lastPh = 'end'; clearInterval(tmr); final(s); }
 }
 
 function question(s) {
   const top = el('div', 'top'), tm = el('div', 'tm', String(s.dur)), bar = el('div', 'bar'), fill = el('i'); bar.appendChild(fill);
-  top.append(tm, bar, el('span', 'mute', (s.qi + 1) + '/' + s.n));
+  top.append(tm, bar, el('span', 'mute', s.qi < s.n ? (s.qi + 1) + '/' + s.n : 'Қайталау'));
   const q = el('div', 'q', s.t), opts = el('div', 'opts');
   const nodes = [top]; const tt = teamTag(); if (tt) nodes.push(tt); nodes.push(q);
   if (s.img) { const im = document.createElement('img'); im.className = 'img'; im.src = s.img; im.alt = ''; nodes.push(im); }
@@ -283,7 +298,7 @@ function question(s) {
     const box = el('div', 'numin'), inp = document.createElement('input'), sendB = el('button', 'go', 'Жіберу');
     inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.placeholder = s.u ? 'Жауап, ' + s.u : 'Жауап (сан)'; inp.maxLength = 16; inp.setAttribute('aria-label', 'Жауап');
     const sendNum = () => {
-      if (picked >= 0 || Date.now() > endAt + 500) return;
+      if (paused || picked >= 0 || Date.now() > endAt + 500) return;
       const v = parseFloat(inp.value.trim().replace(',', '.')); if (!Number.isFinite(v)) { status.textContent = 'Сан жаз, мысалы 12,5'; return; }
       picked = 0; inp.disabled = true; sendB.disabled = true;
       ch.send({ type: 'broadcast', event: 'ans', payload: { id: myId, qi: s.qi, v } });
@@ -296,7 +311,7 @@ function question(s) {
     const b = el('button', 'opt'); b.type = 'button'; b.style.setProperty('--c', COL[k]);
     const sh = el('span'); sh.innerHTML = shape(k); b.append(sh, el('span', '', v));
     b.onclick = () => {
-      if (picked >= 0 || Date.now() > endAt + 500) return;
+      if (paused || picked >= 0 || Date.now() > endAt + 500) return;
       picked = k; opts.querySelectorAll('.opt').forEach((x, i) => { x.disabled = true; if (x !== b) x.classList.add('dim'); else x.classList.add('pick'); });
       ch.send({ type: 'broadcast', event: 'ans', payload: { id: myId, qi: s.qi, c: k } });
       status.textContent = 'Жауап қабылданды. Басқалар жауап бергенше күт.'; if (navigator.vibrate) navigator.vibrate(30);
@@ -305,7 +320,10 @@ function question(s) {
   });
   nodes.push(opts, status); draw(...nodes);
   clearInterval(tmr);
+  let pzMsg = false;
   tmr = setInterval(() => {
+    if (paused) { if (picked < 0 && !pzMsg) { pzMsg = true; status.textContent = 'Кідіріс. Мұғалім жалғастырғанша күт.'; } return; }
+    if (pzMsg) { pzMsg = false; if (picked < 0) status.textContent = ''; }
     const left = endAt - Date.now(), sec = Math.max(0, Math.ceil(left / 1000));
     tm.textContent = sec; fill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / (s.dur * 1000))) + ')';
     if (left <= 0) { clearInterval(tmr); opts.querySelectorAll('.opt,input,button').forEach(x => x.disabled = true); if (picked < 0) status.textContent = 'Уақыт бітті.'; }
@@ -320,6 +338,7 @@ function result(s) {
   if (r.ok) c.append(el('p', 'pts', '+' + r.pts + ' ұпай'));
   if (!r.ok && s.k === 'num' && s.a !== undefined && s.a !== null) c.append(el('p', 'mute', 'Дұрыс жауап: ' + fmtNum(s.a) + (s.u ? ' ' + s.u : '')));
   if (s.ts && myTeam >= 0) { const order = s.ts.map((v, i) => i).sort((a, b) => s.ts[b] - s.ts[a]); c.append(el('p', 'mute', 'Командаң (' + TNAME[myTeam] + '): ' + (order.indexOf(myTeam) + 1) + '-орын, ' + s.ts[myTeam] + ' ұпай')); }
+  if (s.ms) c.append(el('p', '', s.ms));
   c.append(el('p', 'mute', 'Барлығы: ' + r.score + ' ұпай'), el('p', '', r.rank + '-орын'), el('p', 'mute', 'Келесі сұрақты күт…'));
   draw(c);
   if (navigator.vibrate) navigator.vibrate(r.ok ? 40 : [60, 40, 60]);
