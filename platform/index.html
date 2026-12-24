@@ -2118,7 +2118,7 @@ html[data-decor=tale] #rankBody td:first-child{font-size:1.25rem;text-align:cent
 @media (prefers-reduced-motion:no-preference){.lm-owl{animation:owlBob 1.2s ease-in-out infinite}}
 @media (max-width:700px){.lm-n{width:80px}.lm-n img{width:58px;height:58px}.lm-n.cur img{width:72px;height:72px}.lm-l{font-size:.66rem;max-width:80px}.lm-owl{width:48px;height:48px}}
 </style>
-<script>try{if(localStorage.getItem('decor')==='tale')document.write('<link rel="stylesheet" id="taleCss" href="tale/tale.css?v=2"><link rel="stylesheet" id="gamesCss" href="tale/games.css?v=2">')}catch(e){}</script>
+<script>try{if(localStorage.getItem('decor')==='tale')document.write('<link rel="stylesheet" id="taleCss" href="tale/tale.css?v=3"><link rel="stylesheet" id="gamesCss" href="tale/games.css?v=2">')}catch(e){}</script>
 </head>
 <body>
 <div id="bootFx" hidden aria-hidden="true"><img src="img/frost.webp" alt=""><b>Groowin</b><span>Жүктелуде…</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -4422,14 +4422,14 @@ function loadSapar() {
   css('taleCss', 'tale/tale.css?v=' + TALE_V); css('gamesCss', 'tale/games.css?v=' + GAMES_V); css('saparCss', 'sapar/sapar.css?v=' + SAPAR_V);
   return saparP = js('sapar/data.js?v=' + SAPAR_V).then(() => js('sapar/modes.js?v=' + SAPAR_V)).then(() => js('sapar/sapar.js?v=' + SAPAR_V)).catch(e => { saparP = null; throw e; });
 }
-const WALK_V = '1'; let walkP = null, walkBusy = false;
+const WALK_V = '2'; let walkP = null, walkBusy = false;
 async function walkOpen(o) { // 3D сапар: картаның жолымен жүру (walk/)
   if (walkBusy || document.querySelector('.wk')) return; walkBusy = true;
   try { if (!$('walkCss')) await new Promise((ok, no) => { const l = document.createElement('link'); l.id = 'walkCss'; l.rel = 'stylesheet'; l.href = 'walk/walk.css?v=' + WALK_V; l.onload = ok; l.onerror = () => { l.remove(); no(new Error('css')); }; document.head.appendChild(l); }); walkP = walkP || import(new URL('walk/walk.js?v=' + WALK_V, location.href).href); await (await walkP).open(o); }
   catch (e) { console.warn(e); walkP = null; notify('3D сапар ашылмады. Интернетті тексеріп, қайта бас.', 'err'); } finally { walkBusy = false; }
 }
 window.walkOpen = walkOpen;
-function walkHome() { const st = isStaff, P = [['play', st ? 'play' : 'room', st ? 'Ойын-сауық' : 'Оқу бөлмесі'], ['hw', 'hw', 'Үй тапсырмасы'], ['mats', st ? 'mats' : 'news', st ? 'Материалдар' : 'Хабарландыру'], ['quiz', st ? 'quiz' : 'path', st ? 'Викторина' : 'Менің жолым'], ['plan', 'plan', 'Жоспар'], ['physics', 'physics', 'Физика'], ['library', 'library', 'Кітапхана'], ['lessons', st ? 'lessons' : 'math', st ? 'Сабақ жоспары' : 'Математика']]; return walkOpen({ title: 'Дала сапары', stops: P.map(p => ({ key: p[0], t: p[2] })), edit: st, onGo: i => go(P[i][1]) }); }
+function walkHome() { const st = isStaff, P = [['play', st ? 'play' : 'room', st ? 'Ойын-сауық' : 'Оқу бөлмесі'], ['hw', 'hw', 'Үй тапсырмасы'], ['mats', st ? 'mats' : 'news', st ? 'Материалдар' : 'Хабарландыру'], ['quiz', st ? 'quiz' : 'path', st ? 'Викторина' : 'Менің жолым'], ['plan', 'plan', 'Жоспар'], ['physics', 'physics', 'Физика'], ['library', 'library', 'Кітапхана'], ['lessons', st ? 'lessons' : 'math', st ? 'Сабақ жоспары' : 'Математика']]; return walkOpen({ title: 'Дала сапары', stops: P.map(p => ({ key: p[0], sec: p[2] })), edit: st, onGo: i => go(P[i][1]) }); }
 { const v = $('v-home'), cta = () => { const w = v.querySelector('.tmap-w'); if (!w || w.querySelector('.walk-cta')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'walk-cta'; b.textContent = 'Картамен 3D сапар'; b.onclick = () => { try { SFX.pop(); } catch {} walkHome(); }; w.prepend(b); const m = w.querySelector('.tmap'); if (m) { m.title = ''; m.style.cursor = 'pointer'; } };
   if (v) { new MutationObserver(cta).observe(v, { childList: true }); v.addEventListener('click', e => { if (e.target.closest('.tmap') && !e.target.closest('.tp')) walkHome(); }); cta(); } }
 async function openQuick(o) { if (!$('qzHost').hidden) return; try { await loadSapar(); await window.saparQuick(o); } catch (e) { console.warn(e); notify('Ойын ашылмады. Интернетті тексеріп, қайта бас.', 'err'); } }
@@ -9095,7 +9095,7 @@ function applyDecor() {
   stkScan(); ldScan(); taleLoad();
 }
 // Ертегі режимінің стилі мен сахналары (tale/) тек қосулы кезде жүктеледі
-const TALE_V = '2', GAMES_V = '2'; const gamesCss = () => { if ($('gamesCss')) return; const l = document.createElement('link'); l.id = 'gamesCss'; l.rel = 'stylesheet'; l.href = 'tale/games.css?v=' + GAMES_V; document.head.appendChild(l); };
+const TALE_V = '3', GAMES_V = '2'; const gamesCss = () => { if ($('gamesCss')) return; const l = document.createElement('link'); l.id = 'gamesCss'; l.rel = 'stylesheet'; l.href = 'tale/games.css?v=' + GAMES_V; document.head.appendChild(l); };
 function taleLoad() {
   if (decorMode() === 'tale') {
     gamesCss(); if (!$('taleCss')) { const l = document.createElement('link'); l.id = 'taleCss'; l.rel = 'stylesheet'; l.href = 'tale/tale.css?v=' + TALE_V; document.head.appendChild(l); }

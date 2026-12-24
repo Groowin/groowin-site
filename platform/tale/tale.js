@@ -58,12 +58,13 @@
   const HOT = {"play": [12.73, 68.1, 88.5], "hw": [36.69, 74.1, 95.4], "mats": [62.6, 67.9, 88.2], "quiz": [88.9, 73.7, 94.7], "lessons": [19.82, 49.6, 65.2], "library": [40.18, 45.5, 67.3], "physics": [61.08, 45.6, 60.6], "plan": [81.14, 43.6, 65.2]};
   const T = { play: ['play', 'Ойын-сауық', 'v_play'], hw: ['hw', 'Үй тапсырмасы', 'v_hw'], mats: ['mats', 'Материалдар', 'v_mats'], quiz: ['quiz', 'Викторина', 't_quiz'], lessons: ['lessons', 'Сабақ жоспары', 'v_lessons'], library: ['library', 'Кітапхана', 'h_library'], physics: ['physics', 'Физика', 'v_physics'], plan: ['plan', 'Жоспар', 'v_plan'] };
   const S = { ...T, play: ['room', 'Оқу бөлмесі', 'v_room'], mats: ['news', 'Хабарландыру', 'v_news'], quiz: ['path', 'Менің жолым', 'v_path'], lessons: ['math', 'Математика', 'v_math'] };
+  const PL = { play: 'Киіз үйлер', hw: 'Орман үйі', mats: 'Бағаналы сарай', quiz: 'Амфитеатр', plan: 'Сағат мұнарасы', physics: 'Обсерватория', library: 'Ескі кітапхана', lessons: 'Күмбезді мектеп' };
   function map() {
     const v = document.getElementById('v-home'), hero = v && v.querySelector('.hm-hero'); if (!hero || !on()) return; v.querySelectorAll('.tmap-w').forEach(x => x.remove());
     const o = document.createElement('nav'), m = document.createElement('div'); o.className = 'tmap-w'; o.setAttribute('aria-label', 'Алқап картасы'); m.className = 'tmap'; m.dataset.t = night() ? 'n' : 'd'; m.style.backgroundImage = 'url("' + mapSrc() + '")'; m.innerHTML = '<div class="tc"></div>';
     for (const [k, [to, nm, ic]] of Object.entries(isStaff ? T : S)) {
       const [x, y0, y1] = HOT[k], b = document.createElement('button'), l = document.createElement('b'); b.type = 'button'; b.className = 'tp'; b.style.cssText = 'left:' + x + '%;top:' + y0 + '%;height:' + (Math.min(98, y1 + 1.6) - y0) + '%';
-      l.append(icon(ic), nm); b.append(document.createElement('i'), l); b.onclick = () => { try { SFX.pop(); } catch { } go(to); }; m.appendChild(b);
+      const n = document.createElement('span'), s = document.createElement('small'); n.textContent = PL[k]; s.textContent = nm; n.append(s); l.append(icon(ic), n); b.setAttribute('aria-label', PL[k] + ', бөлім: ' + nm); b.append(document.createElement('i'), l); b.onclick = () => { try { SFX.pop(); } catch { } go(to); }; m.appendChild(b);
     }
     o.appendChild(m); hero.after(o);
   }
