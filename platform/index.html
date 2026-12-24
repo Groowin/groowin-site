@@ -10704,12 +10704,27 @@ addEventListener('load', () => { try { const r = document.getElementById('pdSvg'
       const d = r.data, st = g('aiStat');
       st.textContent = 'Бүгін: ' + d.today.requests + (isAdmin ? '' : '/' + LIM_T) + ' сұрау';
       if (skipped !== undefined) lastSkip = skipped || [];
-      if (isAdmin && lastSkip.length) { const w = el('button', 'wn', ' ⚠ ' + lastSkip.length); w.type = 'button'; w.title = 'Өтпеген провайдерлер'; w.onclick = () => { const m = modal('Өтпеген провайдерлер'); m.box.append(el('p', '', 'Төмендегі модельдер бұл сұрауда жауап бермеді, сондықтан ЖИ келесісіне ауысты. Жауап дұрыс келсе, мазаланудың қажеті жоқ.')); lastSkip.forEach(x => m.box.append(el('p', 'msg', x))); const cl = el('button', 'out', 'Жабу'); cl.type = 'button'; cl.onclick = m.close; m.box.append(cl); }; st.append(w); }
+      if (isAdmin && lastSkip.length) { const w = el('button', 'wn', ' ⚠ ' + lastSkip.length); w.type = 'button'; w.title = 'Өтпеген провайдерлер'; w.onclick = () => { const m = modal('Өтпеген провайдерлер'); m.box.append(el('p', '', 'Төмендегі модельдер бұл сұрауда жауап бермеді, сондықтан ЖИ келесісіне ауысты. Жауап дұрыс келсе, мазаланудың қажеті жоқ.')); lastSkip.forEach(x => m.box.append(el('p', 'msg', x))); m.box.append(provCheck()); const cl = el('button', 'out', 'Жабу'); cl.type = 'button'; cl.onclick = m.close; m.box.append(cl); }; st.append(w); }
     } catch { }
+  }
+  // Админге: әр ЖИ провайдеріне кішкентай сұраныс жіберіп, қайсысы қосылғанын көрсетеді
+  function provCheck() {
+    const w = el('div'), bt = el('button', 'out', 'Провайдерлерді тексеру'), out = el('div'); bt.type = 'button'; w.append(bt, out);
+    bt.onclick = async () => {
+      bt.disabled = true; out.replaceChildren(el('p', 'msg', 'Тексеріліп жатыр… (25 секундқа дейін)'));
+      try {
+        const r = await sb.functions.invoke('teacher-agent', { body: { check: true } }), list = r.data && r.data.providers;
+        if (!Array.isArray(list)) throw 0;
+        out.replaceChildren(...list.map(x => { const ok = x.status === 'ok';
+          return el('p', 'msg ' + (ok ? 'ok' : 'err'), (ok ? '✅ ' : x.status === 'nokey' ? '🔑 ' : '⚠️ ') + x.provider + ' · ' + x.model + ': ' + (ok ? 'жұмыс істейді (' + (x.ms / 1000).toFixed(1) + ' с)' : x.status === 'nokey' ? 'қосылмаған, Secrets-те ' + x.secret + ' жоқ' : x.status === 'timeout' ? '25 секундта жауап бермеді' : 'қате ' + (x.code || '') + ' ' + (x.detail || ''))); }));
+      } catch { out.replaceChildren(el('p', 'msg err', 'Тексеру ашылмады. teacher-agent функциясының жаңа нұсқасын орнатыңыз.')); }
+      bt.disabled = false;
+    };
+    return w;
   }
   async function adminStats() {
     const m = modal('Groowin ЖИ статистикасы'); const b = m.box; b.append(el('p', 'msg', 'Жүктелуде…'));
-    const r = await sb.rpc('ai_stats'); b.lastChild.remove();
+    const r = await sb.rpc('ai_stats'); b.lastChild.remove(); b.append(provCheck());
     if (r.error) { b.append(el('p', 'msg err', 'Қате: ' + r.error.message + ' (update-28/29.sql іске қосылды ма?)')); return; }
     const d = r.data, fm = n => Number(n).toLocaleString('ru');
     b.append(el('p', '', 'Бүгін (барлығы): ' + d.all_today.requests + ' сұрау, ' + fm(d.all_today.tokens) + ' токен'));
