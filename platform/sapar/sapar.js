@@ -78,6 +78,16 @@
     } catch { cloudOk = false; j.dirty = 1; }
   }
   async function save(j) { j.ts = Date.now(); if (!J.includes(j)) J.unshift(j); loc.set(); await push(j); loc.set(); }
+  // сапарды сырттан (ChatGPT/Claude, басқа құрылғы) өзгертсе: ашық тұрған бетте де жаңасын аламыз
+  let scr = null, walking = false;
+  async function fresh(j) {
+    if (j.quick || String(j.id)[0] === 'l' || j.dirty) return false;
+    try { const r = await Promise.race([sb.from('board_sets').select('title,data').eq('id', j.id).maybeSingle(), new Promise(ok => setTimeout(() => ok({}), 3000))]), d = r.data && r.data.data; if (!d || (d.ts || 0) <= (j.ts || 0)) return false; const id = j.id; Object.keys(j).forEach(k => delete j[k]); Object.assign(j, d, { id, title: r.data.title }); loc.set(); return true; } catch { return false; }
+  }
+  document.addEventListener('visibilitychange', async () => {
+    const s = scr, idle = () => scr === s && !walking && root && !root.hidden && !root.querySelector('.sp-ov') && !document.querySelector('.qh-modal,#dlg'); if (document.hidden || !s || !idle()) return;
+    if (s.j) { if (await fresh(s.j) && idle()) map(s.j); return; } const k = () => J.map(x => x.id + ':' + (x.ts || 0)).join(), a = k(); await load(); if (k() !== a && idle()) home();
+  });
   async function remove(j) { J = J.filter(x => x !== j); loc.set(); if (String(j.id)[0] !== 'l') try { await sb.from('board_sets').delete().eq('id', j.id); } catch { } }
   // бекеттің сұрақтары
   const built = s => { const m = /^b:(\w+):(\d+)$/.exec(s || ''); const st = m && D.sets.find(x => x.id === m[1]); return st && st.topics[+m[2]]; };
@@ -120,8 +130,8 @@
   }
   const obs = new MutationObserver(() => { if (root && !root.hidden) { root.classList.toggle('sp-t', isTale()); if (bgBox.dataset.s !== 'map' && bgBox.dataset.s !== 'tir') root.classList.toggle('sp-art', isTale()); } });
   const key = e => { if (!root || root.hidden || document.querySelector('.qh-modal,#dlg,#cdOv')) return; const g = e.target && e.target.tagName; if (g === 'INPUT' || g === 'TEXTAREA' || g === 'SELECT' || g === 'BUTTON') return; if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (prim && prim.isConnected && !prim.disabled) prim.click(); } };
-  function exit() { fx && fx.off && fx.off(); fx = null; snd.stop(); obs.disconnect(); document.removeEventListener('keydown', key); root.hidden = true; root.replaceChildren(); root.className = ''; document.body.style.overflow = ''; onClose = null; prim = null; banner(); }
-  const set = (...n) => { body.replaceChildren(...n); body.scrollTop = 0; };
+  function exit() { fx && fx.off && fx.off(); fx = null; snd.stop(); obs.disconnect(); document.removeEventListener('keydown', key); scr = null; root.hidden = true; root.replaceChildren(); root.className = ''; document.body.style.overflow = ''; onClose = null; prim = null; banner(); }
+  const set = (...n) => { scr = null; body.replaceChildren(...n); body.scrollTop = 0; };
   const go = (t, fn) => prim = btn('qh-go', t, fn);
 
   // ---------- сапарлар тізімі ----------
@@ -137,7 +147,7 @@
     });
     const ctl = el('div', 'sp-ctl'); D.sets.forEach(s => ctl.appendChild((J.length ? btn : go)(J.length ? 'qh-btn2' : 'Дайын сапар: ' + s.t, J.length ? 'Дайын сапар: ' + s.t : async () => { const j = preset(s); await save(j); map(j); }, async () => { const j = preset(s); await save(j); map(j); })));
     ctl.appendChild(btn(J.length ? 'qh-go' : 'qh-btn2', '+ Жаңа сапар', () => edit({ id: uid(), title: '', cls: ls.get('plClass') || '', reward: '', stops: [{ t: '', src: '' }, { t: '', src: '' }, { t: '', src: '' }] }, true))); w.appendChild(ctl);
-    if (J.length && !cloudOk) w.appendChild(el('p', 'sp-note', 'Сапар әзірге тек осы құрылғыда сақталады. Барлық құрылғыда көріну үшін update-62.sql керек.')); set(w);
+    if (J.length && !cloudOk) w.appendChild(el('p', 'sp-note', 'Сапар әзірге тек осы құрылғыда сақталады. Барлық құрылғыда көріну үшін update-62.sql керек.')); set(w); scr = {};
   }
   function edit(j, fresh) {
     scene('valley'); chip.textContent = fresh ? 'Жаңа сапар' : 'Сапарды өзгерту'; cnt.textContent = ''; onClose = home; const E = JSON.parse(JSON.stringify(j)), w = el('div', 'sp-paper sp-home'), ti = document.createElement('input'), cl = document.createElement('select'), rw = document.createElement('input'), lst = el('div', 'sp-ed'), er = el('p', 'msg err', '');
@@ -173,7 +183,7 @@
       const b = btn('sp-st ' + st, undefined, () => { snd.step(); if (st === 'lock') return notify('Алдымен ' + (ni + 1) + '-бекетті аяқта: «' + j.stops[ni].t + '».'); zoom(i); }); b.style.cssText = 'left:' + x + '%;top:' + (y1 + 1) + '%'; b.append(el('span', 'sp-n', s.done ? '✓' : String(i + 1)), el('b', '', s.t)); b.setAttribute('aria-label', (i + 1) + '-бекет: ' + s.t + (s.done ? ', өтілді' : st === 'lock' ? ', жабық' : ', келесі')); m.appendChild(b); bs.push(b);
     });
     const pin = el('i', 'sp-pin'), pp = pts(N), at = (x, y) => { pin.style.left = x / 16 + '%'; pin.style.top = y / 9 + '%'; }; at(...pp[Math.min(ni, N - 1)]); m.appendChild(pin); fr.appendChild(m);
-    const bar = el('div', 'sp-dock'), fin = ni >= N; if (!fin) bar.append(el('span', 'sp-dt', 'Келесі бекет: ' + j.stops[ni].t), go('Сабақты бастау', () => zoom(ni))); else bar.append(el('span', 'sp-dt', 'Сапар аяқталды'), go('Қорытынды', () => finale(j))); if (window.walkOpen) bar.insertBefore(btn('qh-btn2', '3D сапар', () => walk3(j)), bar.lastChild); set(fr, bar);
+    const bar = el('div', 'sp-dock'), fin = ni >= N; if (!fin) bar.append(el('span', 'sp-dt', 'Келесі бекет: ' + j.stops[ni].t), go('Сабақты бастау', () => zoom(ni))); else bar.append(el('span', 'sp-dt', 'Сапар аяқталды'), go('Қорытынды', () => finale(j))); if (window.walkOpen) bar.insertBefore(btn('qh-btn2', '3D сапар', () => walk3(j)), bar.lastChild); set(fr, bar); scr = { j };
     const zoom = i => { const [x, y0, y1] = HOT[ORD[i]]; m.style.transformOrigin = x + '% ' + (y0 + y1) / 2 + '%'; m.classList.add('zoom'); setTimeout(() => panel(j, i, fr, m), still ? 0 : 420); };
     // жаңа жол: сызық созылып, белгі жылжиды, тұман сейіледі
     if (anim && just < N - 1 && ni === just + 1) {
@@ -239,7 +249,7 @@
   function play(j, i, c, Q) { if (c.g === 'tir') return tir(j, i, c); if (TEL[c.g]) return run(j, i, c, Q); return modes()[c.g](j, i, c, Q.map(q => choice(q, true)).filter(q => q.o.length > 1 && q.c >= 0)); }
   // картаның жолымен 3D жүру (walk/): сұрақтары j.walk ішінде сақталады
   const WEXP = ['sun', 'pend', 'float', 'fall', 'press', 'work', 'energy', 'lever'];
-  function walk3(j) { const ph = j.stops.map(s => /^b:phys7:(\d+)$/.exec(s.src || '')); window.walkOpen({ title: j.title, stops: j.stops.map((s, i) => ({ key: ORD[i], t: s.t, done: !!s.done })), exps: ph.map(m => m ? WEXP[+m[1]] : null), q: ph.some(Boolean) ? 'Айналамыздағы заттар неге дәл осылай қозғалады, жүзеді, құлайды?' : '«' + j.title + '»: осы тақырыптан ең маңызды не білеміз?', data: j.walk, save: d => { j.walk = d; save(j); }, edit: true, onPlay: i => panel(j, i) }); }
+  async function walk3(j) { if (walking) return; walking = true; if (await fresh(j)) map(j); const ph = j.stops.map(s => /^b:phys7:(\d+)$/.exec(s.src || '')); const off = () => { walking = false; }; Promise.resolve(window.walkOpen({ onClose: off, title: j.title, stops: j.stops.map((s, i) => ({ key: ORD[i], t: s.t, done: !!s.done })), exps: ph.map(m => m ? WEXP[+m[1]] : null), q: ph.some(Boolean) ? 'Айналамыздағы заттар неге дәл осылай қозғалады, жүзеді, құлайды?' : '«' + j.title + '»: осы тақырыптан ең маңызды не білеміз?', data: j.walk, save: d => { j.walk = d; save(j); }, edit: true, onPlay: i => { off(); panel(j, i); } })).catch(off); }
   function panel(j, i, fr, m) {
     if (!fr || !fr.isConnected) { map(j); fr = body.querySelector('.sp-mapw'); m = fr.firstChild; }
     const s = j.stops[i], c = { ...cfgOf(i), min: 0 }, ov = el('div', 'sp-ov'), w = el('div', 'sp-paper sp-panel'), shut = () => { ov.remove(); m.classList.remove('zoom'); onClose = home; map(j); }; onClose = shut; ov.onclick = e => { if (e.target === ov) shut(); }; const st0 = { t: s.t, src: s.src };
@@ -254,7 +264,7 @@
     const w = el('div', 'sp-paper sp-home sp-quick'); w.append(el('h2', 'qh-h', 'Қысқа ойын'), ...chooser(s, c, true, st, [btn('qh-btn2', 'Сапарлар картасы', () => J.length === 1 ? map(J[0]) : home())])); set(w);
   }
   let MOD = null; const modes = () => MOD = MOD || window.SAPAR_MODES({ get root() { return root; }, get body() { return body; }, get prim() { return prim; }, set prim(v) { prim = v; }, set onClose(v) { onClose = v; }, chip: t => { chip.textContent = t; }, cnt: t => { cnt.textContent = t; }, scene, season, isTale, snd, btn, ic, img, NF, clamp, set, go, map, complete, leave, done1, stopQ, GAMES, still });
-  async function complete(j, i, acc, g) { if (j.quick) return exit(); const s = j.stops[i], was = s.done; s.done = Date.now(); if (acc >= 0) s.acc = acc; s.g = g; save(j); map(j, was ? undefined : i); }
+  async function complete(j, i, acc, g) { if (j.quick) return exit(); const t0 = j.stops[i].t; if (await fresh(j)) i = Math.max(0, j.stops.findIndex(x => x.t === t0) + 1 ? j.stops.findIndex(x => x.t === t0) : Math.min(i, j.stops.length - 1)); const s = j.stops[i], was = s.done; s.done = Date.now(); if (acc >= 0) s.acc = acc; s.g = g; save(j); map(j, was ? undefined : i); }
 
   // ---------- Сабақ режимі: сұрақ-жауап қозғалтқышы (хикая, жарыс, сандық) ----------
   async function run(j, i, cfg, Q0) {

@@ -4415,7 +4415,7 @@ const PLAY_TOOLS = [
 const PL_STAGES = [['all', 'Барлығы'], ['start', '🚀 Сабақ басы'], ['teach', '📖 Түсіндіру'], ['fix', '🎯 Бекіту'], ['team', '👥 Топпен'], ['end', '🌙 Сабақ соңы']];
 const SAPAR_GAMES = ['guess', 'duel', 'eagle', 'aim', 'hero', 'chest'];
 const PL_MAP = { guess: 'start,teach', duel: 'start,fix,team', eagle: 'fix,team,end', aim: 'fix,team,end', hero: 'fix', chest: 'fix,end', quiz: 'fix,end', error: 'teach,fix', chain: 'team,fix', relay: 'team,fix,start', bet: 'start,teach', detective: 'fix,team', spy: 'start,team', battle: 'team,fix,start', words: 'start,fix,team', croc: 'start,team,end', boss: 'fix,team,end', pairs: 'start,fix,team', sort: 'teach,fix', mill: 'fix,end', escape: 'team,fix,end', race: 'fix,team', cloud: 'start,end', poll: 'teach,end', ask: 'teach,end', wheel: 'start,fix', potato: 'start,fix', random: 'start,fix', groups: 'team', timer: 'teach,team', refl: 'end', team: 'team,fix', lessons: 'teach', games: 'fix' };
-const SAPAR_V = '4'; window.SAPAR_VER = SAPAR_V; let saparP = null;
+const SAPAR_V = '5'; window.SAPAR_VER = SAPAR_V; let saparP = null;
 function saparBanner() { const s = document.querySelector('#plSapar .sp-bs'); if (!s) return; let j = null; try { j = (JSON.parse(localStorage.getItem('sapar:' + (meId || '')) || '[]') || [])[0]; } catch {} s.textContent = j && j.stops ? j.title + ': ' + j.stops.filter(x => x.done).length + ' / ' + j.stops.length + ' бекет' : 'Сабақты карта бойымен жүргіз'; }
 function loadSapar() {
   if (saparP) return saparP; const css = (id, h) => { if ($(id)) return; const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); }, js = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
@@ -4429,7 +4429,14 @@ async function walkOpen(o) { // 3D сапар: картаның жолымен �
   catch (e) { console.warn(e); walkP = null; notify('3D сапар ашылмады. Интернетті тексеріп, қайта бас.', 'err'); } finally { walkBusy = false; }
 }
 window.walkOpen = walkOpen;
-function walkHome() { const st = isStaff, P = [['play', st ? 'play' : 'room', st ? 'Ойын-сауық' : 'Оқу бөлмесі'], ['hw', 'hw', 'Үй тапсырмасы'], ['mats', st ? 'mats' : 'news', st ? 'Материалдар' : 'Хабарландыру'], ['quiz', st ? 'quiz' : 'path', st ? 'Викторина' : 'Менің жолым'], ['plan', 'plan', 'Жоспар'], ['physics', 'physics', 'Физика'], ['library', 'library', 'Кітапхана'], ['lessons', st ? 'lessons' : 'math', st ? 'Сабақ жоспары' : 'Математика']]; return walkOpen({ title: 'Дала сапары', stops: P.map(p => ({ key: p[0], sec: p[2] })), edit: st, onGo: i => go(P[i][1]) }); }
+function walkHome() { const st = isStaff, P = [['play', st ? 'play' : 'room', st ? 'Ойын-сауық' : 'Оқу бөлмесі'], ['hw', 'hw', 'Үй тапсырмасы'], ['mats', st ? 'mats' : 'news', st ? 'Материалдар' : 'Хабарландыру'], ['quiz', st ? 'quiz' : 'path', st ? 'Викторина' : 'Менің жолым'], ['plan', 'plan', 'Жоспар'], ['physics', 'physics', 'Физика'], ['library', 'library', 'Кітапхана'], ['lessons', st ? 'lessons' : 'math', st ? 'Сабақ жоспары' : 'Математика']]; const o = { title: 'Дала сапары', stops: P.map(p => ({ key: p[0], sec: p[2] })), edit: st, onGo: i => go(P[i][1]) }; return st ? walkSaved().then(d => walkOpen({ ...o, data: d, save: walkSave })) : walkOpen(o); }
+// Басты картаның 3D сұрақтары аккаунтта (sync_items) сақталады: басқа құрылғыда да көрінеді, ChatGPT/Claude да өзгерте алады. ts үлкені жеңеді.
+async function walkSaved() {
+  let l = null; try { l = JSON.parse(localStorage.getItem('walk.home')); } catch { }
+  try { const r = await Promise.race([sb.from('sync_items').select('data').eq('kind', 'walk3d').eq('key', 'home').maybeSingle(), new Promise(ok => setTimeout(() => ok({}), 4000))]), c = r.data && r.data.data; if (c && (!l || (c.ts || 0) >= (l.ts || 0))) return c; if (l && !r.error && r.data === null) walkSave(l); } catch { }
+  return l || {};
+}
+function walkSave(d) { d.ts = Date.now(); try { localStorage.setItem('walk.home', JSON.stringify(d)); } catch { } syncPut('walk3d', 'home', '3D сапар', d); }
 { const v = $('v-home'), cta = () => { const w = v.querySelector('.tmap-w'); if (!w || w.querySelector('.walk-cta')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'walk-cta'; b.textContent = 'Картамен 3D сапар'; b.onclick = () => { try { SFX.pop(); } catch {} walkHome(); }; w.prepend(b); const m = w.querySelector('.tmap'); if (m) { m.title = ''; m.style.cursor = 'pointer'; } };
   if (v) { new MutationObserver(cta).observe(v, { childList: true }); v.addEventListener('click', e => { if (e.target.closest('.tmap') && !e.target.closest('.tp')) walkHome(); }); cta(); } }
 async function openQuick(o) { if (!$('qzHost').hidden) return; try { await loadSapar(); await window.saparQuick(o); } catch (e) { console.warn(e); notify('Ойын ашылмады. Интернетті тексеріп, қайта бас.', 'err'); } }
@@ -10073,7 +10080,7 @@ function homeSub(isStaff0) {
 async function renderContinue(v) {
   const box = el('section', 'td dg-cont'); box.hidden = true; v.appendChild(box);
   try {
-    const r = await sb.from('sync_items').select('kind,key,title,data,device,updated_at').neq('device', devId()).gte('updated_at', new Date(Date.now() - 14 * 864e5).toISOString()).order('updated_at', { ascending: false }).limit(3);
+    const r = await sb.from('sync_items').select('kind,key,title,data,device,updated_at').in('kind', ['qmj', 'chat']).neq('device', devId()).gte('updated_at', new Date(Date.now() - 14 * 864e5).toISOString()).order('updated_at', { ascending: false }).limit(3);
     if (r.error || !(r.data || []).length) return;
     box.hidden = false; box.append(el('h2', '', '▶ Басқа құрылғыда бастағаныңды жалғастыр'));
     r.data.forEach(it => { const b = el('button', 'dg-c'); b.type = 'button'; const ago = Math.max(1, Math.round((Date.now() - new Date(it.updated_at)) / 60000)); const t = ago < 60 ? ago + ' мин бұрын' : ago < 1440 ? Math.round(ago / 60) + ' сағат бұрын' : Math.round(ago / 1440) + ' күн бұрын';
@@ -10313,16 +10320,18 @@ function renderHome() {
 // ===== ЖИ плагині: ChatGPT/Claude-ты Groowin-ге қосу (MCP) =====
 async function mcpModal() {
   const m = modal('ЖИ плагині'), b = m.box;
-  b.append(el('p', '', 'Өз ChatGPT немесе Claude-ыңды Groowin-ге қос. Содан кейін чатта «11-сыныпқа викторина жаса» десең, ол тікелей Groowin-ге түседі.'));
+  b.append(el('p', '', 'Өз ChatGPT немесе Claude-ыңды Groowin-ге қос. Содан кейін чатта айтсаң болды: викторинаны, ойындардың, сапардың және 3D сапардың тапсырмаларын өзі қояды, өзі өзгертеді.'));
   const out = el('div', ''), list = el('div', ''), gen = el('button', 'go', 'Жаңа сілтеме жасау'); gen.type = 'button';
   const steps = el('details', ''); steps.style.margin = '14px 0';
   const sm = el('summary', '', 'Қалай қосамын?'); sm.style.cssText = 'cursor:pointer;font-weight:600';
   const ol = el('ol', ''); ol.style.cssText = 'margin:8px 0 0;padding-left:20px;line-height:1.6';
   ['«Жаңа сілтеме жасау» бас да, сілтемені көшіріп ал. Ол тек бір рет көрінеді.',
-   'ChatGPT: Плагиндер (Plugins) → Қосу (Add) → өз MCP-серверіңді қос, мекенжай ретінде сілтемені қой. Авторизация: «жоқ» (No authentication).',
-   'Claude: Settings → Connectors → Add custom connector, сілтемені қой.',
-   'Чатта: «Groowin-де 5 сұрақтан викторина жаса: рентген сәулелері» деп жаз. Викторина Ойын-сауық бөлімінде шығады.',
-   'Мүмкіндіктер: викторина жасау, жоспарға жазба қосу, Миға жазба салу. ЖИ-дың өзі нені істегенін чатта жазады.',
+   'Claude (компьютерде): Customize → Connectors → «+» → Add custom connector. Атауы Groowin, мекенжайы осы сілтеме, кіру түрі «No sign in». Чатта «+» → Connectors ішінен қос.',
+   'ChatGPT (компьютерде): Plugins → Add → Add custom MCP server. Server URL орнына осы сілтеме, Authentication: No authentication. ChatGPT-дің кей тарифінде өзі өзгерту рұқсаты жоқ, тек оқиды.',
+   'Чатта жазып көр: «Groowin-де 8А биологиядан 5 бекет сапар жаса, 3D сұрақтарын да қой». Не: «Жасуша викторинасындағы 3-сұрақты оңайлат».',
+   'Тағы не істейді: 12 тақта ойыны, сабақ жоспары, үй тапсырмасы, хабарландыру, материалдар, Ми, кесте, кітапханадан іздеу. Өзгертуден кейін «қайтар» десең, алдыңғы нұсқасы қайта қойылады.',
+   'ЖИ қателесуі мүмкін: тапсырманы сыныпқа көрсетпес бұрын қарап шық. Оқушы аттары ЖИ-ға берілмейді.',
+   'Жаңа құралдар көрінбесе: ChatGPT-де плагинді ашып Refresh бас, Claude-та коннекторды алып тастап қайта қос.',
    'Сілтеме = кілт. Ешкімге берме. Жоғалтсаң, төмендегі «Өшіру» бас та, жаңасын жаса.'].forEach(t => ol.append(el('li', '', t)));
   steps.append(sm, ol);
   b.append(gen, out, el('h3', '', 'Белсенді сілтемелер'), list, steps);
