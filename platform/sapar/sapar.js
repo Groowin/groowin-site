@@ -228,11 +228,11 @@
     const paint = () => {
       gs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === c.g))); opt.replaceChildren(); sr.replaceChildren(); const need = c.g !== 'tir' && !(c.g === 'duel' && c.dk === 'x'); sr.hidden = !need; const nm = srcName(s.src); sr.append(el('span', '', Q.length ? nm + ': ' + Q.length + ' сұрақ' : 'Сұрақ әлі таңдалмаған'), btn('qh-btn2', Q.length ? 'Ауыстыру' : 'Сұрақ таңдау', pick)); bg.textContent = need && !Q.length ? 'Сұрақ таңдау' : 'Бастау';
       const team = (a) => sg('Командалар', a.map(v => ({ v, t: String(v) })), 'nt'), sec = () => sg('Сұраққа уақыт', [15, 20, 30, 45, 60, 90].map(v => ({ v, t: v + ' с' })), 'sec');
+      if (quickM && c.g !== 'tir') opt.append(sg('Қанша уақыт бар?', [{ v: 5, t: '5 мин' }, { v: 10, t: '10 мин' }, { v: 15, t: '15 мин' }, { v: 0, t: 'Барлық сұрақ' }], 'min'));
       if (c.g === 'tir') opt.append(team([1, 2, 3, 4]), sg('Әр командаға', [2, 3, 4, 5].map(v => ({ v, t: v + ' кезек' })), 'rounds'), sg('Не есептейді?', [{ v: 'ang', t: 'Бұрышты' }, { v: 'vel', t: 'Жылдамдықты' }, { v: 'mix', t: 'Екеуін де' }], 'kind'));
       else if (TEL[c.g]) { opt.append(sg('Қалай жауап береді?', [{ v: 'phone', t: 'Телефонмен (QR)' }, { v: 'board', t: c.g === 'guess' ? 'Қол көтеріп' : 'Тақтада' }], 'mode'), sec()); if (c.g === 'race') { if (c.nt < 2) c.nt = 2; opt.append(team([2, 3, 4])); } if (c.g === 'hero') opt.append(sg('Хикая', D.tales.map((t, k) => ({ v: k, t: t.t })), 'tale')); }
       else if (c.g === 'duel') opt.append(sg('Не соғады?', [{ v: 'q', t: 'Дұрыс жауапты' }, { v: 'x', t: '«СОҚ!» белгісін (сұрақсыз)' }], 'dk'), sg('Қарқын', [{ v: 1, t: 'Баяу' }, { v: 2, t: 'Орташа' }, { v: 3, t: 'Жылдам' }], 'spd'));
       else opt.append(team([1, 2, 3, 4]), sg('Қарқын', [{ v: 1, t: 'Баяу' }, { v: 2, t: 'Орташа' }, { v: 3, t: 'Жылдам' }], 'spd')); if (c.g === 'aim') opt.append(sg('Нысана', [{ v: 0, t: 'Орнында тұрады' }, { v: 1, t: 'Қозғалады' }], 'mv'));
-      if (quickM && c.g !== 'tir') opt.append(sg('Қанша уақыт бар?', [{ v: 5, t: '5 мин' }, { v: 10, t: '10 мин' }, { v: 15, t: '15 мин' }, { v: 0, t: 'Барлық сұрақ' }], 'min'));
     }; paint(); const ctl = el('div', 'sp-ctl'); ctl.append(bg, ...extra); return [gs, sr, opt, ctl];
   }
   const cfgOf = i => { let c = { g: 'guess', mode: 'phone', sec: 30, nt: 2, rounds: 3, kind: 'mix', dk: 'q', spd: 2, mv: 0, min: 10 }; try { c = { ...c, ...JSON.parse(ls.get('saparCfg') || '{}') }; } catch { } if (!GAMES[c.g]) c.g = 'guess'; c.tale = i % D.tales.length; return c; };
