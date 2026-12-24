@@ -33,7 +33,7 @@ function show(lab) { $("viewer").hidden = false; $("home").hidden = true; $("vt"
 function route(id, fly) {
   const lab = LABS.get(id), open = Boolean(lab); if (open && shown === id) return;
   if (open && !shown) back = scrollY;
-  shown = open ? id : ""; document.title = open ? lab.title : "Алақандағы физика";
+  shown = open ? id : ""; document.title = open ? lab.title : "PhysicsLab";
   if (open) { if (fly && $("fly").checked) FLIGHT.go(lab.spot, lab.name, () => show(lab)); else { FLIGHT.stop(); show(lab); } return; }
   FLIGHT.stop(); $("viewer").hidden = true; $("home").hidden = false; $("frame").replaceChildren(); draw(); scrollTo(0, back);
 }

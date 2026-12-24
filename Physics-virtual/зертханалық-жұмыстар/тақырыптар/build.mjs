@@ -1,4 +1,4 @@
-/* Іске қосу: node build.mjs — «Алақандағы физика.html» бетін жазады және сілтемелерді тексереді */
+/* Іске қосу: node build.mjs — «PhysicsLab.html» бетін жазады және сілтемелерді тексереді */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -18,5 +18,5 @@ const webp = (f) => `data:image/webp;base64,${readFileSync(join(here, f)).toStri
 /* MAPBOX – карта суретінің Меркатор проекциясындағы шеті (карта-жасау.py → box.json) */
 const js = `const SECTIONS=${JSON.stringify(SECTIONS)};\nconst PLACES=${JSON.stringify(PLACES)}, MAPBOX={x0: 0.622772216796875, x1: 0.748870849609375, y0: 0.305328369140625, y1: 0.381439208984375}, MAP_IMAGE="${webp("карта.webp")}", MAP_HEIGHT="${webp("биіктік.webp")}";\n${helpers}\n${read("flight.js")}\n${rest.join("\n")}`;
 const page = [["/*STYLE*/", read("style.css")], ["/*HERO*/", image], ["/*SCRIPT*/", js]].reduce((s, [a, b]) => s.replace(a, () => b), read("page.html"));
-writeFileSync(join(root, "Алақандағы физика.html"), page);
-console.log("✓ Алақандағы физика.html", Math.round(page.length / 1024), "КБ;", topics.length, "тақырып,", topics.filter((t) => t[2]).length, "дайын");
+writeFileSync(join(root, "PhysicsLab.html"), page);
+console.log("✓ PhysicsLab.html", Math.round(page.length / 1024), "КБ;", topics.length, "тақырып,", topics.filter((t) => t[2]).length, "дайын");

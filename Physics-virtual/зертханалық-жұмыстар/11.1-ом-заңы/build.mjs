@@ -10,6 +10,6 @@ const plain = (f) => read(f).replace(/^import .*$/gm, "").replace(/^export /gm, 
 const css = ISO_CSS + PAINT_CSS + read("style.css");
 const js = `const P=${JSON.stringify(P)},VIEW=[${W},${H-TOP}],TOP=${TOP};\n` + plain("model.mjs") + plain("shared.mjs") + plain("live.mjs");
 const page = [["/*STYLE*/", css], ["<!--BENCH-->", benchSvg()], ["<!--DIAL_A-->", dialFace("A")], ["<!--DIAL_V-->", dialFace("V")], ["/*SCRIPT*/", js]].reduce((s, [a, b]) => s.replace(a, () => b), read("page.html"));
-const out = join(here, "..", "..", "11.1 Тізбек бөлігі үшін Ом заңы зертханалық жұмыс.html");
+const out = join(here, "..", "..", "Тізбек бөлігі үшін Ом заңы – Орал қаласы.html");
 writeFileSync(out, page);
 console.log("✓", out.split("/").pop(), Math.round(page.length / 1024), "КБ");

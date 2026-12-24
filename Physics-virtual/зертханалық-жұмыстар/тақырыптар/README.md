@@ -1,6 +1,6 @@
 # Басты бет
 
-`node build.mjs` – `topics.mjs` (тақырыптар), `places.mjs` (картадағы орны), `app.js`, `flight.js` файлдарынан «Алақандағы физика.html» бетін жинайды.
+`node build.mjs` – `topics.mjs` (тақырыптар), `places.mjs` (картадағы орны), `app.js`, `flight.js` файлдарынан «PhysicsLab.html» бетін жинайды.
 
 ## Картамен ашу
 
