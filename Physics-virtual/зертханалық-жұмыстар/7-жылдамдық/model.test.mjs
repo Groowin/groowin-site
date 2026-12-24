@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
+const ride = (legs) => { let s = 0, t = 0; const list = [[0, 0]]; for (const [v, sec] of legs) for (let i = 0; i < sec * 10; i++) { s = M.step(s, v, 0.1); t += 0.1; list.push([t, s]); } return list; };
+test("бірқалыпты қозғалыста s = v·t", () => { near(ride([[3, 10]]).at(-1)[1], 30); });
+test("кабина станциялардан асып кетпейді", () => { assert.equal(M.step(59, 6, 1), M.LENGTH); assert.equal(M.step(1, -6, 1), 0); assert.ok(M.blocked(M.LENGTH, 1)); assert.ok(!M.blocked(M.LENGTH, -1)); assert.ok(!M.blocked(20, 0)); });
+test("орташа жылдамдық: 10 с 4 м/с, 10 с аялдама — 2 м/с", () => { near(M.average(ride([[4, 10], [0, 10]])), 2); });
+test("барып қайтқанда жол қосылады, орны бастапқыда қалады", () => { const r = ride([[3, 10], [-3, 10]]); near(r.at(-1)[1], 0); near(M.path(r), 60); near(M.average(r), 3); });
+test("өлшеу жоқ кезде орташа жылдамдық нөл", () => { assert.equal(M.average([]), 0); assert.equal(M.average([[0, 0]]), 0); });

@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { STATIC, contact, drag, holding, press, sliding } from "./model.mjs";
+const run = (surface, pose, load, speed, time = 6) => { let s = { x: 0, pull: 0, moving: false, force: 0 }, top = 0; for (let t = 0; t < time; t += 0.01) { s = drag(s, s.pull + speed * 0.01, 0.01, sliding(surface, pose, load), holding(surface, pose, load)); top = Math.max(top, s.force); } return { ...s, top }; };
+const near = (a, b, e = 0.15) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("қысым күші және F = μN: ағашта 2 кг-ға 6 Н, 6 кг-ға 18 Н", () => { assert.equal(press(0), 20); near(sliding("wood", "flat", 0), 6, 1e-9); near(sliding("wood", "flat", 4), 18, 1e-9); });
+test("бірқалыпты тартқанда датчик сырғанау үйкелісін көрсетеді, бас кезінде шыңы болады", () => { const r = run("rubber", "flat", 1, 0.6); near(r.force, 18, 0.9); near(r.top, 18 * STATIC, 0.8); });
+test("үйкеліс жылдамдыққа да, тіреу ауданына да тәуелді емес", () => { near(run("wood", "flat", 0, 0.3, 9).force, run("wood", "side", 0, 1, 4).force, 0.9); });
+test("күш шектен аспаса, білеуше қозғалмайды", () => { const s = drag({ x: 0, pull: 0, moving: false }, 0.08, 0.1, 6, 6.9); assert.equal(s.x, 0); near(s.force, 4.8, 1e-9); });
+test("тарту тоқтаса, білеуше тоқтайды", () => { let s = run("wood", "flat", 0, 0.6); for (let i = 0; i < 200; i++) s = drag(s, s.pull, 0.01, 6, 6.9); const x = s.x; s = drag(s, s.pull, 0.01, 6, 6.9); assert.equal(s.x, x); assert.equal(s.moving, false); });
+test("дөңгелек резеңкеде де аз күшпен домалайды", () => assert.ok(run("rubber", "wheels", 0, 0.6).force < 1));
+test("беттер бір-біріне кірмейді, май қабаты тигізбейді", () => { const c = contact(12, 90); c.low.forEach((v, i) => assert.ok(c.up[i] >= v - 1e-9)); const o = contact(12, 90, 6); assert.equal(o.touch, null); o.low.forEach((v, i) => assert.ok(o.up[i] >= v + 6 - 1e-9)); });

@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Көрме алаңы: төмен гуіл */
+const plaza = (a) => { const hum = () => { if (a.ready && !document.hidden) { a.tone("sine", 98, 98, 3.6, 0.008); a.tone("sine", 147, 147, 3.6, 0.005, 0.4); } setTimeout(hum, 3400); }; setTimeout(hum, 400); };
+export function createSound() { const a = createAudio(plaza); let last = 0; return Object.assign(a, { knob: () => a.tone("triangle", 470, 380, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); a.tone("square", 220, 140, 0.03, 0.03); }, flash: () => a.tone("sine", 1320, 1320, 0.12, 0.03), tick() { const now = performance.now(); if (now - last > 70) { last = now; a.tone("sine", 1900, 1500, 0.03, 0.014); } }, beam: (level) => a.voice(330, level), done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }

@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { COOLER, MATTER, ROOM, advance, flow, fusion, heatAt, phaseOf, stateAt, warmUp } from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("балқу жылуы λ·m: 200 г қалайыға 11,8 кДж, 100 г мұзға 34 кДж", () => { near(fusion("tin", 0.2), 11800); near(fusion("ice", 0.1), 34000); });
+test("балқу кезінде әр заттың температурасы тұрақты", () => { for (const k of Object.keys(MATTER)) for (const f of [0.01, 0.5, 0.99]) { const s = stateAt(k, warmUp(k, 0.2) + fusion(k, 0.2) * f, 0.2); assert.equal(s.t, MATTER[k].melt); near(s.part, f); } });
+test("heatAt пен stateAt өзара кері", () => { for (const k of Object.keys(MATTER)) for (const d of [-12, 30]) near(stateAt(k, heatAt(k, MATTER[k].melt + d, 0.15), 0.15).t, MATTER[k].melt + d); });
+test("қуаты аз қыздырғыш мырышты балқыта алмайды, қуаттысы балқытады", () => { const run = (p) => stateAt("zinc", advance("zinc", 0.1, 0, "heater", p, 20000), 0.1); assert.equal(run(100).part, 0); assert.equal(run(500).part, 1); });
+test("масса екі есе көп болса, балқу ұзақтығы да екі есе", () => { const time = (m) => { let q = warmUp("tin", m), s = 0; while (stateAt("tin", q, m).part < 1) { q = advance("tin", m, q, "heater", 300, 0.1); s += 0.1; } return s; }; near(time(0.2) / time(0.1), 2, 0.02); });
+test("суытқышта сұйық қатады, соңында температурасы суытқышқа жақындайды", () => { const s = stateAt("ice", advance("ice", 0.1, heatAt("ice", 20, 0.1), "cooler", 0, 6000), 0.1); assert.equal(s.part, 0); assert.ok(s.t < -30 && s.t > COOLER); });
+test("ауада бәрі бөлме температурасына ұмтылады", () => { near(flow("tin", "stand", 500, ROOM), 0); near(stateAt("tin", advance("tin", 0.1, heatAt("tin", 300, 0.1), "stand", 0, 5000), 0.1).t, ROOM, 0.1); });
+test("құбылыстың аты", () => { assert.equal(phaseOf(0.4, 10), "melting"); assert.equal(phaseOf(0.4, -10), "freezing"); assert.equal(phaseOf(0, 10), "solidUp"); assert.equal(phaseOf(1, -10), "liquidDown"); assert.equal(phaseOf(1, 0), "still"); });

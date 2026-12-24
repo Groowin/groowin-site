@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const pushed = (T) => { let s = { a: 0, w: 0 }, t = 0, top = 0; for (let i = 0; i < 6000; i++) { s = M.sway(s, M.ROPE, M.FADE, 0, 0.01); t += 0.01; if (t >= T) { t -= T; s = { ...s, w: s.w + M.PUSH }; } if (i > 3000) top = Math.max(top, Math.abs(s.a)); } return top; };
+test("алтыбақанды өз ырғағымен итерсе ғана қатты тербеледі", () => { const own = pushed(M.own(M.ROPE)); assert.ok(own > 0.55, String(own)); for (const T of [1.6, 2.4, 4.4]) assert.ok(pushed(T) < own * 0.45, `${T}: ${pushed(T)}`); });
+const barton = (ld, l) => { let d = { a: 0.3, w: 0 }, s = { a: 0, w: 0 }, top = 0; for (let i = 0; i < 4000; i++) { d = M.sway(d, ld, 0, 0, 0.01); s = M.sway(s, l, M.SOFT, M.beamPush(d.a, l), 0.01); if (i > 2000) top = Math.max(top, Math.abs(s.a)); } return top; };
+test("Бартон: ұзындығы тең маятник ең қатты тербеледі", () => { for (const l of M.LENGTHS) { const row = M.LENGTHS.map((x) => barton(l, x)); assert.equal(row.indexOf(Math.max(...row)), M.LENGTHS.indexOf(l)); } });
+const quake = (f, floors, mass = 0) => { let q = M.still(), top = 0; for (let i = 0; i < 6000; i++) { q = M.shake(q, M.ownF(floors), -M.BASE * (M.TAU * f) ** 2 * Math.sin(M.TAU * f * i * 0.01), 0.01, mass); if (i > 4000) top = Math.max(top, Math.abs(q.u)); } return top; };
+test("әр ғимарат өз жиілігінде шайқалады", () => { for (const n of [5, 9, 16]) assert.ok(quake(M.ownF(n), n) > 4 * quake(M.ownF(n) * 1.6, n) && quake(M.ownF(n), n) > 0.25); });
+test("демпфер тербелісті кемінде 2,5 есе азайтады", () => { const f = M.ownF(16); assert.ok(quake(f, 16) > 2.5 * quake(f, 16, 0.03)); });

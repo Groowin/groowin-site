@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Орман үйшігі: пештегі отын сытыры, сырттағы жел */
+const cabin = (a) => { const crackle = () => { if (a.ready && !document.hidden) a.burst(1200 + Math.random() * 1800, 700, 0.03, 0.02 + Math.random() * 0.02); setTimeout(crackle, 180 + Math.random() * 900); }, wind = () => { if (a.ready && !document.hidden) a.burst(340, 180, 3.2, 0.012); setTimeout(wind, 4200); }; setTimeout(crackle, 500); setTimeout(wind, 900); };
+export function createSound() { const a = createAudio(cabin); return Object.assign(a, { dip: () => { a.tone("sine", 420, 760, 0.08, 0.06); a.burst(900, 500, 0.12, 0.03); }, clank: () => { a.tone("triangle", 620, 560, 0.08, 0.06); a.tone("sine", 210, 160, 0.09, 0.07); }, tick: () => a.tone("sine", 900, 700, 0.04, 0.05), click: () => a.tone("square", 300, 240, 0.03, 0.03), done() { a.tone("sine", 660, 660, 0.16, 0.05); a.tone("sine", 880, 880, 0.24, 0.05, 0.14); } }); }

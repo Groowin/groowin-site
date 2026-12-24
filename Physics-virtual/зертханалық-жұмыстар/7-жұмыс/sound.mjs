@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Элеватор ауласы: желдеткіштің үні мен торғайлар */
+const yard = (a) => { const air = () => { if (a.ready && !document.hidden) { a.burst(240, 210, 2.6, 0.022, 0.8); if (Math.random() < 0.45) for (let i = 0; i < 4; i++) a.tone("square", 3100 + Math.random() * 500, 3600, 0.04, 0.006, 0.4 + i * 0.11); } setTimeout(air, 2400 + Math.random() * 1600); }; setTimeout(air, 700); };
+export function createSound() { const a = createAudio(yard); return Object.assign(a, { creak: () => a.tone("sawtooth", 130, 118, 0.09, 0.02), motor: (k = 1) => a.tone("sawtooth", 70 * k, 78 * k, 0.24, 0.022), clank() { a.tone("triangle", 620, 410, 0.12, 0.08); a.burst(1400, 700, 0.08, 0.05); }, thud: () => a.tone("sine", 120, 60, 0.18, 0.12), grain: () => a.burst(3200, 2500, 0.3, 0.018) }); }

@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Марқакөл жағасы: толқын шалпылы, шағала */
+const shore = (a) => { const lap = () => { if (a.ready && !document.hidden) a.burst(520, 260, 1.6, 0.013, 0.6); setTimeout(lap, 2300 + Math.random() * 900); }, gull = () => { if (a.ready && !document.hidden) for (const t of [0, 0.32, 0.6]) a.tone("triangle", 1250, 860, 0.2, 0.0035, t); setTimeout(gull, 11000 + Math.random() * 6000); }; setTimeout(lap, 300); setTimeout(gull, 4500); };
+export function createSound() { const a = createAudio(shore); return Object.assign(a, { knob: () => a.tone("triangle", 480, 370, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); a.tone("square", 210, 140, 0.03, 0.03); }, match: () => { a.tone("sine", 659, 659, 0.2, 0.05); a.tone("sine", 988, 988, 0.35, 0.05, 0.1); }, done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }

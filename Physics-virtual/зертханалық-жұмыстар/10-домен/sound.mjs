@@ -1,0 +1,5 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Дыбыс студиясы: тыныш бөлме, лента сыбдыры, алыстағы ішек үні */
+const studio = (a) => { const hiss = () => { if (a.ready && !document.hidden) a.burst(3800, 3600, 2.8, 0.0035); setTimeout(hiss, 2700); }, string = () => { if (a.ready && !document.hidden) { const f = [196, 220, 294][Math.floor(Math.random() * 3)]; a.tone("triangle", f, f, 0.9, 0.005); a.tone("triangle", f * 1.5, f * 1.5, 0.8, 0.003, 0.18); } setTimeout(string, 9000 + Math.random() * 7000); }; setTimeout(hiss, 200); setTimeout(string, 3500); };
+const SCALE = [294, 330, 392, 440, 494, 587, 659, 784];
+export function createSound() { const a = createAudio(studio); return Object.assign(a, { knob: () => a.tone("triangle", 420, 300, 0.05, 0.05), snap: () => { a.burst(1800, 650, 0.05, 0.18); a.tone("sine", 820, 760, 0.12, 0.05); }, hit: () => { a.burst(900, 200, 0.1, 0.35); a.tone("sine", 520, 470, 0.4, 0.08); }, clip: () => a.burst(4200, 2600, 0.03, 0.08), note: (i) => { const f = SCALE[i % SCALE.length]; a.tone("triangle", f, f, 0.32, 0.13); a.tone("sine", f * 2, f * 2, 0.2, 0.04); } }); }

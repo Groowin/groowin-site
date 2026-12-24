@@ -1,0 +1,2 @@
+import { createAudio } from "../ортақ/audio.mjs";
+export function createSound() { const a = createAudio(); return Object.assign(a, { clink() { a.tone("sine", 2900, 2820, 0.32, 0.03); a.tone("sine", 4100, 4000, 0.18, 0.014); a.burst(900, 500, 0.04, 0.03); }, lift() { a.burst(1600, 900, 0.05, 0.02); }, creak: (x) => a.tone("triangle", 180 + x * 7, 188 + x * 7, 0.05, 0.022), bend() { a.tone("sawtooth", 130, 60, 0.35, 0.03); }, swap() { a.burst(2600, 1300, 0.09, 0.035); } }); }

@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("400 м шығысқа, 300 м солтүстікке: жол 700 м, орын ауыстыру 500 м", () => { const c = M.plus(M.polar(400, 0), M.polar(300, 90)); near(M.size(c), 500); near(M.angle(c), 36.8699, 1e-3); });
+test("қосындының модулі косинустар теоремасымен бірдей", () => { for (const d of [0, 37, 90, 150, 180]) near(M.size(M.plus(M.polar(300, 20), M.polar(200, 20 + d))), M.sumSize(300, 200, d)); });
+test("бағыттас болса қосылады, қарама-қарсы болса азаяды", () => { near(M.sumSize(300, 200, 0), 500); near(M.sumSize(300, 200, 180), 100); });
+test("арасындағы бұрыш 180°-тан аспайды", () => { assert.equal(M.between(350, 10), 20); assert.equal(M.between(0, 270), 90); });
+test("картадан шықпайды", () => { const other = M.polar(500, 0); for (let d = 0; d < 360; d += 15) { const v = M.polar(M.trim(500, d, other), d); assert.ok(M.inside(v) && M.inside(M.plus(v, other))); } assert.equal(M.trim(304, 0), 300); });
+test("қайық жолдың соңында қосынды вектордың ұшына келеді", () => { const a = M.polar(400, 0), b = M.polar(300, 90); assert.deepEqual(M.boatAt(a, b, 700), M.plus(a, b)); assert.deepEqual(M.boatAt(a, b, 200), [200, 0]); assert.deepEqual(M.boatAt([0, 0], [0, 0], 0), [0, 0]); });

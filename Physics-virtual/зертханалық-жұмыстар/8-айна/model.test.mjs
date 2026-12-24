@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`);
+test("нүктелік шамның көлеңкесі анық: шала көлеңке жоқ", () => { const q = M.shade(0.3, 0, 2, 4); near(q.full, 0.6); near(q.half, 0.6); });
+test("үлкен шам шала көлеңке береді, шар экранға жақындаса көлеңке кішірейеді", () => { const a = M.shade(0.3, 0.2, 2, 4), b = M.shade(0.3, 0, 3, 4); near(a.full, 0.4); near(a.half, 0.8); near(b.full, 0.4); });
+test("шағылу заңы: тегіс бетте бұрыштар тең", () => { near(M.bounce(40, 0), 40); near(M.bounce(40, 10), 20); });
+test("жазық айна: кескін айнадан сондай қашықтықта, түсу нүктесінде бұрыштар тең", () => { const p = [-1, 1, 0], eye = [-2, 1.5, 1], h = M.hitOn(p, eye); near(h[0], 0); const cos = (q) => Math.abs(q[0]) / Math.hypot(q[0] - h[0], q[1] - h[1], q[2] - h[2]); near(cos(p), cos(eye)); });
+test("ойыс айна: d = 2F болса, кескін теріс және тең", () => { near(M.focus(2, 1), 2); near(M.grown(2, 1), -1); assert.ok(M.grown(0.5, 1) > 1); assert.ok(M.focus(0.5, 1) < 0); });
+test("дөңес айна әрдайым жалған, кіші, тура кескін береді", () => { for (const d of [0.3, 1, 5]) { assert.ok(M.focus(d, -1) < 0); const m = M.grown(d, -1); assert.ok(m > 0 && m < 1); } });

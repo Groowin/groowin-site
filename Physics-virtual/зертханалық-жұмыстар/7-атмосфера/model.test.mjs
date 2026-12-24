@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("теңіз деңгейінде 760 мм, Хан Тәңірінде екі еседен артық аз", () => { near(M.mmAt(0), 760); assert.ok(M.mmAt(M.PEAK) < 330 && M.mmAt(M.PEAK) > 300); });
+test("ауа қағазды судың салмағынан жүз еседен артық күшпен басады", () => assert.ok(M.airForce(M.CUP.cm2) / (M.CUP.water * M.G) > 100));
+test("ауасы толық сорылған шарды 1013 Н ұстап тұрады, ауа болса — 0", () => { near(M.holdForce(0), 1013, 1e-6); near(M.holdForce(1), 0); });
+test("Торричелли: сынап 76 см, су 10,3 м", () => { near(M.freeColumn(13600), 0.76, 0.001); near(M.freeColumn(1000), 10.34, 0.01); });
+test("түтік қисайса да тік биіктік өзгермейді; су түтікті толтырады; ұшы ашық болса — 0", () => { near(M.columnIn(13600, 0, false), M.columnIn(13600, 0.6, false)); near(M.columnIn(1000, 0, false), 1); near(M.columnIn(13600, 0, true), 0); });
+test("су манометрі: 1 кПа — 10,2 см", () => near(M.gaugeRise(1000, 1000), 0.102, 0.001));
+test("сорғы: 5 м-ден су шығады, 11 м-ден шықпайды", () => { const run = (b) => { let s = M.wellStart(b); for (let n = 0; n < 8; n++) { for (let i = 1; i <= 10; i++) s = M.pumpMove(s, i / 10); for (let i = 9; i >= 0; i--) s = M.pumpMove(s, i / 10); } return s; }; assert.ok(run(5).out > 0.5); const far = run(11); assert.equal(far.out, 0); near(far.level, M.LIMIT); });
+test("қалта ісінеді, су ертерек қайнайды", () => { assert.ok(M.bagSwell(7000) > 2.3); near(M.boilAt(3000), 90); });

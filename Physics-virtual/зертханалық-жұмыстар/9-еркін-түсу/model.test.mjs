@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("Жерде 4,9 м — 1 с, 19,6 м — 2 с", () => { near(M.fallTime(9.8, 4.9), 1); near(M.fallTime(9.8, 19.6), 2); });
+test("түскен жол уақыттың квадратына пропорционал", () => { near(M.fallen(9.8, 40, 2) / M.fallen(9.8, 40, 1), 4); });
+test("ауасыз жерде қауырсын мен шар бірге түседі", () => { for (const { g, limit } of Object.values(M.PLACES)) if (!limit) for (const t of [0.5, 1, 2]) near(M.featherFallen(g, 40, t, limit), M.fallen(g, 40, t)); });
+test("ауада қауырсын кешігеді, жылдамдығы тұрақталады", () => { const { g, limit } = M.PLACES.air; assert.ok(M.featherTime(g, 40, limit) > 2 * M.fallTime(g, 40)); near(M.featherSpeed(g, 40, 5, limit), limit, 0.01); near(M.featherFallen(g, 40, M.featherTime(g, 40, limit), limit), 40, 1e-6); });
+test("Айда ең ұзақ, Жерде ең тез түседі", () => { const t = (k) => M.fallTime(M.PLACES[k].g, 40); assert.ok(t("vacuum") < t("mars") && t("mars") < t("moon")); });
+test("жерге түскенде жылдамдық нөл", () => { assert.equal(M.speedAt(9.8, 10, 5), 0); assert.equal(M.featherSpeed(9.8, 10, 50, 5), 0); });

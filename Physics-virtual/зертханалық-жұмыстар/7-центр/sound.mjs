@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Арбат: торғайлар мен алыстан естілген гитара */
+const street = (a) => { const chord = [196, 247, 294, 392, 330, 294]; let n = 0; const play = () => { if (a.ready && !document.hidden) { const f = chord[n++ % 6]; a.tone("triangle", f, f * 0.998, 0.7, 0.011); if (Math.random() < 0.22) a.tone("sine", 3100, 3900, 0.07, 0.009, 0.2); } setTimeout(play, n % 6 ? 420 : 2600); }; setTimeout(play, 800); };
+export function createSound() { const a = createAudio(street); return Object.assign(a, { hook: () => a.tone("triangle", 1250, 900, 0.07, 0.07), draw() { a.burst(2600, 500, 0.14, 0.03); a.tone("sine", 660, 880, 0.12, 0.04); }, found() { for (const [i, f] of [523, 659, 784].entries()) a.tone("sine", f, f, 0.24, 0.05, i * 0.1); }, whoosh: () => a.burst(700, 500, 0.4, 0.06), thud() { a.tone("sine", 95, 46, 0.26, 0.16); a.burst(420, 200, 0.12, 0.06); }, roll: () => a.tone("sine", 210, 190, 0.05, 0.03) }); }

@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("30°-та сырғытушы күш салмақтың жартысы", () => { near(M.along(6, 30), 30); near(M.along(6, 30) ** 2 + M.press(6, 30) ** 2, 3600); near(M.along(6, 0), 0); });
+test("tg α = μ шегінде дене әлі тұрады, одан кейін сырғанайды", () => { const a = M.limitAngle(0.3); assert.equal(M.slides(a, 0.3), false); assert.equal(M.slides(a + 0.5, 0.3), true); near(M.sliding(a, 0.3), 0); });
+test("тыныш денеде үйкеліс сырғытушы күшке тең", () => { near(M.friction(5, 10, 0.3), M.along(5, 10)); near(M.friction(5, 40, 0.3), 0.3 * M.press(5, 40)); });
+test("алтын ереже: үйкеліссіз F·l = P·h", () => { for (const L of [2, 3, 4]) near(M.ideal(60, L) * L, 600); });
+test("ПӘК 100%-дан аз, арбамен жоғары, тік тақтайда жоғары", () => { for (const L of [2, 3, 4]) { assert.ok(M.efficiency(L, "skid") < M.efficiency(L, "wheels")); assert.ok(M.efficiency(L, "wheels") < 100); } assert.ok(M.efficiency(2, "skid") > M.efficiency(4, "skid")); });
+test("қайық тақтай бойымен пирске үздіксіз шығады", () => { for (const L of [2, 4]) { const a = M.pose(L - 0.8 - 1e-6, L), b = M.pose(L - 0.8 + 1e-6, L); near(a.x, b.x, 1e-3); near(a.y, b.y, 1e-3); near(M.pose(L, L).a, 0); } });

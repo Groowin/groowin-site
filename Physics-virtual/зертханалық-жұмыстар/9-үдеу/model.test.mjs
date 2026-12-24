@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("үдеу биіктікке пропорционал: 5 см — 0,2 м/с², 10 см — 0,4 м/с²", () => { near(M.accel(0.05), 0.2, 1e-9); near(M.accel(0.1), 0.4, 1e-9); });
+test("тыныштықтан: s = a·t²/2, v = a·t", () => { const r = M.makeRun(0, 0, 0.05); near(M.placeAt(r, 2), 0.4); near(M.speedAt(r, 2), 0.4); near(M.endTime(r), 4, 1e-9); });
+test("тең уақыттағы жолдардың қатынасы 1 : 3 : 5 : 7", () => { const b = M.beats(M.makeRun(0, 0, 0.05), 9), d = b.slice(1).map((s, i) => s - b[i]); [1, 3, 5, 7].forEach((k, i) => near(d[i] / d[0], k)); });
+test("жоғары итерілген шар тоқтап, кері қайтады, науадан шықпайды", () => { for (const h of [0.02, 0.08, 0.2]) { const r = M.makeRun(1.4, -1.2, h), top = M.turnTime(r); assert.ok(M.placeAt(r, top) > 0); near(M.speedAt(r, top), 0); near(M.placeAt(r, 2 * top), 1.4); assert.ok(M.endTime(r) > 2 * top); } });
+test("ең жоғарғы нүктеден жоғары итеруге болмайды", () => { assert.equal(Math.abs(M.makeRun(0, -1, 0.1).v0), 0); });
+test("тік науада тезірек жетеді", () => { assert.ok(M.endTime(M.makeRun(0, 0, 0.2)) < M.endTime(M.makeRun(0, 0, 0.1))); });

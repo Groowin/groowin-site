@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const close = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), up = (c, m) => M.warmer(20, c, m, 2000, 60) - 20;
+test("масса екі есе артса, су екі есе аз қызады", () => close(up(4200, 1), 2 * up(4200, 2)));
+test("бірдей жылу алғанда май судан көбірек қызады", () => { close(M.heatFor(1900, 1, up(1900, 1)), 120000); assert.ok(up(1900, 1) > 2 * up(4200, 1)); });
+test("калориметрде жылу сақталады, өлшенген c кестеге тең шығады", () => { for (const { c } of Object.values(M.METALS)) { let s = [100, 20]; for (let i = 0; i < 900; i++) s = M.share(s, c, 1 / 60); close(s[0], s[1], 0.01); close(M.measured(100, 20, s[1]), c, 1); } });
+test("алюминий суды темір мен мыстан көбірек жылытады", () => { const end = (n) => M.share([100, 20], M.METALS[n].c, 99)[1]; assert.ok(end("aluminium") > end("iron") && end("iron") > end("copper")); });
+test("көмір ағаштан 2,7 есе көп жылу береді", () => { close(M.burnt(M.FUELS.coal, 0.2) / M.burnt(M.FUELS.wood, 0.2), 2.7); assert.ok(M.START + M.rise(M.burnt(M.FUELS.coal, 0.2) * M.OPEN_FIRE, 4200, M.KETTLE) < M.BOIL); });
+test("қалқан мен қақпақ ПӘК-ті арттырады, су қайнап кетпейді", () => { assert.ok(M.useful(true, true) > M.useful(true, false) && M.useful(true, false) > M.useful(false, true)); assert.ok(20 + M.rise(M.GAS * 0.015 * M.useful(true, true), 4200, M.POT) < 100); });

@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), bar = { x: 0, y: 0, a: 0 };
+test("өріс сызығы N полюстен шығып, S полюске кіреді", () => { const p = M.poles(bar); assert.ok(M.field(p, 1.2, 0)[0] > 0); assert.ok(M.field(p, -1.2, 0)[0] > 0); assert.ok(M.field(p, 0, 0.8)[0] < 0); const s = p[1], way = M.trace(p, 0.62, 0.15, (x, y) => Math.hypot(x - s.x, y - s.y) < 0.15), e = way.at(-1); assert.ok(Math.hypot(e[0] - s.x, e[1] - s.y) < 0.15); });
+test("аттас полюстер тебіледі, әр аттас полюстер тартылады", () => { const a = { x: -1.2, y: 0, a: 0 }; assert.ok(M.force(a, { x: 1.2, y: 0, a: Math.PI })[0] < 0); assert.ok(M.force(a, { x: 1.2, y: 0, a: 0 })[0] > 0); });
+test("10 А ток 10 см қашықтықта 20 мкТл өріс жасайды; қашықтық екі еселенсе, өріс екі есе азаяды", () => { near(M.wireField(10, 10), 20); near(M.wireField(10, 5), 40); });
+test("ток жоқта компас солтүстікті көрсетеді; ток бағыты ауысса, ауытқу кері болады", () => { assert.deepEqual(M.around(0, 0, 0.8).map((v) => v + 0), [0, -20]); near(M.around(5, 0, 0.8)[0], -M.around(-5, 0, 0.8)[0]); });
+test("ток жоғары болса, өріс оң қол ережесіне бағынады", () => { assert.ok(M.around(10, 0, 0.8)[0] > 0); assert.ok(M.around(10, 0, -0.8)[0] < 0); });
+test("өзекше электрмагнитті күшейтеді", () => { assert.equal(M.lift(5, 200, true), 14); assert.equal(M.lift(5, 200, false), 0); assert.equal(M.lift(0, 200, true), 0); assert.ok(M.lift(3, 200, true) > M.lift(3, 100, true)); });

@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+const ride = (h1, h2, rough, x = M.START_X, time = 60, m = 100) => { let c = M.released(x, h1, h2), far = c.x, t = 0; while (!c.done && t < time) { c = M.roll(c, m, h1, h2, rough, 1 / 60); far = Math.max(far, c.x); t += 1 / 60; } return { ...c, far, t }; };
+test("потенциалдық энергия мен қаданың батуы", () => { near(M.potential(50, 2), 1000); near(M.sinkOf(50, 4), 2 * M.sinkOf(50, 2)); });
+test("жылдамдық екі есе — итеру жолы төрт есе", () => near(M.pushOf(100, 4), 4 * M.pushOf(100, 2)));
+test("төбе аласа болса, арба асып өтеді, биік болса — қайтады", () => { assert.ok(ride(5, 3, false).far >= M.END_X); assert.ok(ride(4, 5, false, M.START_X, 30).far < M.HILL_X); });
+test("үйкеліссіз толық энергия сақталады", () => { let c = M.released(M.START_X, 6, 3); for (let i = 0; i < 200; i++) { c = M.roll(c, 100, 6, 3, false, 1 / 60); if (c.done) break; near(M.kinetic(100, c.v) + M.potential(100, M.track(c.x, 6, 3)), 6000, 60); } });
+test("үйкеліс болса, арба ойпатта тоқтайды, энергия жылуға айналады", () => { const c = ride(4, 5, true, M.START_X, 180); assert.ok(c.done && Math.abs(c.v) < 1e-9); near(c.heat, 4000, 20); });
+test("ойпатқа қойылған арба орнында қалады", () => { const c = ride(5, 3, false, -3.5, 3); near(c.x, -3.5, 0.02); assert.ok(c.done); });
+test("серіппе допты kx²/2 = mgh биіктігіне ұшырады", () => { const k = 400, x = 0.2; let b = { y: -x, v: 0 }, top = -1; for (let i = 0; i < 200; i++) { b = M.springStep(b, k, 1 / 100); top = Math.max(top, b.y); } near(top + x, M.launchHeight(k, x), 0.03); near(M.launchHeight(k, x), 2); });

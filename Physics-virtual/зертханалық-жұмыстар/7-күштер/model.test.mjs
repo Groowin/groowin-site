@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("бағыттас күштер қосылады, қарсы күштер азайтылады", () => { assert.equal(M.alongLine(3, 5, true), 8); assert.equal(M.alongLine(3, 5, false), 2); assert.equal(M.alongLine(4, 4, false), 0); });
+test("90°-та Пифагор: 3 пен 4 — 5", () => near(M.resultant(3, 4, 90), 5));
+test("120°-та екі тең күштің қорытқысы өзіне тең", () => near(M.resultant(6, 6, 120), 6, 1e-6));
+test("қорытқы векторлық қосындымен бірдей", () => { for (const a of [0, 35, 90, 150, 180]) near(M.resultant(5, 7, a), M.strength(M.sumForces([M.polar(5, 20), M.polar(7, 20 + a)])), 1e-9); });
+test("екі бағыттың арасы 180°-тан аспайды", () => { assert.equal(M.between(350, 20), 30); assert.equal(M.between(0, 270), 90); });
+test("теңгеруші күш қосындыны нөл етеді, сақина ортада қалады", () => { const f = [M.polar(5, 10), M.polar(3, 130)]; const all = [...f, M.balancing(f)]; near(M.strength(M.sumForces(all)), 0); assert.deepEqual(M.ringShift(all), [0, 0]); assert.ok(M.ringShift(f)[1] > 0); });
+test("арба R жаққа жүріп, шетінде тоқтайды; R = 0 болса, қозғалмайды", () => { let c = { x: 0, v: 0 }; for (let i = 0; i < 900; i++) c = M.roll(c, 3, 1 / 60); assert.equal(c.x, M.TRACK); assert.deepEqual(M.roll({ x: 0, v: 0 }, 0, 1), { x: 0, v: 0, end: false }); });
+test("құраушылар: 10 Н, 60° — 5 Н және 8,66 Н", () => { const [x, y] = M.polar(10, 60); near(x, 5, 1e-9); near(y, 8.66, 0.01); });

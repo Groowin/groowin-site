@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("p = nkT: 3·10²⁵ м⁻³, 300 K болса 124 кПа", () => { near(M.kinetic(30, 300), 124.2, 0.1); near(M.kinetic(30, 600) / M.kinetic(30, 300), 2, 1e-9); });
+test("азот молекуласы 300 K-де шамамен 517 м/с, гелий жылдамырақ", () => { near(M.speedOf("nitrogen", 300), 517, 1); assert.ok(M.speedOf("helium", 300) > 1300); });
+test("Бойль–Мариотт: көлем екі есе кемісе, қысым екі есе артады", () => { near(M.boyle(5, 50), 100, 1e-9); near(M.boyle(5, 25), 200, 1e-9); });
+test("Гей-Люссак: сұйық азотта 4 л шар 1,05 л болады", () => near(M.charles(4, 77), 1.051, 0.002));
+test("Шарль: колба қызғанда p/T тұрақты, клапан 250 кПа-дан асырмайды", () => { near(M.tight(101, 586), 202, 1e-6); const p0 = M.vent(150, 600); near(M.tight(p0, 600), 250, 1e-6); assert.equal(M.vent(100, 400), 100); });
+test("жалынның үстіндегі колба 300 °C-тан асады, алыста бөлмеге дейін суиды", () => { let t = M.ROOM_T; for (let i = 0; i < 600; i++) t = M.warmFlask(t, 1, 0.05); near(t, 620, 5); for (let i = 0; i < 900; i++) t = M.warmFlask(t, 0, 0.05); near(t, 293, 2); });
+test("әуе шары: 3 адаммен шамамен 80 °C-та көтеріледі, ауыр болса ыстығырақ керек", () => { const t = M.floatT(283, 3); near(t, 352, 3); near(M.lift(283), M.weight(t, 3), 1); assert.ok(M.floatT(283, 4) > t); assert.ok(M.floatT(303, 3) > t); });
+test("оттық жанса көтеріледі, сөнсе қайта түседі", () => { let s = { Tin: 283, v: 0, high: 0 }; const o = { burn: true, men: 2, Tout: 283 }; for (let i = 0; i < 300; i++) s = M.sail(s, o, 0.05); assert.ok(s.high > 20, `биіктік ${s.high}`); for (let i = 0; i < 1600; i++) s = M.sail(s, { ...o, burn: false }, 0.05); assert.equal(s.high, 0); });

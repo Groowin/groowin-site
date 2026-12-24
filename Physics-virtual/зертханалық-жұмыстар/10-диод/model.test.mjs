@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("қызғанда жартылай өткізгіштің кедергісі азаяды, жұптар көбейеді", () => { near(M.kiloohm(20, false, 0), 10, 1e-6); assert.ok(M.kiloohm(100, false, 0) < 1); assert.ok(M.pairs(100, false) > M.pairs(20, false)); assert.ok(M.kiloohm(20, true, 0) < 2); });
+test("аз ғана қоспа кедергіні ондаған есе азайтады", () => { assert.ok(M.kiloohm(20, false, 1) < 0.3); });
+test("диод тура бағытта өткізеді, кері бағытта өткізбейді", () => { assert.ok(M.diode(0.4) < 1e-4); assert.ok(M.diode(3) > 0.018 && M.diode(3) < 0.025); assert.ok(Math.abs(M.diode(-3)) < 1e-8); near(M.diode(0), 0); });
+test("кері кернеуде тосқауыл кеңейеді, тура кернеуде тарылады", () => assert.ok(M.gap(-3) > M.gap(0) && M.gap(0) > M.gap(1)));
+test("күн тік түскенде ток ең үлкен, бұлтта 5 есе аз", () => { near(M.solar(90, false), 8); near(M.solar(30, false), 4); near(M.solar(90, true), 1.6); });
+test("ең жақын бос орын табылады", () => { const [x, y] = M.site(9); assert.equal(M.nearest(x + 0.1, y, []).i, 9); assert.notEqual(M.nearest(x, y, [9]).i, 9); });

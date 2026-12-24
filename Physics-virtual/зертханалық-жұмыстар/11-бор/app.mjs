@@ -1,0 +1,61 @@
+import { HG, RY, TOP, clamp, closes, current, gap, hits, level, seen, target, waveOf } from "./model.mjs";
+import { createSound } from "./sound.mjs";
+import { E_SPAN, LOOP, LOOP_R, ORBITS, RAIL_E, RAIL_U, STEP_X, SUN, TUBE_X, TUBE_Y, U_MAX, createWorld, stepTop } from "./world.mjs";
+import { plain } from "../ортақ/plain.mjs";
+import { createShow } from "../ортақ/show-ui.mjs";
+import { orbit } from "../ортақ/lesson-ui.mjs";
+const RED = "#a8300c", BLUE = "#1a55a8", GREEN = "#12633a", GOLD = "#7a4c00", INK = "#0d3a35", sound = createSound(), NSPAN = [1, 6];
+const S = { n: 1, was: 1, r: ORBITS[1], a: 0, fly: null, state: "rest", ev: 10.2, spot: 1, ball: [0, 0], jump: null, shot: null, back: null, news: "", hold: "", U: 4, N: 3.4, grab: 0 };
+const unit = (v, u, n = 0) => `${plain(v, n)}\u00a0${u}`, shade = (nm) => (nm < 390 ? "ультракүлгін" : nm > 760 ? "инфрақызыл" : nm < 440 ? "күлгін" : nm < 495 ? "көк" : nm < 570 ? "жасыл" : nm < 590 ? "сары" : "қызыл"), place = (n) => (n === "free" ? [STEP_X(TOP + 1) + 0.14, stepTop(TOP + 1) + 0.15] : [STEP_X(n), stepTop(n) + 0.15]);
+let world, clock = 0, heard = 0, fitted = false;
+S.ball = place(1);
+const tell = {
+  orbits() { const { n, was } = S; if (n === was) { ui.law([[`E${"₀₁₂₃₄₅"[n]}`, unit(level(n), "эВ", 2), BLUE]]); return n === 1 ? ["Электрон ең төменгі орбитада", "Ол мұнда жарық шығармай, шексіз айнала береді.", BLUE] : [`Электрон ${n}-орбитада`, "Мұнда ұзақ тұрмайды: төмен секіргісі келеді.", GOLD]; } const e = gap(n, was), nm = waveOf(e); ui.law([["hν", unit(e, "эВ", 2), RED], "=", [`E${"₀₁₂₃₄₅"[Math.max(n, was)]}`, unit(level(Math.max(n, was)), "эВ", 2), INK], "–", [`E${"₀₁₂₃₄₅"[Math.min(n, was)]}`, unit(level(Math.min(n, was)), "эВ", 2), INK]]); return n < was ? [`${was} → ${n}: фотон ұшып шықты`, `Толқыны ${unit(nm, "нм")}, ${shade(nm)}${seen(nm) ? "" : ", көзге көрінбейді"}.`, GREEN] : [`${was} → ${n}: атом фотон жұтты`, "Жоғары шығу үшін энергия керек.", GOLD]; },
+  stairs() { const to = target(1, S.ev); ui.law([["hν", unit(S.ev, "эВ", 1), RED], to ? "=" : "≠", [to === "free" ? "иондау" : to ? `E${"₀₁₂₃₄₅"[to]} – E₁` : "Eₙ – E₁", to === "free" ? unit(RY, "эВ", 1) : to ? unit(gap(1, to), "эВ", 2) : "", GREEN]]); return S.news === "free" ? ["Электрон атомнан шығып кетті", "Фотонның энергиясы 13,6 эВ-тан асты: атом ионға айналды.", RED] : S.news === "miss" ? ["Фотон атомнан өтіп кетті", "Энергиясы ешбір сатыға дәл келмейді, атом оны жұтпайды.", RED] : S.news === "up" ? [`Электрон ${S.spot}-сатыға секірді`, "Фотонның энергиясы дәл келді.", GREEN] : S.news === "down" ? ["Электрон қайта түсіп, фотон шығарды", "Алған энергиясын түгел қайтарды.", GREEN] : ["Энергия – баспалдақ сияқты", "Электрон сатыда тұра алады, сатылардың арасында тұра алмайды.", BLUE]; },
+  hertz() { const k = hits(S.U); ui.law([["U", unit(S.U, "В", 1), BLUE], "", ["I", unit(current(S.U), "мкА"), RED], "", ["сынап алады", unit(HG, "эВ", 1), GREEN]]); if (S.U < 0.1) return ["Кернеу жоқ: электрон ұшпайды", "Кернеуді ақырын көтер.", BLUE]; const over = S.U - k * HG; return !k ? ["Электрон атомнан серпіліп өтеді", "Энергиясы 4,9 эВ-қа жетпейді, сынап оны ала алмайды.", BLUE] : over < 1.6 ? ["Ток күрт азайды!", `Электрон ${k === 1 ? "торға жеткенде" : `${k} рет соқтығысып,`} бар энергиясын сынапқа берді.`, RED] : [`Электрон ${k} рет энергия берді`, "Сынап оны 253 нм ультракүлгін сәуле етіп шығарады.", GREEN]; },
+  wave() { const fit = closes(S.N); ui.law([["2πr", "", INK], fit ? "=" : "≠", ["nλ", fit ? `n = ${Math.round(S.N)}` : "n бүтін емес", fit ? GREEN : RED]]); return fit ? [`Орбитаға дәл ${Math.round(S.N)} толқын сыйды`, "Толқын өзімен-өзі тұтасты. Мұндай орбита рұқсат етілген.", GREEN] : ["Толқынның басы мен соңы түйіспейді", "Ол өзін-өзі өшіреді, сондықтан мұндай орбита болмайды.", RED]; },
+};
+/* ---- 1-бөлім: орбитадан орбитаға ---- */
+function hop(n) { S.was = S.n; S.n = n; S.state = "rest"; if (S.was === n) return; const e = gap(n, S.was); S.fly = { u: 0, nm: waveOf(e), dir: n < S.was ? 0.35 : Math.PI - 0.35, out: n < S.was }; sound.photon(e); }
+/* ---- 2-бөлім: фотон → секіру → қайту ---- */
+function fire() { S.spot = 1; S.ball = place(1); S.jump = S.back = null; S.news = ""; S.shot = { x: -3.1, y: place(1)[1], dir: 0, nm: waveOf(S.ev), ev: S.ev, done: false }; sound.photon(S.ev); }
+function stairsMove(dt) {
+  const f = S.shot; if (f) { f.x += dt * 1.7; if (!f.done && f.x > S.ball[0] - 0.1) { f.done = true; const to = target(1, f.ev); if (!to) { S.news = "miss"; sound.miss(); } else { S.news = to === "free" ? "free" : "up"; S.spot = to; S.jump = { from: S.ball, to: place(to), u: 0, stay: to === "free" ? 0 : 3.2 }; S.shot = null; sound.step(to === "free" ? 6 : to); } } if (S.shot && f.x > 3.4) S.shot = null; }
+  const j = S.jump; if (j) { j.u = Math.min(1, j.u + dt * 1.5); const u = j.u, arc = 0.45 * 4 * u * (1 - u); S.ball = [j.from[0] + (j.to[0] - j.from[0]) * u, j.from[1] + (j.to[1] - j.from[1]) * u + arc, 0.5 * Math.min(1, 6 * u * (1 - u))]; if (u >= 1 && !j.home) { j.stay -= dt; if (j.stay < 0 && S.spot !== "free") { const e = gap(S.spot, 1); S.news = "down"; S.back = { x: j.to[0], y: j.to[1], dir: 2.75, nm: waveOf(e) }; sound.photon(e); S.jump = { from: j.to, to: place(1), u: 0, home: true }; } } if (j.home && u >= 1) { S.jump = null; S.spot = 1; sound.step(1); } }
+  const b = S.back; if (b) { b.x += Math.cos(b.dir) * dt * 1.5; b.y += Math.sin(b.dir) * dt * 1.5; if (b.x < -3.4) S.back = null; }
+}
+const chapters = [
+  { id: "orbits", name: "Бор атомы", enter: () => { S.r = ORBITS[S.n]; world.show("orbits"); }, controls: [{ kind: "choice", id: "ring", label: "Электронның орбитасы", options: { n1: "1", n2: "2", n3: "3", n4: "4", n5: "5" }, get: () => `n${S.n}`, set: (v) => hop(Number(v[1])) }],
+    async auto(a) { await a.wait(4); for (const n of [3, 2, 5, 2, 1]) { hop(n); ui.refresh(); await a.wait(5); } } },
+  { id: "stairs", name: "Энергия баспалдағы", enter: () => { S.news = ""; S.shot = S.jump = S.back = null; S.spot = 1; S.ball = place(1); world.show("stairs"); }, controls: [{ kind: "range", id: "photon", label: "Фотонның энергиясы", min: 10, max: 150, step: 1, jump: 5, get: () => Math.round(S.ev * 10), set: (v) => { S.ev = v / 10; }, show: (v) => unit(v / 10, "эВ", 1) }, { kind: "push", id: "send", items: { go: ["Фотон жіберу", fire] } }],
+    async auto(a) { const send = async (ev) => { await a.glide(S.ev, ev, 1.2, (v) => { S.ev = v; }); fire(); await a.until(() => !S.shot && !S.jump); await a.wait(1.2); }; await a.wait(2.5); S.ev = 8; await send(8); await send(10.2); await send(12.1); await a.glide(S.ev, 14.2, 1.2, (v) => { S.ev = v; }); fire(); await a.wait(6); } },
+  { id: "hertz", name: "Франк–Герц тәжірибесі", enter: () => world.show("hertz"), controls: [{ kind: "range", id: "volt", label: "Үдететін кернеу", min: 0, max: 150, step: 1, jump: 5, get: () => Math.round(S.U * 10), set: (v) => { S.U = v / 10; }, show: (v) => unit(v / 10, "В", 1) }],
+    async auto(a) { const go = (to, sec) => a.glide(S.U, to, sec, (v) => { S.U = v; }); S.U = 0; await a.wait(1.5); await go(4.4, 4); await a.wait(3); await go(5.5, 2.5); await a.wait(5); await go(9.3, 4); await a.wait(3); await go(10.4, 2); await a.wait(5.5); } },
+  { id: "wave", name: "Неге орбита бөлек-бөлек?", enter: () => world.show("wave"), controls: [{ kind: "range", id: "waves", label: "Орбитаға сиятын толқын", min: 100, max: 600, step: 5, jump: 10, get: () => Math.round(S.N * 100), set: (v) => { S.N = v / 100; }, show: (v) => plain(v / 100, 2) }],
+    async auto(a) { const go = (to, sec) => a.glide(S.N, to, sec, (v) => { S.N = v; }); S.N = 3.4; await a.wait(3.5); await go(3, 2.5); await a.wait(4); await go(4.5, 2.5); await a.wait(3); await go(5, 1.5); await a.wait(3); await go(2, 2.5); await a.wait(2.5); } },
+];
+const ui = createShow({
+  id: "bohr", sound, chapters,
+  reset() { Object.assign(S, { n: 1, was: 1, r: ORBITS[1], fly: null, state: "rest", ev: 10.2, spot: 1, ball: place(1), jump: null, shot: null, back: null, news: "", hold: "", U: 4, N: 3.4 }); },
+  grab: () => ({ orbits: () => ({ el: ui.spot(...world.at.electron(), 0.3), round: true, text: "Электрон айналған сақинадан ұстап, басқа орбитаға апарып жібер." }), stairs: () => ({ el: ui.spot(...world.at.photon(S.ev), 0.3), round: true, text: "Тұтқаны ұстап, фотонның энергиясын таңда. Жіберсең, фотон ұшады." }), hertz: () => ({ el: ui.spot(...world.at.volt(S.U), 0.3), round: true, text: "Тұтқаны ұстап, кернеуді ақырын көтер." }), wave: () => ({ el: ui.spot(...world.at.lambda(S.N), 0.32), round: true, text: "Толқынның ұшын ұстап, шеңбер бойымен жылжыт." }) })[ui.F.chapter](),
+});
+const DEPTH = { electron: 0, photon: RAIL_E[3], volt: RAIL_U[3], lambda: 0.1 };
+const hand = {
+  hover: (x, y) => (world.hand(x, y) ? "pointer" : "grab"),
+  down(x, y) { sound.start(); const what = world.hand(x, y); if (!what) return false; ui.hands(); S.hold = what; const p = world.wall(x, y, DEPTH[what]); if (what === "electron") S.state = "held"; S.grab = what === "photon" ? p[0] - world.at.photon(S.ev)[0] : what === "volt" ? p[0] - world.at.volt(S.U)[0] : 0; ui.refresh(); return true; },
+  drag(x, y) { const h = S.hold, p = world.wall(x, y, DEPTH[h] ?? 0); if (!p) return; if (h === "electron") { S.r = clamp(Math.hypot(p[0] - SUN[0], p[1] - SUN[1]), ORBITS[1], ORBITS[TOP]); S.a = Math.atan2(p[1] - SUN[1], p[0] - SUN[0]); } if (h === "photon") S.ev = clamp(1 + ((p[0] - S.grab - RAIL_E[0]) / 2 / RAIL_E[2] + 0.5) * 14, ...E_SPAN); if (h === "volt") S.U = clamp(((p[0] - S.grab - RAIL_U[0]) / 2 / RAIL_U[2] + 0.5) * U_MAX, 0, U_MAX); if (h === "lambda") { const a = Math.atan2(p[1] - LOOP[1], p[0] - LOOP[0]), full = 2 * Math.PI, now = full / S.N; let v = (a + full) % full; if (Math.abs(v - now) > Math.PI) v = now > Math.PI ? full : full / NSPAN[1]; S.N = clamp(full / Math.max(0.2, v), ...NSPAN); const k = Math.round(S.N); if (Math.abs(S.N - k) < 0.06) S.N = k; } ui.refresh(); },
+  up() { const h = S.hold; S.hold = ""; if (h === "electron") { let best = 1; for (let n = 1; n <= TOP; n++) if (Math.abs(ORBITS[n] - S.r) < Math.abs(ORBITS[best] - S.r)) best = n; hop(best); } if (h === "photon") { for (let n = 2; n <= TOP; n++) if (Math.abs(gap(1, n) - S.ev) < 0.16) S.ev = Math.round(gap(1, n) * 10) / 10; fire(); } ui.refresh(); },
+};
+function move(dt) {
+  const t = ui.F.chapter; if (t === "orbits") { if (S.state !== "held") { S.r += (ORBITS[S.n] - S.r) * Math.min(1, dt * 5); S.a += dt * 1.9 / S.n; } if (S.fly) { S.fly.u += dt * 0.42; if (S.fly.u > 1) S.fly = null; } }
+  if (t === "stairs") stairsMove(dt); if (t === "wave") { const now = closes(S.N); if (now && !fitted) sound.match(); fitted = now; } if (world.W.hits !== heard) { heard = world.W.hits; sound.glow(); }
+}
+function sync() { Object.assign(world.W, { n: S.n, r: S.r, a: S.a, fly: ui.F.chapter === "orbits" ? S.fly : S.shot, fly2: S.back, ball: S.ball, ev: S.ev, U: S.U, I: current(S.U), N: S.N }); }
+function readings() {
+  const t = ui.F.chapter, at = (...p) => world.screen(...p), [title, text, tone] = tell[t](); ui.say(title, text, tone);
+  if (t === "orbits") for (let n = 1; n <= TOP; n++) ui.tag(`o${n}`, at(SUN[0], SUN[1] - ORBITS[n], 0), `${n}`, n === S.n ? RED : INK);
+  if (t === "stairs") { ui.tag("s1", at(STEP_X(1), stepTop(1) - 0.18, 0.45), `E₁ = ${unit(level(1), "эВ", 1)}`, INK); ui.tag("s2", at(STEP_X(2), stepTop(2) - 0.18, 0.45), `E₂ = ${unit(level(2), "эВ", 1)}`, INK); ui.tag("s3", at(STEP_X(3) + 0.12, stepTop(3) - 0.72, 0.45), `E₃ = ${unit(level(3), "эВ", 1)}`, INK); ui.tag("s6", at(STEP_X(TOP + 1), stepTop(TOP + 1) - 0.24, 0.45), "еркін: 0 эВ", RED); }
+  if (t === "hertz") { ui.tag("kt", at(TUBE_X - 0.98, TUBE_Y[0] - 0.06, 0), "катод", INK); ui.tag("gr", at(TUBE_X - 0.98, TUBE_Y[1], 0), "тор", INK); ui.tag("cl", at(TUBE_X - 1.05, TUBE_Y[1] + 0.42, 0), "жинағыш", INK); ui.tag("hg", at(TUBE_X + 1.05, (TUBE_Y[0] + TUBE_Y[1]) / 2 - 0.2, 0), "сынап буы", BLUE); }
+  if (t === "wave") ui.tag("lm", at(LOOP[0] + Math.cos(Math.PI / S.N) * (LOOP_R + 0.36), LOOP[1] + Math.sin(Math.PI / S.N) * (LOOP_R + 0.36), 0.1), "бір толқын λ", RED);
+}
+ui.start({ font: ["700 18px 'Golos Text'"], create(canvas) { world = createWorld(canvas); orbit(canvas, world.stage, hand); return world; }, tick(dt) { const g = ui.tick(dt); move(g); sync(); world.tick(g, g); clock += dt; if (clock > 0.04) { clock = 0; readings(); } } });

@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("үшбұрыштың центрі – төбелерінің орташасы", () => { const [x, y] = M.CENTERS.triangle; near(x, (-2.1 + 2.3 - 0.9) / 3); near(y, (-1.2 - 1.2 + 1.7) / 3); });
+test("жарты сақинаның центрі дененің сыртында, қалғандарынікі ішінде", () => { assert.equal(M.inside(M.CENTERS.arch, M.SHAPES.arch.outline), false); for (const k of ["country", "triangle"]) assert.equal(M.inside(M.CENTERS[k], M.SHAPES[k].outline), true); });
+test("ілетін тесіктердің бәрі дененің ішінде", () => { for (const s of Object.values(M.SHAPES)) for (const h of s.holes) assert.equal(M.inside(h, s.outline), true, String(h)); });
+test("тыныш ілулі денеде центр ілу нүктесінің дәл астында", () => { for (const [k, s] of Object.entries(M.SHAPES)) for (const h of s.holes) { const c = M.CENTERS[k], [x, y] = M.turned([c[0] - h[0], c[1] - h[1]], M.hangAngle(h, c)); near(x, 0); assert.ok(y < 0); } });
+test("тербеліс сол бұрышқа келіп тоқтайды", () => { let s = { a: 1, w: 0 }; for (let i = 0; i < 600; i++) s = M.swing(s, 0.2, 1 / 60); near(s.a, 0.2, 1e-3); });
+test("екі шар: m₁l₁ = m₂l₂", () => { const l = M.centerFrom(6, 2, 2); near(6 * l, 2 * (2 - l)); });
+test("ойыста қайтады, дөңесте кетеді, жазықта қалады", () => { const run = (kind) => { let s = { x: 0.3, v: 0 }; for (let i = 0; i < 600; i++) s = M.ballStep(s, kind, 1 / 60); return s.x; }; near(run("bowl"), 0, 0.01); near(run("dome"), M.EDGE); near(run("flat"), 0.3); });
+test("табаны кең, центрі төмен дене орнықты", () => { assert.ok(M.tipAngle(1.2, 0.5) > M.tipAngle(0.6, 0.5)); assert.ok(M.tipAngle(0.6, 0.4) > M.tipAngle(0.6, 1)); near(M.degrees(M.tipAngle(1, 0.5)), 45); });

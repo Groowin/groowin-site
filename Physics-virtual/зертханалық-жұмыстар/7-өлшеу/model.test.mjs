@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("6,72 мм-ді үш аспап 7; 6,7; 6,72 деп көрсетеді", () => { near(M.reading(6.72, 1), 7); near(M.reading(6.72, 0.1), 6.7); near(M.reading(6.72, 0.01), 6.72); });
+test("көрсетуі нақты мәннен жарты бөліктен артық ауытқымайды", () => { for (const t of Object.values(M.TOOLS)) for (let g = 0.03; g < 20; g += 0.137) assert.ok(Math.abs(M.reading(g, t.div) - g) <= M.toolError(t.div) + 1e-9); });
+test("аспап дәл болған сайын салыстырмалы қателік азаяды", () => { const r = ["ruler", "caliper", "micro"].map((k) => M.relative(M.toolError(M.TOOLS[k].div), 6.72)); assert.ok(r[0] > r[1] && r[1] > r[2]); near(r[0], 7.44, 0.01); });
+test("жіңішке сымға сызғыш жарамайды: қателігі 40%", () => near(M.relative(0.5, M.THINGS.wire.d), 40.3, 0.1));
+test("шашырау шектен аспайды, орташа мән нақты мәнге жақын", () => { let s = 7; const random = () => (s = s * 16807 % 2147483647) / 2147483647, list = Array.from({ length: 400 }, () => M.placedSize(6.72, 0.07, random)); assert.ok(list.every((v) => Math.abs(v - 6.72) <= 0.07)); near(M.mean(list), 6.72, 0.01); });
+test("нониус пен барабанның көрсетуі", () => { assert.equal(M.vernierLine(6.72), 7); assert.deepEqual(M.screw(6.72), { half: 6.5, drum: 22 }); assert.deepEqual(M.screw(21.36), { half: 21, drum: 36 }); });

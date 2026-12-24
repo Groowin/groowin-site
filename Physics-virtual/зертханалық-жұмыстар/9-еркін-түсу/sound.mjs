@@ -1,0 +1,3 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Маңғыстау желі. Ай мен Марста жел естілмейді */
+export function createSound() { let calm = false; const wind = (a) => { const gust = () => { if (a.ready && !calm && !document.hidden) { const f = 260 + Math.random() * 260; a.burst(f, f * 1.7, 2.4, 0.016, 1.2); } setTimeout(gust, 1500 + Math.random() * 2200); }; gust(); }, a = createAudio(wind); return Object.assign(a, { calm: (on) => { calm = on; }, tick: () => a.tone("sine", 1150, 1140, 0.06, 0.035), loose: () => a.burst(1800, 700, 0.05, 0.08, 2), swap: () => a.burst(500, 260, 0.2, 0.05), thud(v) { a.tone("sine", 95, 38, 0.34, Math.min(0.4, 0.12 + v * 0.01)); a.burst(420, 90, 0.26, 0.16, 0.8); } }); }

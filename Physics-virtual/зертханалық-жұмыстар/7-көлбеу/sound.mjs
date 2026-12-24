@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Балқаш: толқын мен шағала */
+const shore = (a) => { const wave = () => { if (a.ready && !document.hidden) { a.burst(420, 420, 1.7, 0.028); if (Math.random() < 0.25) { a.tone("sine", 1500, 1050, 0.24, 0.012, 0.4); a.tone("sine", 1450, 980, 0.28, 0.011, 0.75); } } setTimeout(wave, 2600 + Math.random() * 1500); }; setTimeout(wave, 600); };
+export function createSound() { const a = createAudio(shore); return Object.assign(a, { creak: () => a.tone("sawtooth", 170, 140, 0.07, 0.016), scrape: () => a.burst(900, 500, 0.12, 0.035), wheel: () => a.tone("triangle", 260, 220, 0.05, 0.03), thud() { a.tone("sine", 100, 50, 0.22, 0.15); a.burst(500, 220, 0.1, 0.05); }, done() { for (const [i, f] of [523, 659, 784].entries()) a.tone("sine", f, f, 0.24, 0.05, i * 0.1); } }); }

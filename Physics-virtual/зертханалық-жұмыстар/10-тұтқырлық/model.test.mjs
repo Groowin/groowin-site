@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), Q = M.LIQUIDS;
+test("тұрақты жылдамдықта mg = F_A + F_c", () => { for (const q of Object.values(Q)) { const r = 0.004, v = M.steadySpeed(r, q); near(M.weight(r), M.buoyancy(r, q.rho) + M.drag(r, v, q), 1e-9); } });
+test("Стокс: радиус екі есе — жылдамдық төрт есе", () => near(M.steadySpeed(0.004, Q.honey) / M.steadySpeed(0.002, Q.honey), 4, 1e-9));
+test("шар суда балдан әлдеқайда жылдам түседі", () => assert.ok(M.steadySpeed(0.006, Q.water) > 20 * M.steadySpeed(0.006, Q.honey)));
+test("шар түбіне жетіп тоқтайды", () => { let b = { y: 0, v: 0 }, t = 0; while (b.y < M.DEEP && t < 60) { b = M.sink(b, 0.006, Q.honey, 1 / 60); t += 1 / 60; } near(b.y, M.DEEP); assert.equal(b.v, 0); assert.ok(t > 4 && t < 8, String(t)); });
+test("жылы бал тезірек ағады: 40 °C-та 8 есе", () => near(M.tapFlow(M.honeyEta(40)) / M.tapFlow(M.honeyEta(20)), 8, 1e-6));
+test("су 11,5 см/с-тан асқанда құйындай бастайды, май — жоқ", () => { near(M.reynolds(11.5, M.PIPES.water), 2300, 1e-6); near(M.chaos(M.reynolds(10, M.PIPES.water)), 0); assert.ok(M.chaos(M.reynolds(30, M.PIPES.water)) > 0.9); near(M.chaos(M.reynolds(40, M.PIPES.oil)), 0); });
+test("қабаттар: қабырғада тыныш, ортасында ең жылдам", () => { near(M.layerSpeed(1, 0), 0); near(M.layerSpeed(0, 0), 2); assert.ok(M.layerSpeed(0, 1) < M.layerSpeed(0, 0)); });

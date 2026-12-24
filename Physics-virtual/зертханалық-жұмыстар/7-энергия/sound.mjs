@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Көктөбе: алыстан әткеншек әуені мен жел */
+const fair = (a) => { let i = 0; const notes = [523, 659, 784, 659, 587, 698, 880, 698]; const play = () => { if (a.ready && !document.hidden) { a.tone("sine", notes[i % 8], notes[i % 8], 0.32, 0.006); i += 1; if (i % 16 === 0) a.burst(420, 360, 2.2, 0.014, 0.8); } setTimeout(play, i % 16 === 0 ? 3200 : 380); }; setTimeout(play, 900); };
+export function createSound() { const a = createAudio(fair); return Object.assign(a, { click: () => a.tone("triangle", 640, 520, 0.07, 0.06), hit() { a.tone("sine", 110, 48, 0.3, 0.2); a.burst(700, 200, 0.18, 0.1); }, scrape: () => a.burst(520, 380, 0.16, 0.05), rail: (k) => a.burst(300 + 160 * k, 260 + 120 * k, 0.12, 0.012 + 0.03 * k), spring() { a.tone("sawtooth", 180, 620, 0.16, 0.04); a.tone("sine", 320, 760, 0.2, 0.06); } }); }

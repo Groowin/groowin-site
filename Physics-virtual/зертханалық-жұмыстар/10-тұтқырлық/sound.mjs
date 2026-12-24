@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Омарта: алыстан ара ызыңы мен құс үні */
+const meadow = (a) => { const hum = () => { if (a.ready && !document.hidden) { a.tone("sawtooth", 205, 225, 1.4, 0.006); a.tone("sawtooth", 212, 198, 1.7, 0.005, 0.2); if (Math.random() < 0.5) for (let i = 0; i < 3; i++) a.tone("sine", 2600, 3300, 0.09, 0.012, 0.5 + i * 0.16); } setTimeout(hum, 2600 + Math.random() * 2600); }; setTimeout(hum, 800); };
+export function createSound() { const a = createAudio(meadow); return Object.assign(a, { plop() { a.tone("sine", 420, 160, 0.14, 0.1); a.burst(900, 300, 0.15, 0.05); }, tick() { a.tone("triangle", 1500, 1100, 0.1, 0.07); a.tone("sine", 260, 180, 0.12, 0.06); }, tap: () => a.tone("triangle", 520, 430, 0.1, 0.06), flow: () => a.burst(560, 420, 0.4, 0.04), full() { for (const [i, f] of [660, 880].entries()) a.tone("sine", f, f, 0.25, 0.06, i * 0.14); } }); }

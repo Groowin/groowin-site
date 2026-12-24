@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), { earth, moon } = M.PLANETS;
+const travel = (s, g, each) => { for (let i = 0; i < 6000 && s.mode; i++) { s = M.ride(s, 0.01, g); each?.(s); } return s; };
+test("ауырлық күші F = m·g, Айда 6 еседей кем", () => { near(M.gravity(5, earth.g), 49); assert.ok(M.gravity(5, earth.g) / M.gravity(5, moon.g) > 6); });
+test("салмақ үдеуге байланысты, еркін түскенде нөл", () => { near(M.weight(50, 9.8, 0), 490); near(M.weight(50, 9.8, 2), 590); near(M.weight(50, 9.8, -9.8), 0); });
+test("лифт жоғары барып тоқтайды, жылдамдығы шектен аспайды", () => { let top = 0; const s = travel({ y: 0, v: 0, a: 0, mode: "up" }, 9.8, (q) => { top = Math.max(top, q.v); }); near(s.y, M.TOP, 0.02); assert.ok(top <= M.RUN.v + 1e-9 && top > 4.9); });
+test("лифт төмен түсіп тоқтайды", () => { near(travel({ y: 20, v: 0, a: 0, mode: "down" }, 9.8).y, 0, 0.02); });
+test("арқан үзілсе, алдымен үдеуі −g, сосын тежегіш ұстайды", () => { const all = []; const s = travel({ y: 20, v: 0, a: 0, mode: "cut" }, 9.8, (q) => all.push(q)); near(all[10].a, -9.8); assert.ok(all.some((q) => q.a > 5)); assert.ok(s.y < 0.1 && s.v === 0); });
+test("қашықтық екі есе артса, тартылыс төрт есе кемиді", () => { near(M.pullAt(100, 9.8, 1) / M.pullAt(100, 9.8, 2), 4); });
+test("g мен радиустан массасы шығады: g = GM : r²", () => { for (const p of Object.values(M.PLANETS)) near(6.674e-11 * p.mass * 1e24 / (p.radius * 1000) ** 2 / p.g, 1, 0.05); });
+test("бірінші және екінші ғарыштық жылдамдық", () => { near(M.firstSpeed(earth), 7.9, 0.01); near(M.secondSpeed(earth), 11.2, 0.03); });
+test("баяу доп құлайды, v₁ — орбита, 1,5·v₁ — кетіп қалады", () => { assert.equal(M.outcome(0.8), "hit"); assert.equal(M.outcome(1), "orbit"); assert.equal(M.outcome(1.2), "orbit"); assert.equal(M.outcome(1.5), "away"); });
+test("орбитада айналған доп орнына қайтады", () => { let b = M.launch(1); const T = 2 * Math.PI * (1 / (2 / M.LAUNCH - 1)) ** 1.5; for (let i = 0; i < 2000; i++) b = M.fly(b, T / 2000); near(b.x, 0, 0.01); near(b.y, M.LAUNCH, 0.01); near(M.lap(1, earth), 87, 5); });
+test("зымыран тоқтаусыз биіктейді, орбитада v₁-ге жетеді", () => { let was = M.climb(0); for (let t = 5; t <= M.CLIMB_END; t += 5) { const s = M.climb(t); assert.ok(s.h >= was.h && s.v >= was.v); was = s; } near(was.v, M.firstSpeed(earth), 0.15); near(M.climb(60).h, 10); });
+test("орбитада g бар, бірақ асқын жүк нөл", () => { near(M.gAt(earth, 200), 9.2, 0.05); near(M.climb(560).load, 0); assert.ok(M.climb(117).load > 4); near(M.climb(0).load, 1); });

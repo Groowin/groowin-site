@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("поршень: 100 Н, 10 см² — 100 кПа", () => near(M.pascals(100, 10), 1e5));
+test("p = ρgh: 1 м суда 9800 Па", () => near(M.columnPressure(1000, 1), 9800));
+test("U түтік: шекарадағы қысымдар тең", () => { const t = M.tubeLevels(15); near((t.left - t.right) * M.WATER, 15 * M.LIGHT, 1e-6); near(t.top - t.right, 15); assert.ok(t.top > t.left); });
+test("пресс аудан қанша есе үлкен болса, сонша есе ұтады", () => { near(M.pressForce(300, 400), 12000); assert.ok(M.canLift(300, 400)); assert.ok(!M.canLift(299, 400)); });
+test("күштен ұтсақ, жолдан ұтыламыз: жұмыс тең", () => near(300 * M.PRESS.stroke, 12000 * M.liftPerStroke(400), 1e-6));
+test("камера деңгейі дәл теңеледі, сонда ғана қақпа ашылады", () => { let l = M.LOCK.low; assert.ok(!M.gateOpen(l, "high")); for (let i = 0; i < 400; i++) l = M.lockLevel(l, "high", 1 / 60); assert.equal(l, M.LOCK.high); assert.ok(M.gateOpen(l, "high")); assert.equal(M.lockLevel(1.5, "shut", 1), 1.5); });
+test("кеме жабық қақпадан өтпейді", () => { assert.ok(M.boatRange(4, "")[0] > M.DOCK.gate); assert.equal(M.boatRange(4, "low")[0], -(M.DOCK.gate - M.DOCK.half - 0.12)); assert.ok(M.boatRange(0, "high")[0] < -4); assert.ok(M.boatRange(-4, "low")[1] < -M.DOCK.gate); });
+test("кеме тұрған судың деңгейінде жүзеді", () => { assert.equal(M.boatLevel(-4, 1), M.LOCK.high); assert.equal(M.boatLevel(0, 1), 1); assert.equal(M.boatLevel(4, 1), M.LOCK.low); });

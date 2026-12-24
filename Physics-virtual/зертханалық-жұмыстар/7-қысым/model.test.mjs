@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("p = F/S: 180 Н, 0,06 м² — 3000 Па", () => near(M.pressure(180, 0.06), 3000, 1e-6));
+test("қыры кішірейсе, қысым артады, күш өзгермейді", () => { const [a, b, c] = Object.values(M.POSES).map((p) => M.footArea(p)); assert.deepEqual([a, b, c], [6, 3, 2]); });
+test("із қысыммен бірге тереңдейді", () => { assert.ok(M.sinkDepth(9000) > M.sinkDepth(3000)); assert.equal(M.sinkDepth(0), 0); });
+test("шынжыр табан шинадан таяз із қалдырады", () => { const d = Object.values(M.WHEELS).map((w) => M.sinkDepth(M.pressure(5000, w.area))); assert.ok(d[0] < d[1] && d[1] < d[2]); });
+test("доғал қазық тақырға енбейді, үшкірі енеді", () => { assert.equal(M.pegDepth(M.pegPressure(200, 20)), 0); assert.ok(M.pegDepth(M.pegPressure(200, 0.1)) > 10); assert.ok(M.pegDepth(1e12) <= 26); });
+test("құм ізі ішінде төмен, шетінде сәл көтеріңкі", () => { const p = [{ x: 0, z: 0, w: 1, d: 1, sink: 0.3 }]; assert.equal(M.sandHeight(0, 0, p), -0.3); assert.ok(M.sandHeight(0.65, 0, p) > 0); near(M.sandHeight(3, 0, p), 0); });

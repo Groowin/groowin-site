@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Кешкі шатыр іші: баяу аккорд, алыстағы ду */
+const evening = (a) => { const hum = () => { if (a.ready && !document.hidden) a.burst(240, 200, 3.2, 0.008, 0.4); setTimeout(hum, 3400); }, chord = () => { if (a.ready && !document.hidden) [262, 330, 392, 494].forEach((f, i) => a.tone("sine", f, f, 2.6, 0.0045, i * 0.35)); setTimeout(chord, 9000); }; setTimeout(hum, 300); setTimeout(chord, 1500); };
+export function createSound() { const a = createAudio(evening); return Object.assign(a, { knob: () => a.tone("triangle", 520, 400, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); a.tone("sine", 520, 780, 0.07, 0.05); }, pop: () => { a.burst(2400, 900, 0.06, 0.12); a.tone("sine", 700, 1300, 0.09, 0.05); }, done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }

@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), mean = (l) => l.reduce((a, b) => a + b) / l.length;
+test("термометр ортаның температурасына теңеседі", () => { let t = 20; for (let i = 0; i < 400; i++) t = M.settle(t, 80, 1 / 60); near(t, 80, 0.1); near(M.kelvin(0), 273); });
+test("мыс жылуды темірден тез, ағаш өте баяу өткізеді", () => { const run = (r, sec) => { let t = M.coldRod(); for (let i = 0; i < sec * 20; i++) t = M.heatRod(t, r, 230, M.FASTER / 20); return t; }; const [cu, fe, wood] = Object.values(M.RODS).map((r) => run(r, 12)); assert.ok(M.rodAt(cu, 0.8) > M.MELT, String(M.rodAt(cu, 0.8))); assert.ok(M.rodAt(fe, 0.2) > M.MELT && M.rodAt(fe, 0.8) < M.MELT); assert.ok(M.rodAt(wood, 0.2) < 25); });
+test("төменнен қыздырса, су түгел жылиды; жоғарыдан қыздырса, түбі салқын қалады", () => { const run = (h) => { let t = M.stillWater(); for (let i = 0; i < 900; i++) t = M.warmWater(t, h, true, 1 / 60); return t; }; const low = run(0.05), high = run(0.9); assert.ok(low[1] > 45 && low.at(-1) - low[1] < 3, String(low)); assert.ok(high.at(-1) > 60 && high[2] < 18); });
+test("араласқанда жылу сақталады, жылы су үстінде болады", () => { const t = [40, 10, 30, 20, 25], o = M.overturn(t); near(mean(t), mean(o)); for (let i = 1; i < o.length; i++) assert.ok(o[i] >= o[i - 1]); });
+test("қара банка ақ банкадан көп қызады, жақын болса одан да көп", () => { const run = (n, d) => { let t = 20; for (let i = 0; i < 1800; i++) t = M.tinStep(t, n, d, true, 1 / 60); return t; }; assert.ok(run("black", 0.4) > run("white", 0.4) + 25); assert.ok(run("black", 0.3) > run("black", 0.4)); });
+test("тепе-теңдікте алған жылу берген жылуға тең", () => { const t = M.balance(0.2, 80, 0.3, 10); near(0.2 * (80 - t), 0.3 * (t - 10)); let s = [80, 10]; for (let i = 0; i < 1200; i++) s = M.exchange(s, 0.2, 0.3, 1 / 60); near(s[0], t, 0.05); near(s[1], t, 0.05); });

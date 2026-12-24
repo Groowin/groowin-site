@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), run = (s, sec, ...q) => { for (let i = 0; i < sec * 100; i++) s = M.step(s, 0.01, ...q); return s; };
+test("1-заң: мұзда күш болмаса, жылдамдық өзгермейді", () => { near(run({ x: 0, v: 5 }, 10, 0, 40, 0).v, 5, 1e-9); near(run({ x: 0, v: 5 }, 10, 0, 40, 0).x, 50, 1e-6); });
+test("2-заң: a = F : m", () => { near(M.accel(0, 40, 20, 0), 2); near(run({ x: 0, v: 0 }, 3, 40, 20, 0).v, 6, 1e-6); near(run({ x: 0, v: 0 }, 3, 40, 20, 0).x, 9, 1e-6); });
+test("масса екі есе артса, үдеу екі есе кемиді", () => { near(M.accel(0, 40, 20, 0) / M.accel(0, 40, 40, 0), 2); });
+test("қарда күш үйкелістен аз болса, шана орнынан қозғалмайды", () => { assert.deepEqual(run({ x: 0, v: 0 }, 2, 15, 20, 1), { x: 0, v: 0 }); });
+test("қарда шана тоқтайды, кері кетпейді", () => { const s = run({ x: 0, v: 4 }, 8, 0, 40, 1); near(s.v, 0); near(s.x, 8, 1e-3); });
+test("жылдамдық шектен аспайды", () => { assert.equal(run({ x: 0, v: 0 }, 20, 60, 20, 0).v, M.V_MAX); });

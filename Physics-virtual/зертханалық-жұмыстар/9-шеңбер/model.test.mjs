@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("v = 2πr : T, a = v² : r", () => { const nu = 1.5, r = 0.2; near(M.speed(nu, r), 2 * Math.PI * r / M.period(nu)); near(M.pull(nu, r), M.speed(nu, r) ** 2 / r); });
+test("жиілік 2 есе артса, v 2 есе, a 4 есе артады", () => { near(M.speed(2, 0.2) / M.speed(1, 0.2), 2); near(M.pull(2, 0.2) / M.pull(1, 0.2), 4); });
+test("бұрыштық жылдамдық радиусқа байланысты емес, v байланысты", () => { near(M.speed(1, 0.3) / M.speed(1, 0.1), 3); near(M.speed(1, 0.3) / 0.3, M.omega(1)); });
+test("жылдамдық радиусқа перпендикуляр", () => { for (const a of [0, 0.7, 2, 4]) { const [x, y] = M.point(a, 0.2), [u, v] = M.tangent(a, -1); near(x * u + y * v, 0); } });
+test("тоқтап тұрғанда период шексіз", () => { assert.equal(M.period(0), Infinity); assert.equal(M.pull(0, 0.3), 0); });
+test("тамшы жанаманың бойымен шығады", () => { const d = { x: 0, y: 0.3, vx: 2, vy: 0 }; near(M.drop(d, 0.01)[0], 0.02); near(M.drop(d, 0.01)[1], 0.3, 0.001); });
+test("бұрыш айырмасы қысқа жолмен алынады", () => { near(M.turnBetween(3.1, -3.1), 2 * Math.PI - 6.2); near(M.turnBetween(0.2, -0.3), -0.5); });

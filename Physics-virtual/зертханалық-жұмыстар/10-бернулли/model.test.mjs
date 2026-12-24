@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("үздіксіздік: S·v тұрақты", () => { near(M.speedAt(1, 4) * 4, 12); near(M.areaAt(0, 4), 4, 1e-9); near(M.areaAt(2.5, 4), 12, 1e-9); });
+test("Бернулли: p + ρv²/2 барлық жерде бірдей", () => { const sum = (S) => M.staticAt(1, S) + M.dynamic(M.speedAt(1, S)); near(sum(4), sum(12), 1e-6); assert.ok(M.staticAt(1, 4) < M.staticAt(1, 12)); });
+test("су бағаны ең тар, ең жылдам кезде де теріс болмайды", () => assert.ok(M.columnCm(M.staticAt(1.2, 4)) > 5));
+test("бірдей көлем тар жерде ұзынырақ", () => { const t = M.volumeTable(4), L = (q) => M.placeOf(t, q + 0.05) - M.placeOf(t, q); assert.ok(L(0.475) > L(0.05) * 2.4); near(M.placeOf(t, 1), M.NECK.end, 1e-6); });
+test("қанат: жылдамдық екі есе — күш төрт есе; бұрыш артса, күш артады", () => { near(M.liftForce(40, 5) / M.liftForce(20, 5), 4, 1e-9); assert.ok(M.liftForce(30, 8) > M.liftForce(30, 2)); assert.ok(M.liftForce(30, 5) > M.WING); });
+test("қанаттың үстінде ауа астындағыдан жылдам", () => { const F = M.FOIL, at = (a) => [F.cx + F.r * 1.05 * Math.cos(a), F.cy + F.r * 1.05 * Math.sin(a)]; assert.ok(M.flowSpeed(at(Math.PI / 2), 5) > M.flowSpeed(at(-Math.PI / 2), 5) * 1.3); });
+test("түтін жолы қанатты тесіп өтпейді және оңға қарай ағады", () => { for (const y of [-0.6, -0.2, 0, 0.3, 0.8]) { const l = M.smokeLine([-4, y], 6); assert.ok(l.at(-1)[0] > l[0][0] + 5); assert.ok(l.every((p) => p.every(Number.isFinite))); } });
+test("Торричелли: 1 м тереңдікте 4,43 м/с; ортадағы тесік ең алысқа атады", () => { near(M.jetSpeed(1), 4.427, 0.001); const top = 3.2, r = (y) => M.jetRange(top - y, y); assert.ok(r(1.6) > r(1.3) && r(1.6) > r(2.4)); });

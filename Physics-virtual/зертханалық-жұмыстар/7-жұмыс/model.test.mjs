@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+test("күш қозғалыс бағытымен бірдей: A = F·s", () => near(M.work(200, 4), 800));
+test("60° бұрышта жұмыс екі есе аз, 90°-та нөл", () => { near(M.work(200, 4, 60), 400, 1e-6); assert.equal(M.work(200, 4, 90), 0); });
+test("көтеру жұмысы A = mgh", () => near(M.liftWork(30, 3), 900));
+test("қуаты екі есе үлкен қозғалтқыш екі есе тез көтереді", () => { const t = (n) => M.timeFor(n, M.weight(M.CRATE), M.RISE); near(t(300), 5); near(t(600) * 2, t(300)); near(M.power(1500, t(300)), 300); });
+test("N = F·v: жүк ауырласа, жылдамдық азаяды", () => { near(M.speedBy(2000, 1000), 2); near(M.speedBy(2000, 4000), 0.5); });
+test("бірдей қуатта секундына көтерілетін астық жүкке байланысты емес", () => { for (const f of [1000, 2500]) near(f / M.G / M.BELT * M.speedBy(3000, f), M.grainRate(3000), 1e-9); });
+test("жол ұзындығы: тік бұрышты айналма", () => { near(M.pathLength([[0, 0], [3, 0], [3, 4]]), 7); near(M.pathLength([[1, 1]]), 0); });

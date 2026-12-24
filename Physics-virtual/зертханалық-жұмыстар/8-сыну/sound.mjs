@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Мұхиттанариум: су көпіршіктері */
+const deep = (a) => { const hum = () => { if (a.ready && !document.hidden) a.burst(190, 130, 3.4, 0.02, 0.6); setTimeout(hum, 3200); }, bubbles = () => { if (a.ready && !document.hidden) for (let i = 0; i < 4; i++) a.tone("sine", 380 + Math.random() * 300, 900, 0.07, 0.007, i * 0.11); setTimeout(bubbles, 4200 + Math.random() * 3000); }; setTimeout(hum, 300); setTimeout(bubbles, 1800); };
+export function createSound() { const a = createAudio(deep); return Object.assign(a, { knob: () => a.tone("triangle", 500, 390, 0.05, 0.05), click: () => { a.burst(1300, 700, 0.04, 0.11); a.tone("sine", 320, 480, 0.06, 0.05); }, splash: () => a.burst(900, 300, 0.7, 0.1, 0.7), match: () => { a.tone("sine", 659, 659, 0.2, 0.05); a.tone("sine", 988, 988, 0.35, 0.05, 0.1); }, done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }

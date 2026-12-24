@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Ғарыш: терең ұзақ үн */
+const deep = (a) => { const pad = () => { if (a.ready && !document.hidden) { a.tone("sine", 65, 65, 4.4, 0.011); a.tone("sine", 98, 97, 4.4, 0.007, 0.5); a.tone("sine", 196, 194, 3.6, 0.0025, 1); } setTimeout(pad, 4000); }; setTimeout(pad, 300); };
+export function createSound() { const a = createAudio(deep); return Object.assign(a, { knob: () => a.tone("triangle", 470, 380, 0.05, 0.05), click: () => { a.burst(1500, 700, 0.04, 0.12); a.tone("square", 220, 140, 0.03, 0.03); }, launch: (light) => (light ? a.tone("sine", 900, 1500, 0.25, 0.04) : a.burst(500, 200, 0.18, 0.1)), arrive: () => a.tone("sine", 990, 990, 0.16, 0.045), tick: (ship) => a.tone("sine", ship ? 880 : 660, ship ? 880 : 660, 0.05, 0.03), engine: (level) => a.voice(82, level), done() { a.tone("sine", 740, 740, 0.14, 0.05); a.tone("sine", 1109, 1109, 0.24, 0.05, 0.13); } }); }

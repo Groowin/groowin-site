@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ${b}`);
+test("жинағыш линза: 2F-тен тең төңкерілген кескін, F-тен жақын болса жалған", () => { near(M.image(2, 1), 2); near(M.growth(2, 1), -1); assert.ok(M.image(0.5, 1) < 0 && M.growth(0.5, 1) === 2); assert.equal(M.image(1, 1), Infinity); });
+test("шашыратқыш линза әрдайым кіші жалған кескін береді", () => { for (const d of [0.4, 1, 6]) { const m = M.growth(d, -1); assert.ok(m > 0 && m < 1 && M.image(d, -1) < 0); } });
+test("экран кескін орнында болса ғана сурет айқын", () => { near(M.smear(0.4, 2, 2), 0); assert.ok(M.smear(0.4, 2, 1.5) > 0.09); });
+test("қалыпты көз алысты да, 25 см-ді де айқын көреді", () => { near(M.eye("normal", "none", 100).error, 0); near(M.eye("normal", "none", 0.25).error, 0); near(M.eye("normal", "none", 0.25).focus, M.DEPTH); });
+test("жақыннан көргішке минус, алыстан көргішке плюс көзілдірік керек", () => { assert.ok(M.eye("near", "none", 5).error > 2); near(M.eye("near", "none", 0.25).error, 0); near(M.eye("near", "minus", 5).error, 0); assert.ok(M.eye("far", "none", 0.25).error < -2); near(M.eye("far", "plus", 0.25).error, 0); assert.ok(M.eye("near", "none", 5).focus < M.DEPTH); });
+test("телескоп: Γ = F₁/F₂", () => { assert.equal(M.zoom(25), 4); assert.equal(M.zoom(10), 10); });

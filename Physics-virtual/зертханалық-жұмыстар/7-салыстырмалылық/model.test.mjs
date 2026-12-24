@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+const run = (V, v, t) => { let p = M.startOf(V, v); const from = M.trolleyX(p); for (let i = 0; i < 100; i++) p = M.step(p, V, v, t / 100); return M.trolleyX(p) - from; };
+test("жылдамдықтар қосылады: 2 + 1 = 3 м/с", () => { near(run(2, 1, 2), 6, 1e-6); near(M.add(2, 1), 3); });
+test("қарама-қарсы болса азаяды, тең болса арба станцияға қатысты орнында тұрады", () => { near(run(2, -1, 2), 2, 1e-6); near(run(2, -2, 2), 0, 1e-6); });
+test("арба вагоннан түспейді, вагон жолдан шықпайды", () => { let p = M.startOf(3, 2); for (let i = 0; i < 1000; i++) p = M.step(p, 3, 2, 0.02); assert.ok(p.s <= M.WAGON - M.EDGE && p.X <= M.HALF_TRACK); assert.notEqual(M.blockedAt(p), ""); });
+test("бастапқы орында ештеңеге тірелмейді", () => { for (const V of [-3, 0, 3]) for (const v of [-2, 0, 2]) assert.equal(M.blockedAt(M.startOf(V, v)), ""); });
+test("доп атылған биіктігіне қайтып келеді", () => { near(M.ballY(M.flight), M.MUZZLE); assert.ok(M.ballY(M.flight / 2) > 2.7); });
+test("вагоннан қарағанда вагон, арбадан қарағанда арба қозғалмайды", () => { const p = { X: 3, s: 2 }; near(p.X - M.offset("wagon", p), 0); near(M.trolleyX(p) - M.offset("trolley", p), 0); near(M.offset("station", p), 0); });

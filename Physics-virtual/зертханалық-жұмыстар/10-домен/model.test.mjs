@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const run = (kind, list) => list.reduce((s, H) => M.follow(s, H, kind), 0);
+test("магнит алынғанда темір магнитсізденеді, болат магнит болып қалады", () => { const up = [0.5, 1, 2, 1, 0]; assert.equal(M.clips(M.magnetised(run("iron", up))), 0); assert.ok(M.clips(M.magnetised(run("steel", up))) >= 4); assert.equal(M.clips(M.magnetised(run("iron", [2]))), 5); });
+test("кері өріс болатты қайта магниттейді", () => { const s = run("steel", [2, 0, -2, 0]); assert.ok(M.magnetised(s) < -0.7); });
+test("Кюри нүктесінен жоғары магниттелу жоқ", () => { assert.equal(M.order(770, "fe"), 0); assert.ok(M.order(700, "fe") > 0); assert.ok(M.order(20, "fe") > M.order(600, "fe")); });
+const life = (kind, sec) => { let s = { a: M.STOP, w: 0, T: 20 }, fell = 0, back = 0, was = true; for (let i = 0; i < sec * 60; i++) { s = M.pendulum(s, { kind, burner: M.STOP }, 1 / 60); const on = s.a > M.STOP - 0.03; if (was && !on) fell++; if (!was && on) back++; was = on; } return { fell, back, T: s.T }; };
+test("қызған темір магниттен ажырап, суыған соң қайта тартылады", () => { const r = life("fe", 40); assert.ok(r.fell >= 2, JSON.stringify(r)); assert.ok(r.back >= 1, JSON.stringify(r)); });
+test("никель ертерек ажырайды, кобальтқа бұл жалын жетпейді", () => { assert.ok(life("ni", 4).fell >= 1); assert.equal(life("fe", 3).fell, 0); assert.equal(life("co", 40).fell, 0); });
+test("парамагнетик тартылады, диамагнетик тебіледі", () => { assert.ok(M.pull("al", 0.3) > 0); assert.ok(M.pull("bi", 0.3) < 0); assert.ok(M.pull("fe", 0.6) > 3 * M.pull("al", 0.6)); });
+test("таспадағы бағыт екілік кодқа айналады", () => assert.equal(M.bits([1, -1, 0, 1]), "1001"));

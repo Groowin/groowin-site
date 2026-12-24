@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), shot = (v, angle, h = 0) => ({ v, angle, h });
+test("жерден атқанда ең алысқа 45°-та ұшады", () => { for (const a of [20, 35, 44, 46, 60]) assert.ok(M.range(shot(20, 45)) > M.range(shot(20, a))); });
+test("30° пен 60° бірдей қашықтыққа түседі", () => { near(M.range(shot(20, 30)), M.range(shot(20, 60)), 1e-9); });
+test("қашықтық пен биіктік формулалары", () => { near(M.range(shot(20, 45)), 400 / M.G, 1e-9); near(M.peak(shot(20, 90)), 400 / (2 * M.G), 1e-9); });
+test("көлденең атылғанда түсу уақыты жылдамдыққа байланысты емес", () => { near(M.flight(shot(5, 0, 10)), M.flight(shot(20, 0, 10))); near(M.flight(shot(5, 0, 4.9)), 1); });
+test("vx өзгермейді, жерге жеткенде биіктік нөл", () => { const s = shot(18, 50, 6); near(M.at(s, 2)[0] - M.at(s, 1)[0], M.vx(s)); near(M.at(s, M.flight(s))[1], 0, 1e-9); });
+test("көздеу 0–90° аралығында қалады", () => { assert.equal(M.aim(1, 1), 45); assert.equal(M.aim(1, -3), 0); assert.equal(M.aim(-5, 2), 90); });

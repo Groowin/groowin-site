@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const drive = (f, F, fixed, time, amp = 0.05) => { let s = M.rope(), top = 0; const c = M.speed(F); for (let t = 0; t < time; t += 0.01) { s = M.wave(s, amp * Math.sin(M.TAU * f * t), c, 0.12, fixed, 0.01); if (t > time - 3) top = Math.max(top, ...s.y.map(Math.abs)); } return { s, top }; };
+test("серпін v = √(F/μ) жылдамдығымен жүреді", () => { let s = M.rope(); for (let t = 0; t < 1.2; t += 0.01) s = M.wave(s, t < 0.3 ? 0.3 * Math.sin(Math.PI * t / 0.3) : 0, M.speed(4.5), 0, false, 0.01); const at = s.y.indexOf(Math.max(...s.y)) * M.LONG / M.CELLS; assert.ok(Math.abs(at - 3 * 1.05) < 0.25, String(at)); });
+test("еркін шеттен толқын шағылмайды", () => { let s = M.rope(); for (let t = 0; t < 3.5; t += 0.01) s = M.wave(s, t < 0.4 ? 0.3 * Math.sin(Math.PI * t / 0.4) : 0, 3, 0, false, 0.01); assert.ok(Math.max(...s.y.map(Math.abs)) < 0.03); });
+test("тұрғын толқын L = nλ/2 болғанда күшейеді", () => { const c = M.speed(8), f = 3 * c / (2 * M.LONG); assert.ok(drive(f, 8, true, 16).top > 3 * drive(f * 1.17, 8, true, 16).top); });
+test("екі көз: жол айырымы λ болса күшейеді, λ/2 болса әлсірейді", () => { const gap = 1.6, lam = 0.5; let a = null, b = null; for (let z = 0; z < 1.6; z += 0.002) { const d = M.pathGap(1.5, z, gap) / lam; if (a === null && d >= 0.5) a = z; if (b === null && d >= 1) b = z; } assert.ok(M.size(M.pair(1.5, b, gap, lam, true)) > 5 * M.size(M.pair(1.5, a, gap, lam, true))); });
+test("дифракция: тар саңылаудан толқын жан-жаққа таралады", () => { const mean = (w, from) => [0, 0.1, 0.2, 0.3, 0.4].reduce((p, q) => p + M.size(M.slit(0.6, from + q, w, 0.4)), 0), side = (w) => mean(w, 1.25) / mean(w, -0.2); assert.ok(side(0.3) > 1.6 * side(1.8), `${side(0.3)} ${side(1.8)}`); assert.ok(M.size(M.slit(0.2, 0, 2.4, 0.4)) > 0.5 && M.size(M.slit(0.2, 0, 2.4, 0.4)) < 1.1); });

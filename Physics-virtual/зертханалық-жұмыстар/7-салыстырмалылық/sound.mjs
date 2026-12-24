@@ -1,0 +1,2 @@
+import { createAudio } from "../ортақ/audio.mjs";
+export function createSound() { const a = createAudio(); return Object.assign(a, { rail() { a.burst(320, 170, 0.07, 0.1); a.burst(280, 150, 0.07, 0.07); a.tone("sine", 210, 190, 0.1, 0.02, 0.09); }, roll: () => a.burst(520, 420, 0.08, 0.014), toss() { a.burst(900, 1900, 0.09, 0.06); a.tone("sine", 320, 640, 0.09, 0.05); }, land: () => a.burst(420, 160, 0.09, 0.09), brake: () => a.burst(2600, 900, 0.4, 0.03, 2) }); }

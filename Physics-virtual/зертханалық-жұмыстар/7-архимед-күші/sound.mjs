@@ -1,0 +1,4 @@
+import { createAudio } from "../ортақ/audio.mjs";
+/* Порт: толқын, анда-санда шағала */
+const harbour = (a) => { const wave = () => { if (a.ready && !document.hidden) { a.burst(420, 240, 2.6, 0.018, 0.5); if (Math.random() < 0.3) for (let i = 0; i < 3; i++) a.tone("triangle", 1500, 950, 0.2, 0.01, i * 0.27); } setTimeout(wave, 2800 + Math.random() * 2400); }; setTimeout(wave, 900); };
+export function createSound() { const a = createAudio(harbour); return Object.assign(a, { splash(k = 1) { a.burst(1300, 300, 0.5, 0.16 * k); a.burst(380, 120, 0.6, 0.12 * k); }, drip: () => a.tone("sine", 900 + Math.random() * 500, 1700, 0.09, 0.03), clank() { a.tone("square", 620, 280, 0.09, 0.05); a.tone("triangle", 1500, 800, 0.15, 0.04); }, horn() { for (const f of [112, 141, 168]) a.tone("sawtooth", f, f * 0.99, 0.9, 0.04); }, flame: () => a.burst(520, 260, 0.5, 0.05, 0.6), thud() { a.tone("sine", 100, 48, 0.25, 0.16); } }); }

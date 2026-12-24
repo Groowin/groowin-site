@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), E = (m, v) => m * v * v / 2;
+test("күш импульсі импульстің өзгерісіне тең", () => near(M.momentum(200, M.speedAfter(100, 2, 200)), 200));
+test("екі соқтығыста да қосынды импульс сақталады", () => { for (const kind of ["join", "bounce"]) for (const [a, b] of [[100, 300], [300, 100], [200, 200]]) { const [u, w] = M.collide(a, 1.5, b, -0.5, kind); near(a * u + b * w, a * 1.5 - b * 0.5, 1e-9); } });
+test("серпімді соқтығыста энергия сақталады, серпімсізде азаяды", () => { const [u, w] = M.collide(100, 2, 300, 0, "bounce"), [j] = M.collide(100, 2, 300, 0, "join"); near(E(100, u) + E(300, w), E(100, 2)); assert.ok(E(400, j) < E(100, 2)); });
+test("массалары тең серпімді денелер жылдамдық алмасады", () => assert.deepEqual(M.collide(200, 1.5, 200, 0, "bounce"), [0, 1.5]));
+test("кері тебілу: қосынды импульс нөл, ауыр дене баяу", () => { const [a, b] = M.kick(200, 100, 400); near(100 * a + 400 * b, 0); near(a, -4 * b); });
+test("зымыран: отын көп болса, жылдамырақ; отын жанбаса, нөл", () => { near(M.rocketSpeed(3, 50, 0), 0); near(M.rocketSpeed(3, 90, 90), 3 * Math.log(10)); assert.ok(M.rocketSpeed(4, 90, 90) > M.ORBIT && M.rocketSpeed(4, 30, 30) < M.ORBIT); });

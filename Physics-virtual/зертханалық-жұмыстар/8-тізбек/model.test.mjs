@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as M from "./model.mjs";
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`), L = (...r) => r.map((v) => ({ r: v, on: true }));
+test("тізбектеп: ток бірдей, кернеулер қосындысы көзге тең", () => { const s = M.seriesLamps(12, L(4, 8, 12)); near(s.I, 0.5); near(s.each.reduce((a, e) => a + e.U, 0), 12); assert.ok(s.each[2].P > s.each[0].P); });
+test("тізбектеп: біреуі алынса, бәрі сөнеді", () => { const l = L(4, 4, 4); l[1].on = false; assert.equal(M.seriesLamps(12, l).I, 0); });
+test("параллель: кернеу бірдей, токтар қосылады, біреуі алынса қалғаны жанады", () => { const l = L(6, 6, 12), p = M.parallelLamps(12, l); near(p.I, 5); near(p.R, 2.4); l[0].on = false; const q = M.parallelLamps(12, l); near(q.I, 3); near(q.each[1].I, p.each[1].I); assert.equal(M.parallelLamps(12, l.map((x) => ({ ...x, on: false }))).R, Infinity); });
+test("түйін: кірген ток шыққан токтардың қосындысына тең", () => { const n = M.node(12, 4, 12); near(n.I, 4); near(n.I, n.Ia + n.Ib); });
+test("контурды айналып шыққанда потенциал бастапқы мәніне келеді", () => { for (const [a, b] of [[9, 3], [9, -5], [6, -5]]) { const c = M.loop(a, b, 4, 8); near(c.heights[3] - c.U2, 0); near(a + b, c.U1 + c.U2); assert.ok(c.heights.every((h) => h >= 0)); } });
+test("жол бойымен қозғалыс тұйық", () => { const p = [[0, 0], [2, 0], [2, 2]]; assert.deepEqual(M.along(p, 0.25), [1, 0]); assert.deepEqual(M.along(p, 0.75), [2, 1]); assert.deepEqual(M.along(p, 1.25), [1, 0]); });
