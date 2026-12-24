@@ -352,6 +352,7 @@ html[data-theme=light] #app .side.card{border-right:2px solid var(--ink);backgro
 .toast{pointer-events:auto;display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--surf,var(--paper));color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:rise .25s ease both}
 .toast.err{border-left-color:#E21B3C}.toast button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:1rem;opacity:.7}
 .stgbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.walk-cta{position:sticky;left:14px;display:block;width:max-content;margin:14px 0 -60px 14px;z-index:3;min-height:46px;padding:10px 20px;border:0;border-radius:13px;background:#E0B765;color:#231A0A;font:700 1rem/1.25 Nunito,var(--font);box-shadow:0 0 0 3px rgba(20,26,24,.5),0 12px 22px -10px #000;cursor:pointer}.walk-cta:hover{background:#ECC97F}.walk-cta:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #plSapar{position:relative;display:flex;align-items:center;gap:18px;box-sizing:border-box;width:100%;min-height:148px;margin:18px 0 6px;padding:20px 26px;border:0;border-radius:18px;overflow:hidden;text-align:left;cursor:pointer;color:#FFF8EC;font:inherit;background:linear-gradient(90deg,rgba(14,20,26,.86),rgba(14,20,26,.52) 46%,rgba(14,20,26,0) 78%),#33424A url(tale/valley-d.webp) 50% 58%/cover;box-shadow:inset 0 0 0 1px rgba(255,232,196,.28),0 18px 34px -22px #000;transition:background-size .8s,transform .2s}
 #plSapar img{width:64px;height:78px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))}#plSapar span{display:grid;gap:4px;flex:1;min-width:0}#plSapar b{font-size:clamp(1.3rem,2.2vw,1.8rem);line-height:1.2;color:#fff}#plSapar small{font-size:1rem;color:#F1E6D2}#plSapar em{flex:none;color:#fff;font:700 1.6rem/1 sans-serif;text-shadow:0 1px 6px #000}
 #plSapar:hover{transform:translateY(-2px)}#plSapar:focus-visible{outline:3px solid #E3B254;outline-offset:3px}html[data-decor=tale] #plSapar b{font-family:TaleSerif,Georgia,serif}
@@ -3297,6 +3298,7 @@ async function siteLoad() {
 // Әр жаңартуда ЕҢ ЖОҒАРЫҒА жаңа жол қос (ver өзгерсе, терезе бәріне қайта шығады).
 const CHANGELOG = [
   { ver: '6.2', date: '24.12.2026', items: [
+    ['🥾', 'Картамен 3D сапар', 'Ертегі режимінде басты беттегі картаны бас: сол жолмен кейіпкер болып жүресің. Төрт мезгілдің түрі мен дыбысы бар, аялдамаларда болжау сұрағы мен 3D тәжірибе күтеді.'],
     ['🎯', 'Жаңа ойындар, кез келген пән', 'Ойын-сауыққа Алдымен болжа, Рефлекс дуэлі және екі 3D ойын қосылды: Қыран ұшуы мен Нысана. Сұрақты өз жинағыңнан ал, өзің жаз не ЖИ-ға жасат.'],
     ['⏱️', 'Қысқа ойын', 'Кез келген ойынды 5, 10 не 15 минутқа жеке аш немесе сабақ жоспарына қадам етіп қос.'],
     ['🏕️', 'Ертегі: құралдардың жаңа көрінісі', 'Ертегі режимінде Ойын-сауықтағы әр құралдың өз сахнасы бар. Сабақ жоспарының картасы енді алқап бойымен жүреді.'],
@@ -4393,13 +4395,23 @@ const PLAY_TOOLS = [
 const PL_STAGES = [['all', 'Барлығы'], ['start', '🚀 Сабақ басы'], ['teach', '📖 Түсіндіру'], ['fix', '🎯 Бекіту'], ['team', '👥 Топпен'], ['end', '🌙 Сабақ соңы']];
 const SAPAR_GAMES = ['guess', 'duel', 'eagle', 'aim', 'hero', 'chest'];
 const PL_MAP = { guess: 'start,teach', duel: 'start,fix,team', eagle: 'fix,team,end', aim: 'fix,team,end', hero: 'fix', chest: 'fix,end', quiz: 'fix,end', error: 'teach,fix', chain: 'team,fix', relay: 'team,fix,start', bet: 'start,teach', detective: 'fix,team', spy: 'start,team', battle: 'team,fix,start', words: 'start,fix,team', croc: 'start,team,end', boss: 'fix,team,end', pairs: 'start,fix,team', sort: 'teach,fix', mill: 'fix,end', escape: 'team,fix,end', race: 'fix,team', cloud: 'start,end', poll: 'teach,end', ask: 'teach,end', wheel: 'start,fix', potato: 'start,fix', random: 'start,fix', groups: 'team', timer: 'teach,team', refl: 'end', team: 'team,fix', lessons: 'teach', games: 'fix' };
-const SAPAR_V = '3'; window.SAPAR_VER = SAPAR_V; let saparP = null;
+const SAPAR_V = '4'; window.SAPAR_VER = SAPAR_V; let saparP = null;
 function saparBanner() { const s = document.querySelector('#plSapar .sp-bs'); if (!s) return; let j = null; try { j = (JSON.parse(localStorage.getItem('sapar:' + (meId || '')) || '[]') || [])[0]; } catch {} s.textContent = j && j.stops ? j.title + ': ' + j.stops.filter(x => x.done).length + ' / ' + j.stops.length + ' бекет' : 'Сабақты карта бойымен жүргіз'; }
 function loadSapar() {
   if (saparP) return saparP; const css = (id, h) => { if ($(id)) return; const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); }, js = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   css('taleCss', 'tale/tale.css?v=' + TALE_V); css('gamesCss', 'tale/games.css?v=' + GAMES_V); css('saparCss', 'sapar/sapar.css?v=' + SAPAR_V);
   return saparP = js('sapar/data.js?v=' + SAPAR_V).then(() => js('sapar/modes.js?v=' + SAPAR_V)).then(() => js('sapar/sapar.js?v=' + SAPAR_V)).catch(e => { saparP = null; throw e; });
 }
+const WALK_V = '1'; let walkP = null, walkBusy = false;
+async function walkOpen(o) { // 3D сапар: картаның жолымен жүру (walk/)
+  if (walkBusy || document.querySelector('.wk')) return; walkBusy = true;
+  try { if (!$('walkCss')) await new Promise((ok, no) => { const l = document.createElement('link'); l.id = 'walkCss'; l.rel = 'stylesheet'; l.href = 'walk/walk.css?v=' + WALK_V; l.onload = ok; l.onerror = () => { l.remove(); no(new Error('css')); }; document.head.appendChild(l); }); walkP = walkP || import(new URL('walk/walk.js?v=' + WALK_V, location.href).href); await (await walkP).open(o); }
+  catch (e) { console.warn(e); walkP = null; notify('3D сапар ашылмады. Интернетті тексеріп, қайта бас.', 'err'); } finally { walkBusy = false; }
+}
+window.walkOpen = walkOpen;
+function walkHome() { const st = isStaff, P = [['play', st ? 'play' : 'room', st ? 'Ойын-сауық' : 'Оқу бөлмесі'], ['hw', 'hw', 'Үй тапсырмасы'], ['mats', st ? 'mats' : 'news', st ? 'Материалдар' : 'Хабарландыру'], ['quiz', st ? 'quiz' : 'path', st ? 'Викторина' : 'Менің жолым'], ['plan', 'plan', 'Жоспар'], ['physics', 'physics', 'Физика'], ['library', 'library', 'Кітапхана'], ['lessons', st ? 'lessons' : 'math', st ? 'Сабақ жоспары' : 'Математика']]; return walkOpen({ title: 'Дала сапары', stops: P.map(p => ({ key: p[0], t: p[2] })), edit: st, onGo: i => go(P[i][1]) }); }
+{ const v = $('v-home'), cta = () => { const w = v.querySelector('.tmap-w'); if (!w || w.querySelector('.walk-cta')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'walk-cta'; b.textContent = 'Картамен 3D сапар'; b.onclick = () => { try { SFX.pop(); } catch {} walkHome(); }; w.prepend(b); const m = w.querySelector('.tmap'); if (m) { m.title = ''; m.style.cursor = 'pointer'; } };
+  if (v) { new MutationObserver(cta).observe(v, { childList: true }); v.addEventListener('click', e => { if (e.target.closest('.tmap') && !e.target.closest('.tp')) walkHome(); }); cta(); } }
 async function openQuick(o) { if (!$('qzHost').hidden) return; try { await loadSapar(); await window.saparQuick(o); } catch (e) { console.warn(e); notify('Ойын ашылмады. Интернетті тексеріп, қайта бас.', 'err'); } }
 $('plSapar').onclick = async () => { const b = $('plSapar'); if (b.disabled) return; b.disabled = true; try { await loadSapar(); await window.saparOpen(); } catch { notify('Сапар ашылмады. Интернетті тексеріп, қайта бас.'); } finally { b.disabled = false; } };
 let plStage = 'all';

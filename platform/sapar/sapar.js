@@ -173,7 +173,7 @@
       const b = btn('sp-st ' + st, undefined, () => { snd.step(); if (st === 'lock') return notify('Алдымен ' + (ni + 1) + '-бекетті аяқта: «' + j.stops[ni].t + '».'); zoom(i); }); b.style.cssText = 'left:' + x + '%;top:' + (y1 + 1) + '%'; b.append(el('span', 'sp-n', s.done ? '✓' : String(i + 1)), el('b', '', s.t)); b.setAttribute('aria-label', (i + 1) + '-бекет: ' + s.t + (s.done ? ', өтілді' : st === 'lock' ? ', жабық' : ', келесі')); m.appendChild(b); bs.push(b);
     });
     const pin = el('i', 'sp-pin'), pp = pts(N), at = (x, y) => { pin.style.left = x / 16 + '%'; pin.style.top = y / 9 + '%'; }; at(...pp[Math.min(ni, N - 1)]); m.appendChild(pin); fr.appendChild(m);
-    const bar = el('div', 'sp-dock'), fin = ni >= N; if (!fin) bar.append(el('span', 'sp-dt', 'Келесі бекет: ' + j.stops[ni].t), go('Сабақты бастау', () => zoom(ni))); else bar.append(el('span', 'sp-dt', 'Сапар аяқталды'), go('Қорытынды', () => finale(j))); set(fr, bar);
+    const bar = el('div', 'sp-dock'), fin = ni >= N; if (!fin) bar.append(el('span', 'sp-dt', 'Келесі бекет: ' + j.stops[ni].t), go('Сабақты бастау', () => zoom(ni))); else bar.append(el('span', 'sp-dt', 'Сапар аяқталды'), go('Қорытынды', () => finale(j))); if (window.walkOpen) bar.insertBefore(btn('qh-btn2', '3D сапар', () => walk3(j)), bar.lastChild); set(fr, bar);
     const zoom = i => { const [x, y0, y1] = HOT[ORD[i]]; m.style.transformOrigin = x + '% ' + (y0 + y1) / 2 + '%'; m.classList.add('zoom'); setTimeout(() => panel(j, i, fr, m), still ? 0 : 420); };
     // жаңа жол: сызық созылып, белгі жылжиды, тұман сейіледі
     if (anim && just < N - 1 && ni === just + 1) {
@@ -237,6 +237,9 @@
   }
   const cfgOf = i => { let c = { g: 'guess', mode: 'phone', sec: 30, nt: 2, rounds: 3, kind: 'mix', dk: 'q', spd: 2, mv: 0, min: 10 }; try { c = { ...c, ...JSON.parse(ls.get('saparCfg') || '{}') }; } catch { } if (!GAMES[c.g]) c.g = 'guess'; c.tale = i % D.tales.length; return c; };
   function play(j, i, c, Q) { if (c.g === 'tir') return tir(j, i, c); if (TEL[c.g]) return run(j, i, c, Q); return modes()[c.g](j, i, c, Q.map(q => choice(q, true)).filter(q => q.o.length > 1 && q.c >= 0)); }
+  // картаның жолымен 3D жүру (walk/): сұрақтары j.walk ішінде сақталады
+  const WEXP = ['sun', 'pend', 'float', 'fall', 'press', 'work', 'energy', 'lever'];
+  function walk3(j) { const ph = j.stops.map(s => /^b:phys7:(\d+)$/.exec(s.src || '')); window.walkOpen({ title: j.title, stops: j.stops.map((s, i) => ({ key: ORD[i], t: s.t, done: !!s.done })), exps: ph.map(m => m ? WEXP[+m[1]] : null), q: ph.some(Boolean) ? 'Айналамыздағы заттар неге дәл осылай қозғалады, жүзеді, құлайды?' : '«' + j.title + '»: осы тақырыптан ең маңызды не білеміз?', data: j.walk, save: d => { j.walk = d; save(j); }, edit: true, onPlay: i => panel(j, i) }); }
   function panel(j, i, fr, m) {
     if (!fr || !fr.isConnected) { map(j); fr = body.querySelector('.sp-mapw'); m = fr.firstChild; }
     const s = j.stops[i], c = { ...cfgOf(i), min: 0 }, ov = el('div', 'sp-ov'), w = el('div', 'sp-paper sp-panel'), shut = () => { ov.remove(); m.classList.remove('zoom'); onClose = home; map(j); }; onClose = shut; ov.onclick = e => { if (e.target === ov) shut(); }; const st0 = { t: s.t, src: s.src };
