@@ -6,8 +6,8 @@
   Модельдер zymyran3d.js, шейдерлер zymyran-gl.js, дыбыс sound.js.
 */
 import * as THREE from '../platform/vendor/three.module.min.js';
-import { zymyran, alan, orda } from './zymyran3d.js?v=6';
-import * as GL from './zymyran-gl.js?v=6';
+import { zymyran, alan, orda } from './zymyran3d.js?v=7';
+import * as GL from './zymyran-gl.js?v=7';
 
 const $ = (s, r = document) => r.querySelector(s), { min, max, exp, sin, cos, PI, tan, abs, floor, hypot, asin } = Math, snd = window.UBT.sound;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, k) => a + (b - a) * k;

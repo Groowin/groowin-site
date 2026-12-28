@@ -109,7 +109,7 @@ void layer(inout vec3 c,vec2 p,float i,float base,float amp,float k,float forest
   float q=i/3.;
   vec3 l=mix(C[4],C[5],q*.82);
   l=mix(l,C[2],(1.-q)*.34*smoothstep(.0,.22,d));
-  float near=exp(-pow((p.x-A.x)*2.6,2.));
+  float near=exp(-(p.x-A.x)*(p.x-A.x)*6.76);
   l+=C[3]*(.1+.2*near)*exp(-max(d,0.)*46.)*(1.-q*.45);
   d=h0-p.y;float e=.02+.004*i;
   l=mix(l,l+C[2]*.11,smoothstep(px*1.4,0.,abs(d-e)-.0011)*step(.6,i));
@@ -131,7 +131,7 @@ void main(){
     layer(c,p,2.,D.x-.055,D.y*.62,4.6,w>.5?0.:1.);
   }
   if(w>.5){float dp=B.w-o.y;c=mix(c,mix(C[1],C[5],.45),.22+dp*.5);
-    float g=smoothstep(.72,.9,n2(vec2(o.x*5.+T*.1,dp*120.-T*.7)));c+=C[3]*g*.24*exp(-pow((o.x-A.x)*3.2,2.))*smoothstep(0.,.03,dp);
+    float g=smoothstep(.72,.9,n2(vec2(o.x*5.+T*.1,dp*120.-T*.7)));c+=C[3]*g*.24*exp(-(o.x-A.x)*(o.x-A.x)*10.24)*smoothstep(0.,.03,dp);
     c+=C[2]*.35*smoothstep(px*2.,0.,dp);}
   if(D.w>.01){float r=floor(o.y*46.),z=h1(r*7.3);float x=fract(o.x*.42+T*(.05+.16*z)+z*9.);float s=smoothstep(.0,.16,x)*smoothstep(.34,.16,x)*step(.62,z)*smoothstep(.35,0.,abs(fract(o.y*46.)-.5));c+=C[3]*s*.22*D.w*smoothstep(.1,.3,o.y)*smoothstep(.95,.6,o.y);}
   if(D.x>-.2){
