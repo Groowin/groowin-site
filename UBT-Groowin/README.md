@@ -16,7 +16,7 @@
 - `stickers.js`: 12 стикер (SVG). Аялдамада 5 топтың үшеуі меңгерілсе (8 есептің 6-ы) сол аялдаманың стикері беріледі.
 - `map.js`: карта. Жолды кинематиканың өзі сызады.
 - `app.js`: беттер, прогресс (SDK кілті `app:ubt:progress`), қате дәптері (1, 3, 7 күн).
-- `video.js`, `video/`: видео түсіндірмелер. Жаңасын қосу: `ffmpeg -i кіріс.mp4 -c:v libx264 -crf 25 -tune animation -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart video/<аты>.mp4`, мұқабасы `video/<аты>.webp`, содан кейін `video.js`-тегі екі кесте. Файл аты тек латынша.
+- `video.js`, `video/`: видео түсіндірмелер (`#/v`, `#/v/<аялдама>/<файл>/<тарау>`), есеп пен сабақ ішіндегі «Видеодан көру». Жаңасын қосу: `ffmpeg -i кіріс.mp4 -c:v libx264 -crf 25 -tune animation -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart video/<аты>.mp4`, мұқабасы `video/<аты>.webp`, содан кейін `video.js`-тегі екі кесте (тараулары секундымен). Файл аты тек латынша.
 - `fonts/`: Alegreya, Commissioner (OFL).
 
 ## Тексеру

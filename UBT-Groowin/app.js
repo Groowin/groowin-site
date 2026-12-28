@@ -34,9 +34,9 @@
   const T = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m">${tex(x)}</span>` : esc(x).replace(/(\d) (?=(?:км|м|сағ|с|мин)(?![а-яәғқңөұүһі]))/g, '$1\u00a0').replace(/(\d-|\/)(?=[а-яәғқңөұүһі])/g, '$1\u2060'))).join('');
 
   /* ---------- Прогресс ---------- */
-  let P = { q: {}, log: {}, seen: {}, stk: {}, les: {}, test: null };
+  let P = { q: {}, log: {}, seen: {}, stk: {}, les: {}, vid: {}, test: null };
   let store = { get() { try { return JSON.parse(localStorage.getItem('ubt-progress')); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('ubt-progress', JSON.stringify(v)); } catch (e) { /* жеке режим */ } } };
-  const load = () => { const v = store.get('progress', null); if (v && v.q) P = { log: {}, seen: {}, stk: {}, les: {}, test: null, ...v }; };
+  const load = () => { const v = store.get('progress', null); if (v && v.q) P = { log: {}, seen: {}, stk: {}, les: {}, vid: {}, test: null, ...v }; };
   const save = () => store.set('progress', P);
   const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const plus = (k) => { const d = new Date(); d.setDate(d.getDate() + k); return day(d); };
@@ -103,7 +103,7 @@
       <div class="say"><h1>Физика жолы</h1><p>Ер Төстіктің жолы жер астынан өткен. Сенікі кинематикадан ғарышқа дейін.</p></div>
       <div class="pile" aria-hidden="true"><span>${sticker('tulpar')}</span><span>${sticker('saqa')}</span><span>${sticker('alma')}</span></div>
       <div class="cta"><a class="btn" href="${go.h}">${started ? 'Жалғастыру' : 'Жолға шығу'}<span>${esc(go.n)}</span></a>${d ? `<a class="lnk" href="#/due">Қайталайтын есеп: ${d}</a>` : ''}<a class="lnk" href="zymyran.html">Зымыран ұшыру</a></div></section>
-      <section class="kin" aria-label="Кинематика"><div class="head"><h2>Кинематика</h2><p><span data-m>${seenM ?? mastered()}</span> / ${ALL.length} есеп</p></div><div class="route"></div></section>
+      <section class="kin" aria-label="Кинематика"><div class="head"><h2>Кинематика</h2><p><span data-m>${seenM ?? mastered()}</span> / ${ALL.length} есеп</p></div>${film.door()}<div class="route"></div></section>
       <section class="next" aria-label="Келесі бөлімдер"><h2>Келесі бөлімдер</h2><div class="sky"></div></section>`;
     let marks = [];
     const draw = (move) => {
@@ -141,10 +141,9 @@
   }
 
   /* ---------- Аялдама ---------- */
-  const film = window.UBT.film;
   const TABS = ['Тәжірибе', 'Ереже', 'Есептер'];
-  // Сабағы бар аялдамада алдында «Сабақ» бетбелгісі тұрады (tab = -1)
-  const tabsOf = (s, tab) => `<nav class="tabs" aria-label="Аялдама бөлімдері">${sabaq.has(s) ? `<a href="#/u/${s.id}"${tab === -1 ? ' aria-current="page"' : ''}>Сабақ</a>` : ''}${TABS.map((t, i) => `<a href="#/t/${s.id}/${i}"${i === tab ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+  // Сабағы бар аялдамада алдында «Сабақ» бетбелгісі тұрады (tab = -1), видеонікі tab = 'v'
+  const tabsOf = (s, tab) => `<nav class="tabs" aria-label="Аялдама бөлімдері">${sabaq.has(s) ? `<a href="#/u/${s.id}"${tab === -1 ? ' aria-current="page"' : ''}>Сабақ</a>` : ''}${TABS.map((t, i) => `<a href="#/t/${s.id}/${i}"${i === tab ? ' aria-current="page"' : ''}>${t}</a>${i ? '' : `<a href="#/v/${s.id}"${tab === 'v' ? ' aria-current="page"' : ''}>Видео</a>`}`).join('')}</nav>`;
   function station(s, tab, g) {
     const no = stations.indexOf(s); world.go(no + 1); world.quiet(tab ? 1 : .68);
     document.title = s.name + ' | ҰБТ физика';
@@ -169,8 +168,8 @@
     }
     if (tab === 1) {
       st.classList.add('formulas');
-      st.innerHTML = `${film.html(s.id)}<ul>${s.rules.map(([f, t]) => `<li><div>${T(f)}</div><p>${T(t)}</p></li>`).join('')}</ul>`;
-      body.innerHTML = `<h2>Осы жерде жиі қателеседі</h2><ol class="traps">${s.traps.map((t) => `<li>${T(t)}</li>`).join('')}</ol><a class="btn" href="#/t/${s.id}/2">Есептерге өту</a>`; film.bind(st);
+      st.innerHTML = `<ul>${s.rules.map(([f, t]) => `<li><div>${T(f)}</div><p>${T(t)}</p></li>`).join('')}</ul>`;
+      body.innerHTML = `<h2>Осы жерде жиі қателеседі</h2><ol class="traps">${s.traps.map((t) => `<li>${T(t)}</li>`).join('')}</ol><a class="btn" href="#/t/${s.id}/2">Есептерге өту</a>`;
       return;
     }
     const p = s.predict, both = { lab: s.lab, p: p.a, ghost: p.b, la: p.la, lb: p.lb, alt: p.q };
@@ -237,10 +236,10 @@
       }
       if (known) {
         const w = q.type === 'one' && z.sel != null && !z.ok ? q.opts[z.sel] : null, see = q.see;
-        h += `<div class="fb ${z.ok ? 'good' : 'bad'}" role="status"><b>${z.ok ? 'Дұрыс' : z.sel == null ? 'Жауап берілмеді' : 'Қате'}</b>${w ? `<p>${T(w.why)}</p>` : ''}${see ? `<button type="button" class="btn alt" data-see>${w ? 'Қатеңді көр' : 'Тәжірибеден көр'}</button>` : ''}${!z.ok && aid(z) ? '<button type="button" class="lnk" data-help>Ережесін қайталау</button>' : ''}</div>
+        h += `<div class="fb ${z.ok ? 'good' : 'bad'}" role="status"><b>${z.ok ? 'Дұрыс' : z.sel == null ? 'Жауап берілмеді' : 'Қате'}</b>${w ? `<p>${T(w.why)}</p>` : ''}${see ? `<button type="button" class="btn alt" data-see>${w ? 'Қатеңді көр' : 'Тәжірибеден көр'}</button>` : ''}${!z.ok && aid(z) ? '<button type="button" class="lnk" data-help>Ережесін қайталау</button>' : ''}${!z.ok && film.has(z.s, z.t.g) ? '<button type="button" class="lnk" data-film>Видеодан көру</button>' : ''}</div>
           <details class="sol"${z.ok ? '' : ' open'}><summary>Шешуі</summary>${q.sol.map((x) => `<p>${T(x)}</p>`).join('')}</details>
           <button type="button" class="btn" data-next>${review ? (at < Q.length - 1 ? 'Келесі' : 'Қорытынды') : at < Q.length - 1 ? 'Келесі есеп' : 'Қорытынды'}</button>`;
-      } else h += o.exam ? `<div class="row"><button type="button" class="btn" data-next>${at < Q.length - 1 ? 'Келесі' : 'Тестті аяқтау'}</button></div>` : `<div class="row"><button type="button" class="btn" data-check ${filled(z) ? '' : 'disabled'}>Тексеру</button>${aid(z) ? '<button type="button" class="lnk" data-help>Көмек керек</button>' : ''}</div>`;
+      } else h += o.exam ? `<div class="row"><button type="button" class="btn" data-next>${at < Q.length - 1 ? 'Келесі' : 'Тестті аяқтау'}</button></div>` : `<div class="row"><button type="button" class="btn" data-check ${filled(z) ? '' : 'disabled'}>Тексеру</button>${aid(z) ? '<button type="button" class="lnk" data-help>Көмек керек</button>' : ''}${film.has(z.s, z.t.g) ? '<button type="button" class="lnk" data-film>Видеодан көру</button>' : ''}</div>`;
       body.innerHTML = h;
       const d = $('.dots .at', st); if (d) d.parentNode.scrollLeft = d.offsetLeft - d.parentNode.clientWidth / 2;
     }
@@ -272,6 +271,7 @@
       if (d.redo != null) { const bad = Q.filter((x) => !x.ok).map((x) => ({ t: x.t, s: x.s })); quiz({ ...o, exam: false, mix: o.exam || o.mix, items: bad }); scrollTo(0, 0); return; }
       if (d.see != null) { see(z); return; }
       if (d.help != null) { sabaq.help(z.s, z.t.g, z.done ? null : z.q); return; }
+      if (d.film != null) { film.dialog(z.s, z.t.g); return; }
       if (d.next != null) { if (at < Q.length - 1) go(at + 1); else finish(); return; }
       if (d.check != null) { judge(z); record(z.t.id, z.ok); paint(); snd.play(z.ok ? 'good' : 'bad'); if (z.ok) world.pulse(); const f = $('.fb', body); if (f) f.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); return; }
       if (d.i != null && b.classList.contains('opt')) { const i = +d.i; if (z.q.type === 'many') { const l = z.sel || []; z.sel = l.includes(i) ? l.filter((x) => x !== i) : [...l, i]; if (!z.sel.length) z.sel = null; } else z.sel = i; }
@@ -313,7 +313,8 @@
       ${b.length ? `<p class="lead">Қате кеткен есеп 1, 3 және 7 күннен кейін басқа сандармен қайта келеді.</p><ul class="nb">${stations.map((s) => { const l = b.filter((q) => byId[q.id].s === s); return l.length ? `<li style="--n:${s.color}"><i></i><b>${esc(s.name)}</b><span>${l.length}</span></li>` : ''; }).join('')}</ul><a class="btn" href="#/due">${d.length ? 'Бүгінгісін шығару: ' + d.length : 'Қазір қайталау'}</a>` : '<p class="lead">Әзірге бос. Қате кеткен есептер осында жиналады.</p><a class="btn" href="#/">Картаға</a>'}</div></section></div>`;
   }
 
-  const sabaq = window.UBT.sabaq({ app, $, T, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, stations, rng, snd, tabs: tabsOf });
+  const film = window.UBT.film({ app, $, T, esc, bar, svg, world, save, prog: () => P, calm, stations, tabs: tabsOf });
+  const sabaq = window.UBT.sabaq({ app, $, T, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, stations, rng, snd, tabs: tabsOf, film, bye: (f) => { leave = f; } });
 
   /* ---------- Бағыт және есік ---------- */
   function route() {
@@ -322,7 +323,7 @@
     app.onclick = null; app.removeAttribute('style');
     const [, a, b, c, e] = location.hash.split('/'), s = stations.find((x) => x.id === b);
     if (a === 't' && s) station(s, Math.min(2, Math.max(0, +c || 0)), e == null || e === '' ? null : Math.min(5, Math.max(0, +e || 0)));
-    else if (a === 'u' && s && sabaq.has(s)) { P.last = s.id; sabaq.route(s, c, e); if (location.hash.endsWith('/next')) return; } else if (a === 'test') test(); else if (a === 'due') repeat(); else if (a === 'me') me(); else { home(); return; }
+    else if (a === 'u' && s && sabaq.has(s)) { P.last = s.id; sabaq.route(s, c, e); if (location.hash.endsWith('/next')) return; } else if (a === 'v') { if (s) { P.last = s.id; leave = film.page(s, c, e); } else film.all(); } else if (a === 'test') test(); else if (a === 'due') repeat(); else if (a === 'me') me(); else { home(); return; }
     scrollTo(0, 0); app.focus({ preventScroll: true });
   }
   let fromHub = false;
