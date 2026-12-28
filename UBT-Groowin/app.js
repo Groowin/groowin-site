@@ -31,7 +31,7 @@
     }
     return h;
   }
-  const T = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m">${tex(x)}</span>` : esc(x))).join('');
+  const T = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m">${tex(x)}</span>` : esc(x).replace(/(?<=\d-|\/)(?=[а-я])/g, '\u2060'))).join('');
 
   /* ---------- Прогресс ---------- */
   let P = { q: {}, log: {}, seen: {}, stk: {}, test: null };
@@ -73,14 +73,18 @@
   const bar = (title, right = '', back = '#/') => `<header class="bar"><a class="round" href="${back}" aria-label="Артқа">${svg('back')}</a><h1>${esc(title)}</h1><div class="bar-r">${right}</div></header>`;
   const lvl = (n) => `<span class="lvl" aria-label="Күрделілігі ${n}, ең жоғарысы 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   function graph(g) {
-    const W = 320, H = 210, x0 = 44, w = 246, top = 26, h = 144, all = g.lines.flat(), tk = g.ticks || {};
+    const W = 320, H = 210, x0 = 44, w = 222, top = 26, h = 144, all = g.lines.flat(), tk = g.ticks || {};
     const X = Math.max(...all.map((p) => p[0])), hi = Math.max(0, ...all.map((p) => p[1])), lo = Math.min(0, ...all.map((p) => p[1])), pad = (hi - lo) * .08 || 1, Y1 = hi + (hi ? pad : 0), Y0 = lo - (lo ? pad : 0);
     const px = (v) => x0 + v / X * w, py = (v) => top + (Y1 - v) / (Y1 - Y0) * h, y0 = py(0), xs = tk.x || [...new Set(all.map((p) => p[0]))], ys = tk.y || (g.names ? [] : [...new Set(all.map((p) => p[1]))]);
+    // Сызық аттары: доға болса төбесінде, әйтпесе соңында; бір-біріне түспейді
+    const nm = g.names ? g.lines.map((l, i) => { const e = l.at(-1), k = l.reduce((a, p) => (p[1] > a[1] ? p : a)), arc = l.length > 8 && k !== e && k !== l[0]; return { i, x: arc ? px(k[0]) - 5 : px(e[0]) + 9, y: arc ? py(k[1]) - 7 : py(e[1]) + 5 }; }) : [];
+    nm.slice().sort((a, b) => a.y - b.y).forEach((p, i, l) => l.slice(0, i).forEach((q) => { if (Math.abs(q.x - p.x) < 14 && p.y - q.y < 17) p.y = q.y + 17; }));
+    const uy = nm.some((p) => p.x > x0 + w && p.y > y0 + 4 && p.y < y0 + 34) ? y0 - 9 : y0 + 20;
     return `<svg class="graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="График, ${g.x} бойынша ${g.y}: ${g.lines.map((l, i) => (g.names ? g.names[i] + '-сызық ' : '') + l.filter((_, j) => l.length < 9 || j % Math.ceil(l.length / 6) === 0 || j === l.length - 1).map((p) => p.map(fmt).join('; ')).join(', ')).join('. ')}">
       ${g.area ? `<path d="M${px(g.lines[0][0][0])} ${y0}${g.lines[0].map((p) => `L${px(p[0])} ${py(p[1])}`).join('')}L${px(g.lines[0].at(-1)[0])} ${y0}z" class="fill"/>` : ''}
       ${xs.map((v) => (v ? `<path d="M${px(v)} ${top}V${top + h}" class="gl"/>` : '') + `<text x="${px(v)}" y="${top + h + 20}" text-anchor="middle">${fmt(v)}</text>`).join('')}${ys.map((v) => `<path d="M${x0} ${py(v)}H${x0 + w}" class="gl"/><text x="${x0 - 8}" y="${py(v) + 5}" text-anchor="end">${fmt(v)}</text>`).join('')}
-      <path d="M${x0} 12V${top + h}M${x0} ${y0}H${x0 + w + 18}" class="ax"/><text x="${x0 + 8}" y="15" class="un">${g.y}</text><text x="${W}" y="${y0 - 8}" text-anchor="end" class="un">${g.x}</text>
-      ${g.lines.map((l, i) => { const e = l.at(-1); return `<path d="${l.map((p, j) => `${j ? 'L' : 'M'}${px(p[0])} ${py(p[1])}`).join('')}" class="ln n${i}"/>${g.names ? `<text class="nm n${i}" x="${px(e[0]) + 8}" y="${py(e[1]) + 5}">${g.names[i]}</text>` : ''}`; }).join('')}</svg>`;
+      <path d="M${x0} 12V${top + h}M${x0} ${y0}H${W - 6}" class="ax"/><text x="${x0 + 8}" y="15" class="un">${g.y}</text><text x="${W}" y="${uy}" text-anchor="end" class="un">${g.x}</text>
+      ${g.lines.map((l, i) => `<path d="${l.map((p, j) => `${j ? 'L' : 'M'}${px(p[0])} ${py(p[1])}`).join('')}" class="ln n${i}"/>`).join('')}${nm.map((p) => `<text class="nm n${p.i}" x="${p.x}" y="${p.y}">${g.names[p.i]}</text>`).join('')}</svg>`;
   }
   const table = (t) => `<div class="tbl"><table>${t.map((r) => `<tr><th scope="row">${T(r[0])}</th>${r.slice(1).map((x) => `<td>${T(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
   let stage = null, leave = null;

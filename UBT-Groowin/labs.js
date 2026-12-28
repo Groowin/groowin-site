@@ -82,7 +82,7 @@
       for (let i = 0; i <= n; i++) { const q = t * i / n; pa.push([q, this.at(A, q).x]); }
       const L2 = [{ pts: pa, col: MAIN }]; if (B) L2.unshift({ pts: [[0, 0], [min(t, S / B.v1), xb]], col: WHITE, dash: [2, 9], w: 5 });
       plot(c, box, TT, S, L2, { xn: 't, сағ', yn: 'x, км' });
-      if (B) { text(c, s.la, W - m, H - 72, { a: 'right', s: 13 }); text(c, '┄ ' + s.lb, W - m, H - 54, { a: 'right', s: 13 }); }
+      if (B) { text(c, s.la, W - m, H - 72, { a: 'right', s: 13, c: MAIN }); text(c, s.lb, W - m, H - 54, { a: 'right', s: 13 }); }
     },
   };
 
@@ -160,7 +160,7 @@
         ball(c, bx, by, gh);
         if (B && t >= this.end(p)) text(c, gh ? s.lb : s.la, bx, gy + (gh ? 32 : 17), { s: 13 });
       });
-      if (B && t < .3 * this.end(A)) { text(c, s.la, W - 16, 24, { a: 'right', s: 13 }); text(c, '┄ ' + s.lb, W - 16, 42, { a: 'right', s: 13 }); }
+      if (B && t < .3 * this.end(A)) { text(c, s.la, W - 16, 24, { a: 'right', s: 13, c: MAIN }); text(c, s.lb, W - 16, 42, { a: 'right', s: 13 }); }
       if (s.stamp != null && t >= s.stamp) { const a = this.at(A, s.stamp), x = x0 + a.x * k, y = gy - a.y * k; ball(c, x, y, 1); text(c, s.sl, x, y - 26); }
     },
   };
@@ -204,7 +204,7 @@
         const an = p.up ? -Math.asin(p.w / p.u) : 0;
         c.save(); c.translate(x, y); c.rotate(an); c.beginPath(); c.moveTo(0, -20); c.quadraticCurveTo(13, -6, 9, 14); c.lineTo(-9, 14); c.quadraticCurveTo(-13, -6, 0, -20); c.closePath();
         c.fillStyle = gh ? 'rgba(26,17,64,.72)' : MAIN; c.fill(); if (gh) { c.lineWidth = 3; c.strokeStyle = WHITE; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]); } c.restore();
-        if (B) { const nm = gh ? s.lb : s.la, lf = x > W * .62; text(c, nm, x + (lf ? -20 : 20), y + 14, { a: lf ? 'right' : 'left', s: 13 }); }
+        if (B) { const nm = gh ? s.lb : s.la, lf = x > W * .62; text(c, nm, x + (lf ? -20 : 20), y + (gh ? 16 : -26), { a: lf ? 'right' : 'left', s: 13, c: gh ? WHITE : MAIN }); }
       });
     },
   };
