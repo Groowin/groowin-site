@@ -268,7 +268,8 @@
     const unit = () => (S.A.un ? S.A.un[1] : o.lab === 'half' ? 'сағ' : 'с');
     function paint() {
       const r = cv.getBoundingClientRect(); if (!r.width) return;
-      const k = min(3, devicePixelRatio || 1), W = r.width, H = r.height;
+      // Үлкен экранда сурет жазуымен бірге ірілейді
+      const z = max(1, min(1.6, r.width / 620, r.height / 420)), k = min(3, devicePixelRatio || 1) * z, W = r.width / z, H = r.height / z;
       if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); }
       c.k = k; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
       lab.draw({ ...S, c, W, H });

@@ -31,7 +31,17 @@
     }
     return h;
   }
-  const T = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m">${tex(x)}</span>` : esc(x).replace(/(\d) (?=(?:км|м|сағ|с|мин)(?![а-яәғқңөұүһі]))/g, '$1\u00a0').replace(/(\d-|\/)(?=[а-яәғқңөұүһі])/g, '$1\u2060'))).join('');
+  const say = (x) => esc(x).replace(/(\d) (?=(?:км|м|сағ|с|мин)(?![а-яәғқңөұүһі]))/g, '$1\u00a0').replace(/(\d-|\/)(?=[а-яәғқңөұүһі])/g, '$1\u2060').replace(/([\d)]) ([:·]) (?=[\d(])/g, '$1\u00a0$2\u00a0');
+  const T = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m">${tex(x)}</span>` : say(x))).join('');
+  // Есептің шарты: берілген шамалар мен теңдеулер ерекшеленеді, сұрағы бөлек жолда тұрады. «1-сызық» сияқты нөмірлер берілгенге жатпайды
+  const GIVEN = /((?<![\d,а-яәғқңөұүһіa-z-])−?\d+(?:,\d+)?(?:√\d+)?(?!\d|,\d|-(?!секунд)|√)(?:-секунд[а-яәғқңөұүһі]*|°|[ \u00a0](?:км\/сағ|см\/с|м\/с²|м\/с|рад\/с|км|см|мм|м|сағ|мин|с|рет|есе|айналым|тіс|метр)(?![а-яәғқңөұүһі²]))?)/i;
+  const given = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m${/[^<>≠]=/.test(x) ? ' g' : ''}">${tex(x)}</span>` : x.split(GIVEN).map((y, k) => (k % 2 ? `<b class="g">${say(y)}</b>` : say(y))).join(''))).join('');
+  const parts = (s) => String(s).split(/(?<=[.?!]) (?=[\dА-ЯӘҒҚҢӨҰҮҺІA-Z«$])/).reduce((l, x) => { const p = l.at(-1); if (p != null && (p.split('$').length - 1) % 2) l[l.length - 1] = p + ' ' + x; else l.push(x); return l; }, []);
+  const task = (s) => {
+    const l = parts(s), ask = (x) => /\?$|(?:тап|белгіле|сәйкестендір|өрнекте|таңда)\.$/.test(x), a = l.findIndex(ask); if (l.length < 2 || a < 0) return `<p class="q">${given(s)}</p>`;
+    let z = a; while (z + 1 < l.length && ask(l[z + 1])) z++;
+    return `${a ? `<p class="q">${given(l.slice(0, a).join(' '))}</p>` : ''}<p class="q${a ? ' ask' : ''}">${given(l.slice(a, z + 1).join(' '))}</p>${z + 1 < l.length ? `<p class="q note">${given(l.slice(z + 1).join(' '))}</p>` : ''}`;
+  };
 
   /* ---------- Прогресс ---------- */
   let P = { q: {}, log: {}, seen: {}, stk: {}, les: {}, vid: {}, test: null };
@@ -227,19 +237,19 @@
       const z = Q[at], q = z.q, known = z.done && (!o.exam || review);
       if (stage) lab(null);
       app.style.setProperty('--c', o.color || z.s.color); if (o.no == null && !o.exam) world.go(stations.indexOf(z.s) + 1);
-      st.innerHTML = `${dots()}<div class="qq">${o.exam || o.mix ? `<p class="from">${esc(z.s.name)}</p>` : ''}${lvl(q.lvl)}<p class="q">${T(q.q)}</p>${q.graph ? graph(q.graph) : ''}${q.table ? table(q.table) : ''}</div><div class="lab" hidden></div>`;
+      st.innerHTML = `${dots()}<div class="qq">${o.exam || o.mix ? `<p class="from">${esc(z.s.name)}</p>` : ''}${lvl(q.lvl)}${task(q.q)}${q.graph ? graph(q.graph) : ''}${q.table ? table(q.table) : ''}</div><div class="lab" hidden></div>`;
       let h = '';
       if (q.type === 'match') {
-        h = q.left.map((l, i) => `<fieldset class="mt"><legend>${T(l)}</legend>${q.right.map((x, j) => { const on = (z.sel || [])[i] === j; return `<button type="button" class="opt sm${on ? ' sel' : ''}${known ? (q.key[i] === j ? ' good' : on ? ' bad' : '') : ''}" data-m="${i},${j}" aria-pressed="${on}" ${known ? 'disabled' : ''}><i></i><span>${T(x)}</span></button>`; }).join('')}</fieldset>`).join('');
+        h = q.left.map((l, i) => `<fieldset class="mt${q.right.every((x) => x.replace(/\$/g, '').length < 23) ? ' two' : ''}"><legend>${T(l)}</legend>${q.right.map((x, j) => { const on = (z.sel || [])[i] === j; return `<button type="button" class="opt sm${on ? ' sel' : ''}${known ? (q.key[i] === j ? ' good' : on ? ' bad' : '') : ''}" data-m="${i},${j}" aria-pressed="${on}" ${known ? 'disabled' : ''}><i></i><span>${T(x)}</span></button>`; }).join('')}</fieldset>`).join('');
       } else {
-        h = `${q.type === 'many' ? '<p class="hint">Бірнеше жауап дұрыс</p>' : ''}<div class="opts${q.type === 'many' ? ' many' : ''}">${q.opts.map((x, i) => { const on = q.type === 'many' ? (z.sel || []).includes(i) : z.sel === i; return `<button type="button" class="opt${on ? ' sel' : ''}${known ? (x.ok ? ' good' : on ? ' bad' : '') : ''}" data-i="${i}" aria-pressed="${on}" ${known ? 'disabled' : ''}><i></i><span>${T(x.s)}${known && q.type === 'many' && on !== x.ok ? `<small>${T(x.why)}</small>` : ''}</span></button>`; }).join('')}</div>`;
+        h = `${q.type === 'many' ? '<p class="hint">Бірнеше жауап дұрыс</p>' : ''}<div class="opts${q.type === 'many' ? ' many' : ((n) => (n > 12 ? '' : n > 8 ? ' two wide' : ' two'))(Math.max(...q.opts.map((x) => x.s.replace(/\$/g, '').replace(/[=≠−+]/g, ' $& ').length)))}">${q.opts.map((x, i) => { const on = q.type === 'many' ? (z.sel || []).includes(i) : z.sel === i; return `<button type="button" class="opt${on ? ' sel' : ''}${known ? (x.ok ? ' good' : on ? ' bad' : '') : ''}" data-i="${i}" aria-pressed="${on}" ${known ? 'disabled' : ''}><i></i><span>${T(x.s)}${known && q.type === 'many' && on !== x.ok ? `<small>${T(x.why)}</small>` : ''}</span></button>`; }).join('')}</div>`;
       }
       if (known) {
         const w = q.type === 'one' && z.sel != null && !z.ok ? q.opts[z.sel] : null, see = q.see;
-        h += `<div class="fb ${z.ok ? 'good' : 'bad'}" role="status"><b>${z.ok ? 'Дұрыс' : z.sel == null ? 'Жауап берілмеді' : 'Қате'}</b>${w ? `<p>${T(w.why)}</p>` : ''}${see ? `<button type="button" class="btn alt" data-see>${w ? 'Қатеңді көр' : 'Тәжірибеден көр'}</button>` : ''}${!z.ok && aid(z) ? '<button type="button" class="lnk" data-help>Ережесін қайталау</button>' : ''}${!z.ok && film.has(z.s, z.t.g) ? '<button type="button" class="lnk" data-film>Видеодан көру</button>' : ''}</div>
-          <details class="sol"${z.ok ? '' : ' open'}><summary>Шешуі</summary>${q.sol.map((x) => `<p>${T(x)}</p>`).join('')}</details>
-          <button type="button" class="btn" data-next>${review ? (at < Q.length - 1 ? 'Келесі' : 'Қорытынды') : at < Q.length - 1 ? 'Келесі есеп' : 'Қорытынды'}</button>`;
-      } else h += o.exam ? `<div class="row"><button type="button" class="btn" data-next>${at < Q.length - 1 ? 'Келесі' : 'Тестті аяқтау'}</button></div>` : `<div class="row"><button type="button" class="btn" data-check ${filled(z) ? '' : 'disabled'}>Тексеру</button>${aid(z) ? '<button type="button" class="lnk" data-help>Көмек керек</button>' : ''}${film.has(z.s, z.t.g) ? '<button type="button" class="lnk" data-film>Видеодан көру</button>' : ''}</div>`;
+        h += `<div class="fb ${z.ok ? 'good' : 'bad'}" role="status"><b>${z.ok ? 'Дұрыс' : z.sel == null ? 'Жауап берілмеді' : 'Қате'}</b>${w ? `<p>${T(w.why)}</p>` : ''}${see || !z.ok ? `<div class="row">${see ? `<button type="button" class="btn alt" data-see>${w ? 'Қатеңді көр' : 'Тәжірибеден көр'}</button>` : ''}${!z.ok && aid(z) ? '<button type="button" class="lnk" data-help>Ереже</button>' : ''}${!z.ok && film.has(z.s, z.t.g) ? '<button type="button" class="lnk" data-film>Видео</button>' : ''}</div>` : ''}</div>
+          <details class="sol"${z.ok ? '' : ' open'}><summary>Шешуі</summary>${q.sol.map((x, i) => `<p class="${/^\$[^$]+\$$/.test(x) ? 'f' : q.type === 'one' && i && i === q.sol.length - 1 && /\d/.test(x) ? 'end' : ''}">${T(x)}</p>`).join('')}</details>
+          <div class="act"><button type="button" class="btn" data-next>${review ? (at < Q.length - 1 ? 'Келесі' : 'Қорытынды') : at < Q.length - 1 ? 'Келесі есеп' : 'Қорытынды'}</button></div>`;
+      } else h += o.exam ? `<div class="act"><button type="button" class="btn" data-next>${at < Q.length - 1 ? 'Келесі' : 'Тестті аяқтау'}</button></div>` : `<div class="act"><button type="button" class="btn" data-check ${filled(z) ? '' : 'disabled'}>Тексеру</button>${aid(z) ? '<button type="button" class="lnk" data-help>Көмек</button>' : ''}${film.has(z.s, z.t.g) ? '<button type="button" class="lnk" data-film>Видео</button>' : ''}</div>`;
       body.innerHTML = h;
       const d = $('.dots .at', st); if (d) d.parentNode.scrollLeft = d.offsetLeft - d.parentNode.clientWidth / 2;
     }
@@ -278,8 +288,16 @@
       else if (d.m) { const [i, j] = d.m.split(',').map(Number); z.sel = [...(z.sel || z.q.left.map(() => null))]; z.sel[i] = j; } else return;
       const key = d.i != null ? `[data-i="${d.i}"]` : `[data-m="${d.m}"]`; paint(); const f = $(key, body); if (f) f.focus({ preventScroll: true });
     };
+    // Компьютерде: A, B, C, D (не 1, 2, 3, 4) таңдайды, Enter тексереді, содан кейін келесіге өтеді. Орыс, қазақ пернетақтасында да солай
+    onkey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return; const el = e.target.closest ? e.target.closest('button, a, summary, video') : null;
+      if (e.key === 'Enter') { if (el && !(el.classList.contains('opt') && el.classList.contains('sel'))) return; const b = $('[data-check]:not(:disabled), [data-next]', body); if (b && !e.repeat) { e.preventDefault(); b.click(); } return; }
+      const k = /^(?:Key([A-F])|(?:Digit|Numpad)([1-6]))$/.exec(e.code || ''); if (!k || e.repeat || Q[at].q.type === 'match') return;
+      const b = $(`.opt[data-i="${k[1] ? k[1].charCodeAt(0) - 65 : k[2] - 1}"]:not(:disabled)`, body); if (b) { e.preventDefault(); b.click(); }
+    };
     paint();
   }
+  let onkey = null; document.addEventListener('keydown', (e) => { if (onkey) onkey(e); });
 
   function test() {
     document.title = 'Кинематика тесті | ҰБТ физика';
@@ -314,13 +332,13 @@
   }
 
   const film = window.UBT.film({ app, $, T, esc, bar, svg, world, save, prog: () => P, calm, stations, tabs: tabsOf });
-  const sabaq = window.UBT.sabaq({ app, $, T, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, stations, rng, snd, tabs: tabsOf, film, bye: (f) => { leave = f; } });
+  const sabaq = window.UBT.sabaq({ app, $, T, task, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, stations, rng, snd, tabs: tabsOf, film, bye: (f) => { leave = f; } });
 
   /* ---------- Бағыт және есік ---------- */
   function route() {
     if (leave) { leave(); leave = null; }
     if (stage) { stage.stop(); stage = null; }
-    app.onclick = null; app.removeAttribute('style');
+    app.onclick = null; onkey = null; app.removeAttribute('style');
     const [, a, b, c, e] = location.hash.split('/'), s = stations.find((x) => x.id === b);
     if (a === 't' && s) station(s, Math.min(2, Math.max(0, +c || 0)), e == null || e === '' ? null : Math.min(5, Math.max(0, +e || 0)));
     else if (a === 'u' && s && sabaq.has(s)) { P.last = s.id; sabaq.route(s, c, e); if (location.hash.endsWith('/next')) return; } else if (a === 'v') { if (s) { P.last = s.id; leave = film.page(s, c, e); } else film.all(); } else if (a === 'test') test(); else if (a === 'due') repeat(); else if (a === 'me') me(); else { home(); return; }

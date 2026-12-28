@@ -8,7 +8,7 @@
 (function () {
   const STEPS = ['Көр', 'Түсін', 'Бірге шығар', 'Көмекпен шығар', 'Өзің шығар'];
   window.UBT.sabaq = function (kit) {
-    const { app, $, T, esc, bar, svg, lab, graph, world, save, prog, held, group, quiz, calm, stations, rng, snd, film, bye } = kit, L = window.UBT.lessons || {};
+    const { app, $, T, task, esc, bar, svg, lab, graph, world, save, prog, held, group, quiz, calm, stations, rng, snd, film, bye } = kit, L = window.UBT.lessons || {};
     const has = (s, g) => !!(L[s.id] && (g == null || L[s.id][g])), key = (s, g) => s.id + '.' + g, at = (s, g) => (prog().les || {})[key(s, g)] || 0;
     const next = (s) => { const g = s.groups.findIndex((_, i) => !held(s, i)); return g < 0 ? null : g; };
     const mark = (s, g, k) => { const P = prog(); P.les = P.les || {}; if ((P.les[key(s, g)] || 0) < k) { P.les[key(s, g)] = k; save(); } };
@@ -71,7 +71,7 @@
       }
 
       function work() {
-        const w = d.work; let i = 0; st.classList.add('ask'); st.innerHTML = `<div class="qq"><p class="q">${T(w.q)}</p>${w.graph ? graph(w.graph) : ''}</div>`;
+        const w = d.work; let i = 0; st.classList.add('ask'); st.innerHTML = `<div class="qq">${task(w.q)}${w.graph ? graph(w.graph) : ''}</div>`;
         const paint = (move) => {
           const end = i >= w.steps.length - 1;
           body.innerHTML = `<h2>${STEPS[2]}</h2><ol class="chain">${chain(w.steps.slice(0, i + 1))}</ol>${end ? `<p class="ans">${T(w.ans)}</p>${onward('Енді сенің кезегің: ' + STEPS[3].toLowerCase())}` : `<p class="hint">Келесі қадамды алдымен ойша болжап көр.</p><button type="button" class="btn" data-more data-quiet>Келесі қадам</button>`}`;
@@ -83,7 +83,7 @@
 
       function guide() {
         let r, h; const old = guide.last; for (let j = 0; j < 9; j++) { r = rng((Date.now() + j * 7919) % 1e9); h = d.help(r); if (h.q !== old) break; } guide.last = h.q; const solved = []; let i = 0; choose.miss = 0;
-        st.classList.add('ask'); st.innerHTML = `<div class="qq"><p class="q">${T(h.q)}</p>${h.graph ? graph(h.graph) : ''}</div>`;
+        st.classList.add('ask'); st.innerHTML = `<div class="qq">${task(h.q)}${h.graph ? graph(h.graph) : ''}</div>`;
         const paint = (move) => {
           const end = i >= h.steps.length, z = h.steps[i], ord = end ? [] : r.shuffle(z.opts);
           body.innerHTML = `<h2>${STEPS[3]}</h2>${solved.length ? `<ol class="chain">${chain(solved.map((x) => ['', x]))}</ol>` : ''}${end
@@ -98,7 +98,7 @@
     /* ---------- Есеп үстіндегі көмек ---------- */
     function help(s, g, q) {
       const d = L[s.id][g], w = d.work, dl = document.createElement('dialog'), first = q && q.sol.length > 1 ? q.sol[0] : null; dl.className = 'help'; dl.style.setProperty('--c', s.color); dl.setAttribute('aria-label', 'Көмек');
-      dl.innerHTML = `<div class="help-top"><h2>Көмек</h2><button type="button" class="round" data-x aria-label="Жабу">${svg('no')}</button></div>${first ? `<details><summary>Осы есептің бірінші қадамы</summary><p>${T(first)}</p></details>` : ''}<details open><summary>Ереже</summary>${rule(d.rule)}${d.rule.say.map((x) => `<p>${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p></details><details><summary>Ұқсас есептің шешуі</summary><p class="q">${T(w.q)}</p>${w.graph ? graph(w.graph) : ''}<ol class="chain">${chain(w.steps)}</ol></details>`;
+      dl.innerHTML = `<div class="help-top"><h2>Көмек</h2><button type="button" class="round" data-x aria-label="Жабу">${svg('no')}</button></div>${first ? `<details><summary>Осы есептің бірінші қадамы</summary><p>${T(first)}</p></details>` : ''}<details open><summary>Ереже</summary>${rule(d.rule)}${d.rule.say.map((x) => `<p>${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p></details><details><summary>Ұқсас есептің шешуі</summary>${task(w.q)}${w.graph ? graph(w.graph) : ''}<ol class="chain">${chain(w.steps)}</ol></details>`;
       document.body.append(dl); const shut = () => { if (dl.open && dl.close) dl.close(); dl.remove(); removeEventListener('hashchange', shut); };
       dl.addEventListener('close', shut); dl.onclick = (e) => { if (e.target === dl || e.target.closest('[data-x]')) shut(); }; addEventListener('hashchange', shut);
       if (dl.showModal) dl.showModal(); else dl.setAttribute('open', '');
