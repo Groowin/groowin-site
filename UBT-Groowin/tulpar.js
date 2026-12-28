@@ -51,7 +51,7 @@ function scroll() {
   pos = clamp(pos, 0, secs.length - 1); if (pos > .4) wake(false);
   secs.forEach((s, i) => { const d = Math.abs(pos - i), o = clamp(1 - (d - .12) * 2.6); s.pin.style.opacity = o; s.pin.style.visibility = o ? 'visible' : 'hidden'; });
   const near = Math.round(pos); part(min(6, near));
-  if (secs[near].id === 'fly' && !flew) { flew = true; snd.play('wing', .8); snd.play('fanfare', 1, .15); burst = 1; }
+  if (near > 6 && !flew) { flew = true; snd.play('wing', .8); snd.play('fanfare', 1, .15); burst = 1; }
 }
 let burst = 0;
 

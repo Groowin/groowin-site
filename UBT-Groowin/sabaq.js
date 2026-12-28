@@ -73,7 +73,7 @@
         const w = d.work; let i = 0; st.classList.add('ask'); st.innerHTML = `<div class="qq"><p class="q">${T(w.q)}</p>${w.graph ? graph(w.graph) : ''}</div>`;
         const paint = (move) => {
           const end = i >= w.steps.length - 1;
-          body.innerHTML = `<h2>${STEPS[2]}</h2><ol class="chain">${chain(w.steps.slice(0, i + 1))}</ol>${end ? `<p class="ans">${T(w.ans)}</p>${onward('Енді өзің көр: ' + STEPS[3].toLowerCase())}` : `<p class="hint">Келесі қадамды алдымен ойша болжап көр.</p><button type="button" class="btn" data-more data-quiet>Келесі қадам</button>`}`;
+          body.innerHTML = `<h2>${STEPS[2]}</h2><ol class="chain">${chain(w.steps.slice(0, i + 1))}</ol>${end ? `<p class="ans">${T(w.ans)}</p>${onward('Енді сенің кезегің: ' + STEPS[3].toLowerCase())}` : `<p class="hint">Келесі қадамды алдымен ойша болжап көр.</p><button type="button" class="btn" data-more data-quiet>Келесі қадам</button>`}`;
           if (end) { mark(s, g, 3); $('.rail', app).outerHTML = rail(s, g, 2); }
           const b = $('[data-more]', body); if (b) b.onclick = () => { i++; snd.play(i >= w.steps.length - 1 ? 'coin' : 'tick', .4 + i * .12); paint(true); };
           if (move) { const li = $('.chain li:last-child', body); li.classList.add('in'); const z = $('.btn', body); z.focus({ preventScroll: true }); show(z); }
@@ -86,7 +86,7 @@
         const paint = (move) => {
           const end = i >= h.steps.length, z = h.steps[i], ord = end ? [] : r.shuffle(z.opts);
           body.innerHTML = `<h2>${STEPS[3]}</h2>${solved.length ? `<ol class="chain">${chain(solved.map((x) => ['', x]))}</ol>` : ''}${end
-            ? `<div class="fb good" role="status"><b>${choose.miss ? 'Шықты' : 'Қатесіз шықты'}</b><p>${choose.miss > 1 ? 'Осы түрін басқа сандармен тағы бір шығарып көр, сонда қолың үйренеді.' : 'Енді көмексіз шығаруға дайынсың.'}</p></div><div class="row">${choose.miss > 1 ? `<button type="button" class="btn" data-again>Тағы бір есеп</button><a class="btn alt" href="${url(4)}">${STEPS[4]}</a>` : `${onward()}<button type="button" class="lnk" data-again>Тағы бір есеп</button>`}</div>`
+            ? `<div class="fb good" role="status"><b>${choose.miss ? 'Шықты' : 'Қатесіз шықты'}</b><p>${choose.miss > 1 ? 'Осындай есепті басқа сандармен тағы бір рет шығарып көр, сонда қолың үйренеді.' : 'Енді көмексіз шығаруға дайынсың.'}</p></div><div class="row">${choose.miss > 1 ? `<button type="button" class="btn" data-again>Тағы бір есеп</button><a class="btn alt" href="${url(4)}">${STEPS[4]}</a>` : `${onward()}<button type="button" class="lnk" data-again>Тағы бір есеп</button>`}</div>`
             : `<p class="q ask-q">${T(z.ask)}</p><div class="opts">${ord.map((o, j) => `<button type="button" class="opt" data-i="${j}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`}`;
           if (end) { mark(s, g, 4); $('.rail', app).outerHTML = rail(s, g, 3); snd.play('coin', 1); world.pulse(); $('[data-again]', body).onclick = () => { guide(); scrollTo(0, 0); }; } else choose(ord, () => { solved.push(z.then); i++; setTimeout(() => { if (body.isConnected) paint(true); }, calm ? 0 : 650); return null; });
           if (move) { const li = $('.chain li:last-child', body); if (li) li.classList.add('in'); show(end ? $('.row', body) : $('.opts', body)); }
