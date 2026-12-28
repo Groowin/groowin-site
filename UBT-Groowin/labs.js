@@ -5,19 +5,23 @@
   A — негізгі дене, B — салыстырылатын екінші дене (болжамдағы екінші жағдай не оқушының жауабы).
 */
 (function () {
-  const INK = '#15173D', WHITE = '#fff', FONT = '"Commissioner", system-ui, sans-serif';
+  // INK сызықтар мен жазу, MAIN негізгі дене, WHITE белгі мен салыстыру, FORCE үдеу
+  const INK = '#FFF4DC', WHITE = '#FFFFFF', MAIN = '#FFC94A', FORCE = '#FF8F7A', FONT = '"Commissioner", system-ui, sans-serif';
   const { sin, cos, sqrt, PI, min, max, abs, floor } = Math;
   const f = window.UBT.fmt, rad = (d) => d * PI / 180;
 
   /* ---------- Салу құралдары ---------- */
   const line = (c, pts, w, col, dash) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.lineWidth = w || 3; c.strokeStyle = col || INK; c.setLineDash(dash || []); c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); c.setLineDash([]); };
   const dot = (c, x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col || INK; c.fill(); };
-  const ball = (c, x, y, ghost, r = 13) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = ghost ? 'rgba(255,255,255,.9)' : INK; c.fill(); if (ghost) { c.lineWidth = 3; c.strokeStyle = INK; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]); } };
+  const ball = (c, x, y, ghost, r = 13) => {
+    if (!ghost) { const g = c.createRadialGradient(x, y, r * .5, x, y, r * 2.3); g.addColorStop(0, 'rgba(255,201,74,.55)'); g.addColorStop(1, 'rgba(255,201,74,0)'); dot(c, x, y, r * 2.3, g); const b = c.createLinearGradient(x, y - r, x, y + r); b.addColorStop(0, '#FFE9A0'); b.addColorStop(1, '#F39A1F'); dot(c, x, y, r, b); return; }
+    dot(c, x, y, r, 'rgba(26,17,64,.72)'); c.lineWidth = 3; c.strokeStyle = WHITE; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]);
+  };
   const text = (c, s, x, y, o = {}) => {
     c.font = `${o.b || 600} ${o.s || 14}px ${FONT}`; c.textAlign = o.a || 'center'; c.textBaseline = 'middle';
     const w = c.measureText(s).width, W = c.canvas.width / (c.k || 1);
     const l = c.textAlign === 'left' ? 0 : c.textAlign === 'right' ? w : w / 2;
-    c.fillStyle = o.c || INK; c.fillText(s, max(l + 6, min(W - (w - l) - 6, x)), y);
+    c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,12,50,.72)'; const X = max(l + 6, min(W - (w - l) - 6, x)); c.strokeText(s, X, y); c.fillStyle = o.c || INK; c.fillText(s, X, y);
   };
   const arrow = (c, x, y, dx, dy, col = WHITE, w = 5) => {
     const L = Math.hypot(dx, dy); if (L < 4) return;
@@ -76,7 +80,7 @@
       if (B) ball(c, m + xb * k, y, 1); ball(c, m + this.at(A, t).x * k, y, 0);
       const box = [m + 4, 136, W - 2 * m - 8, H - 136 - 34], pa = [], n = 60;
       for (let i = 0; i <= n; i++) { const q = t * i / n; pa.push([q, this.at(A, q).x]); }
-      const L2 = [{ pts: pa }]; if (B) L2.unshift({ pts: [[0, 0], [min(t, S / B.v1), xb]], col: WHITE, dash: [2, 9], w: 5 });
+      const L2 = [{ pts: pa, col: MAIN }]; if (B) L2.unshift({ pts: [[0, 0], [min(t, S / B.v1), xb]], col: WHITE, dash: [2, 9], w: 5 });
       plot(c, box, TT, S, L2, { xn: 't, сағ', yn: 'x, км' });
       if (B) { text(c, s.la, W - m, H - 72, { a: 'right', s: 13 }); text(c, '┄ ' + s.lb, W - m, H - 54, { a: 'right', s: 13 }); }
     },
@@ -102,8 +106,8 @@
       P.forEach((p) => V.push(this.at(p, 0).v, this.at(p, T).v));
       const y0 = min(...V), Y = max(...V, 1), mk = (p) => { const e = min(t, this.end(p)), r = []; for (let i = 0; i <= 40; i++) r.push([e * i / 40, this.at(p, e * i / 40).v]); return r; };
       const pa = mk(A), g = { px: (v) => box[0] + v / T * box[2], py: (v) => box[1] + box[3] - (v - y0) / (Y - y0) * box[3] };
-      c.beginPath(); c.moveTo(g.px(0), g.py(0)); pa.forEach((q) => c.lineTo(g.px(q[0]), g.py(q[1]))); c.lineTo(g.px(pa[40][0]), g.py(0)); c.closePath(); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
-      const ls = [{ pts: pa }]; if (B) ls.push({ pts: mk(B), col: INK, dash: [2, 9] });
+      c.beginPath(); c.moveTo(g.px(0), g.py(0)); pa.forEach((q) => c.lineTo(g.px(q[0]), g.py(q[1]))); c.lineTo(g.px(pa[40][0]), g.py(0)); c.closePath(); c.fillStyle = 'rgba(255,201,74,.3)'; c.fill();
+      const ls = [{ pts: pa, col: MAIN }]; if (B) ls.push({ pts: mk(B), col: WHITE, dash: [2, 9] });
       plot(c, box, T, Y, ls, { xn: 't, с', yn: 'v, м/с', y0 });
       if (y0 < 0) line(c, [[g.px(0), g.py(0)], [g.px(T), g.py(0)]], 1.5, INK, [4, 6]);
       if (t > T * .55 && !B && this.at(A, t).x > 0) text(c, 's = ' + f(this.at(A, t).x) + ' м', g.px(min(t, this.end(A)) * .5), g.py((Y + y0) * .22 + (y0 < 0 ? 0 : 0)), { s: 14 });
@@ -149,7 +153,7 @@
       P.forEach((p) => {
         const gh = p === B, e = min(t, this.end(p)), pts = [];
         for (let i = 0; i <= 50; i++) { const a = this.at(p, e * i / 50); pts.push([x0 + a.x * k, gy - a.y * k]); }
-        line(c, pts, 3, gh ? WHITE : INK, gh ? [2, 9] : [6, 8]);
+        line(c, pts, 3, gh ? WHITE : MAIN, gh ? [2, 9] : [6, 8]);
         for (let q = 0; q <= e + 1e-9; q += st) { const a = this.at(p, q); dot(c, x0 + a.x * k, gy - a.y * k, 4, WHITE); }
         const a = this.at(p, t), bx = x0 + a.x * k, by = gy - a.y * k, sc = min(70 / p.v, 5);
         if (!gh && t < this.end(p)) { arrow(c, bx, by, a.vx * sc, 0); arrow(c, bx, by, 0, -a.vy * sc); }
@@ -171,14 +175,14 @@
       const same = B && B.R === A.R;
       P.forEach((p) => {
         const gh = p === B, r = max(26, p.R / M * R) - (gh && same ? 34 : 0), q = this.at(p, A.part ? min(t, A.T * A.part) : t), x = cx + r * cos(q.f), y = cy - r * sin(q.f);
-        c.beginPath(); c.arc(cx, cy, r, 0, 7); c.lineWidth = 3; c.strokeStyle = gh ? 'rgba(21,23,61,.4)' : INK; c.stroke();
-        if (A.part && !gh) { line(c, [[cx + r, cy], [x, y]], 4, WHITE); dot(c, cx + r, cy, 6); }
-        else { line(c, [[cx, cy], [x, y]], 2, INK, [4, 6]); const vl = 26 + 40 * q.v / va, al = 18 + (r - 34) * .8 * q.a / aa; arrow(c, x, y, -sin(q.f) * vl, -cos(q.f) * vl); if (r > 40) arrow(c, x, y, -cos(q.f) * al, sin(q.f) * al, INK, 4); }
+        c.beginPath(); c.arc(cx, cy, r, 0, 7); c.lineWidth = 3; c.strokeStyle = gh ? 'rgba(255,255,255,.4)' : INK; c.stroke();
+        if (A.part && !gh) { line(c, [[cx + r, cy], [x, y]], 4, MAIN); dot(c, cx + r, cy, 6); }
+        else { line(c, [[cx, cy], [x, y]], 2, INK, [4, 6]); const vl = 26 + 40 * q.v / va, al = 18 + (r - 34) * .8 * q.a / aa; arrow(c, x, y, -sin(q.f) * vl, -cos(q.f) * vl); if (r > 40) arrow(c, x, y, -cos(q.f) * al, sin(q.f) * al, FORCE, 4); }
         ball(c, x, y, gh);
         if (B) text(c, gh ? s.lb : s.la, x, y + 28, { s: 13 });
       });
       dot(c, cx, cy, 5);
-      if (A.part) text(c, 'орын ауыстыру', cx, cy + 22, { s: 13 }); else { text(c, 'ақ: жылдамдық', 10, H - 16, { a: 'left', s: 13 }); text(c, 'қара: үдеу', W - 10, H - 16, { a: 'right', s: 13 }); }
+      if (A.part) text(c, 'орын ауыстыру', cx, cy + 22, { s: 13 }); else { text(c, 'ақ: жылдамдық', 10, H - 16, { a: 'left', s: 13 }); text(c, 'қызыл: үдеу', W - 10, H - 16, { a: 'right', s: 13, c: FORCE }); }
     },
   };
 
@@ -190,16 +194,16 @@
     read(p) { return [['t', this.end(p), 'с'], ['ығысу', this.at(p, 1e9).x, 'м'], ['жағаға қатысты v', p.up ? this.vy(p) : Math.hypot(p.u, p.w), 'м/с']]; },
     draw(s) {
       const { c, W, H, t, A, B } = s, P = [B, A].filter(Boolean), y1 = H - 46, y2 = 46, X = max(...P.map((p) => this.at(p, 1e9).x), 1), k = (y1 - y2) / A.d, kx = min(k, (W - 120) / X), x0 = X * kx > W * .4 ? 50 : W * .28;
-      c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(0, y2, W, y1 - y2);
+      c.fillStyle = 'rgba(120,225,255,.2)'; c.fillRect(0, y2, W, y1 - y2);
       [y1, y2].forEach((y) => line(c, [[0, y], [W, y]], 4));
-      const w = A.w, gap = 92; for (let r = 0; r < 4; r++) { const y = y2 + (y1 - y2) * (r + .5) / 4; for (let i = -1; i < W / gap + 1; i++) { const x = i * gap + (r % 2) * 46 + (s.wall * w * 9) % gap; line(c, [[x, y], [x + 8 + w * 4, y]], 3, WHITE); } }
+      const w = A.w, gap = 92; for (let r = 0; r < 4; r++) { const y = y2 + (y1 - y2) * (r + .5) / 4; for (let i = -1; i < W / gap + 1; i++) { const x = i * gap + (r % 2) * 46 + (s.wall * w * 9) % gap; line(c, [[x, y], [x + 8 + w * 4, y]], 3, 'rgba(255,255,255,.6)'); } }
       line(c, [[x0, y1], [x0, y2]], 2, INK, [3, 8]); dot(c, x0, y2, 6);
       P.forEach((p) => {
         const gh = p === B, a = this.at(p, t), x = x0 + a.x * kx, y = y1 - a.y * k;
-        line(c, [[x0, y1], [x, y]], 3, gh ? WHITE : INK, gh ? [2, 9] : [6, 8]);
+        line(c, [[x0, y1], [x, y]], 3, gh ? WHITE : MAIN, gh ? [2, 9] : [6, 8]);
         const an = p.up ? -Math.asin(p.w / p.u) : 0;
         c.save(); c.translate(x, y); c.rotate(an); c.beginPath(); c.moveTo(0, -20); c.quadraticCurveTo(13, -6, 9, 14); c.lineTo(-9, 14); c.quadraticCurveTo(-13, -6, 0, -20); c.closePath();
-        c.fillStyle = gh ? 'rgba(255,255,255,.9)' : INK; c.fill(); if (gh) { c.lineWidth = 3; c.strokeStyle = INK; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]); } c.restore();
+        c.fillStyle = gh ? 'rgba(26,17,64,.72)' : MAIN; c.fill(); if (gh) { c.lineWidth = 3; c.strokeStyle = WHITE; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]); } c.restore();
         if (B) { const nm = gh ? s.lb : s.la, lf = x > W * .62; text(c, nm, x + (lf ? -20 : 20), y + 14, { a: lf ? 'right' : 'left', s: 13 }); }
       });
     },
