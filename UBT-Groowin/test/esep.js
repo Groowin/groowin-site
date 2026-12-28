@@ -17,7 +17,7 @@ const S = {
   rad: (d) => d * Math.PI / 180,
 };
 const C = {}, hand = new Set(); fs.readdirSync(__dirname).filter((f) => /^check-.*\.js$/.test(f)).forEach((f) => { const { hand: h = [], ...r } = require('./' + f); h.forEach((x) => hand.add(x)); Object.assign(C, r); });
-const near = (a, b) => Math.abs(a - b) <= 1e-2 * Math.max(.5, Math.abs(b)), num = (x) => (typeof x === 'number' ? x : parseFloat(String(x).replace(/[\s$]/g, '').replace(',', '.').replace('−', '-')));
+const near = (a, b) => Math.abs(a - b) <= 1e-2 * Math.max(.5, Math.abs(b)), num = (x) => (typeof x === 'number' ? x : parseFloat(String(x).replace(/[\s$]/g, '').replace(',', '.').replace('−', '-').replace(/^(-?)π/, '$11π')));
 let bad = 0, cnt = 0; const err = (id, ...m) => { bad++; if (bad < 60) console.log('ҚАТЕ', id, ...m); }, words = [];
 const ids = new Set();
 for (const s of U.stations) {

@@ -31,7 +31,7 @@
     }
     return h;
   }
-  const T = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m">${tex(x)}</span>` : esc(x).replace(/(?<=\d-|\/)(?=[а-я])/g, '\u2060'))).join('');
+  const T = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m">${tex(x)}</span>` : esc(x).replace(/(\d-|\/)(?=[а-яәғқңөұүһі])/g, '$1\u2060'))).join('');
 
   /* ---------- Прогресс ---------- */
   let P = { q: {}, log: {}, seen: {}, stk: {}, test: null };
@@ -128,7 +128,7 @@
     const scene = (now) => {
       const y = scrollY + innerHeight * .5; let v = marks[0][1];
       for (let i = 1; i < marks.length; i++) { const [a, p] = marks[i - 1], [b, q] = marks[i]; if (y >= b) v = q; else if (y > a) { v = p + (q - p) * smooth((y - a) / (b - a)); break; } }
-      world.go(v, now === true); world.quiet(Math.max(0, v - 6.35) * 1.4); world.parallax(Math.min(1, scrollY / innerHeight) * 2);
+      world.go(v, now === true); world.quiet(Math.max(0, v - 6.35) * .75); world.parallax(Math.min(1, scrollY / innerHeight) * 2);
     };
     world.quiet(0); draw(true);
     let w0 = innerWidth; const rs = () => { if (innerWidth !== w0) { w0 = innerWidth; draw(); } };
