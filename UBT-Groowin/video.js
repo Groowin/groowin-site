@@ -39,7 +39,7 @@
 
   window.UBT = window.UBT || {};
   window.UBT.film = Object.assign(function (kit) {
-    const { app, $, T, esc, bar, svg, world, save, prog, calm, stations, tabs } = kit;
+    const { app, $, T, esc, bar, svg, world, save, prog, calm, stations, tabs, lk } = kit;
     const seen = (f) => !!(prog().vid || {})[f];
     const ink = (s) => T(s);
 
@@ -73,7 +73,7 @@
       v.addEventListener('ratechange', () => { if (RATES.includes(v.playbackRate)) { keep('rate', v.playbackRate); speed(v.playbackRate); } });
       v.addEventListener('ended', () => {
         done(); keep(f, null); start = 0; if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); else if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen();
-        small(); if (o.end) { end.innerHTML = o.end(f) + '<button type="button" class="lnk" data-again>Қайта көру</button>'; end.hidden = false; }
+        small(); if (o.end) { end.innerHTML = o.end(f) + lk('redo', 'Қайта көру', 'data-again'); end.hidden = false; }
       });
       v.addEventListener('error', () => { if (v.error && v.error.code !== 1) now.textContent = 'Видео ашылмады. Интернетті тексеріп, қайта бас.'; });
       // Хаб қосымшасының ішінде браузердің толық экраны жоқ, сонда өзіміз үлкейтеміз
@@ -103,7 +103,7 @@
       const l = of(s.id), f = LIST[file] ? file : l.find((x) => !seen(x) && home(x) === s.id) || l.find((x) => home(x) === s.id) || l[0], L = LIST[f], nx = nextOf(f), i = c == null || c === '' ? null : Math.min(L.ch.length - 1, Math.max(0, +c || 0));
       document.title = `${L.n}: видео | ҰБТ физика`; world.go(stations.indexOf(s) + 1); world.quiet(1); app.className = 'st'; app.style.setProperty('--c', s.color);
       const others = l.includes(f) ? l : [f, ...l];
-      app.innerHTML = bar(L.n) + `<div class="split"><section class="stage cine"><div class="film"></div></section><section class="sheet">${tabs(s, 'v')}<div class="body"><h2>Тараулар</h2><div class="slot"></div><div class="row"><a class="btn" href="${toTask(f)}">Есебін шығару</a>${nx ? `<a class="lnk" href="${url(nx)}">Келесі: ${esc(LIST[nx].n)}</a>` : ''}</div>${others.length > 1 ? `<h2>Осы аялдаманың видеолары</h2><ul class="reel">${others.map((x) => row(x, `#/v/${s.id}/${x}`, x === f)).join('')}</ul>` : ''}<p><a class="lnk" href="#/v">Барлық видео</a></p></div></section></div>`;
+      app.innerHTML = bar(L.n) + `<div class="split"><section class="stage cine"><div class="film"></div></section><section class="sheet">${tabs(s, 'v')}<div class="body"><h2>Тараулар</h2><div class="slot"></div><div class="row"><a class="btn" href="${toTask(f)}">Есебін шығару</a>${nx ? `${lk('next', 'Келесі: ' + esc(LIST[nx].n), `href="${url(nx)}"`)}` : ''}</div>${others.length > 1 ? `<h2>Осы аялдаманың видеолары</h2><ul class="reel">${others.map((x) => row(x, `#/v/${s.id}/${x}`, x === f)).join('')}</ul>` : ''}<p>${lk('list', 'Барлық видео', 'href="#/v"')}</p></div></section></div>`;
       const p = player($('.film', app), { file: f, ch: i, chaps: $('.slot', app), end: () => `<a class="btn" href="${toTask(f)}">Есебін шығару</a>${nx ? `<a class="btn alt" href="${url(nx)}">Келесі видео</a>` : ''}` });
       return () => p.stop();
     }

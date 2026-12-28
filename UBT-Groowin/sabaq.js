@@ -8,7 +8,7 @@
 (function () {
   const STEPS = ['Көр', 'Түсін', 'Бірге шығар', 'Көмекпен шығар', 'Өзің шығар'];
   window.UBT.sabaq = function (kit) {
-    const { app, $, T, task, esc, bar, svg, lab, graph, world, save, prog, held, group, quiz, calm, stations, rng, snd, film, bye } = kit, L = window.UBT.lessons || {};
+    const { app, $, T, task, esc, bar, svg, lab, graph, world, save, prog, held, group, quiz, calm, stations, rng, snd, film, bye, lk } = kit, L = window.UBT.lessons || {};
     const has = (s, g) => !!(L[s.id] && (g == null || L[s.id][g])), key = (s, g) => s.id + '.' + g, at = (s, g) => (prog().les || {})[key(s, g)] || 0;
     const next = (s) => { const g = s.groups.findIndex((_, i) => !held(s, i)); return g < 0 ? null : g; };
     const mark = (s, g, k) => { const P = prog(); P.les = P.les || {}; if ((P.les[key(s, g)] || 0) < k) { P.les[key(s, g)] = k; save(); } };
@@ -41,7 +41,7 @@
       [see, learn, work, guide][k]();
 
       function see() {
-        body.innerHTML = `<h2>${STEPS[0]}</h2><p class="q">${T(d.see.text)}</p><div class="slot"></div><p class="near" role="status"></p><div class="end-row"><a class="lnk" href="${url(1)}">Өткізіп жіберу</a></div>`;
+        body.innerHTML = `<h2>${STEPS[0]}</h2><p class="q">${T(d.see.text)}</p><div class="slot"></div><p class="near" role="status"></p><div class="end-row">${lk('next', 'Өткізіп жіберу', `href="${url(1)}"`)}</div>`;
         let won = false; const near = $('.near', body);
         const S = lab(st, { ...d.see.lab, free: true, change(A) {
           if (won) return; if (!d.see.goal(A)) { near.textContent = d.see.near(A); return; }
@@ -87,7 +87,7 @@
         const paint = (move) => {
           const end = i >= h.steps.length, z = h.steps[i], ord = end ? [] : r.shuffle(z.opts);
           body.innerHTML = `<h2>${STEPS[3]}</h2>${solved.length ? `<ol class="chain">${chain(solved.map((x) => ['', x]))}</ol>` : ''}${end
-            ? `<div class="fb good" role="status"><b>${choose.miss ? 'Шықты' : 'Қатесіз шықты'}</b><p>${choose.miss > 1 ? 'Осындай есепті басқа сандармен тағы бір рет шығарып көр, сонда қолың үйренеді.' : 'Енді көмексіз шығаруға дайынсың.'}</p></div><div class="row">${choose.miss > 1 ? `<button type="button" class="btn" data-again>Тағы бір есеп</button><a class="btn alt" href="${url(4)}">${STEPS[4]}</a>` : `${onward()}<button type="button" class="lnk" data-again>Тағы бір есеп</button>`}</div>`
+            ? `<div class="fb good" role="status"><b>${choose.miss ? 'Шықты' : 'Қатесіз шықты'}</b><p>${choose.miss > 1 ? 'Осындай есепті басқа сандармен тағы бір рет шығарып көр, сонда қолың үйренеді.' : 'Енді көмексіз шығаруға дайынсың.'}</p></div><div class="row">${choose.miss > 1 ? `<button type="button" class="btn" data-again>Тағы бір есеп</button><a class="btn alt" href="${url(4)}">${STEPS[4]}</a>` : `${onward()}${lk('redo', 'Тағы бір есеп', 'data-again')}`}</div>`
             : `<p class="q ask-q">${T(z.ask)}</p><div class="opts">${ord.map((o, j) => `<button type="button" class="opt" data-i="${j}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`}`;
           if (end) { mark(s, g, 4); $('.rail', app).outerHTML = rail(s, g, 3); snd.play('coin', 1); world.pulse(); $('[data-again]', body).onclick = () => { guide(); scrollTo(0, 0); }; } else choose(ord, () => { solved.push(z.then); i++; setTimeout(() => { if (body.isConnected) paint(true); }, calm ? 0 : 650); return null; });
           if (move) { const li = $('.chain li:last-child', body); if (li) li.classList.add('in'); show(end ? $('.row', body) : $('.opts', body)); }

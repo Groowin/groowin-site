@@ -76,11 +76,15 @@
 
   /* ---------- Ұсақ бөлшектер ---------- */
   const I = {
+    ask: '<path d="M8.6 9a3.5 3.5 0 1 1 5.2 3c-1.2.7-1.8 1.3-1.8 2.6M12 18.4v.1"/>', film: '<path d="M8.5 5.5v13l10-6.5z"/>', rule: '<path d="M5 19.5v-14A2.5 2.5 0 0 1 7.5 3H19v18H7a2 2 0 0 1 0-4h12"/>', eye: '<path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', redo: '<path d="M20 12a8 8 0 1 1-2.5-5.8L20 8.5M20 3.5v5h-5"/>', map: '<path d="M9 4L3.5 6.5v13L9 17l6 3 5.5-2.5v-13L15 7z"/><path d="M9 4v13M15 7v13"/>', list: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>', box: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>', rocket: '<path d="M9 14.5c0-5 3-10 11-10.5-.5 8-5.5 11-10.5 11zM9 10.5H5.5L3.5 13.5l4 .5M13.5 15v3.5l-3 2-.5-4M6 17l-2.5 3.5"/>',
     back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', me: '<path d="M4 5v15h16"/><path d="M7 16c4 0 6-8 12-9"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', no: '<path d="M7 7l10 10M17 7L7 17"/>',
     rel: '<path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/>', speed: '<path d="M4 4v16h16M7 16L18 7"/>', acc: '<path d="M4 4v16h16M7 17c6 0 9-4 10-11"/>', fall: '<path d="M12 4v15M6 13l6 6 6-6"/>', thr: '<path d="M3 18C6 5 17 5 20 17M16 14.5l4 3 2-4.5"/>', circ: '<path d="M19 9a8 8 0 1 0 1 5M20 4v5h-5"/>', test: '<path d="M5 13l4.5 4.5L19 7"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="ic">${I[k]}</svg>`;
-  const bar = (title, right = '', back = '#/') => `<header class="bar"><a class="round" href="${back}" aria-label="Артқа">${svg('back')}</a><h1>${esc(title)}</h1><div class="bar-r">${right}${snd.button()}</div></header>`;
+  // Қосымша батырма: ашық дөңгелек пен қысқа атауы
+  const lk = (k, name, attr, n) => { const a = /href=/.test(attr) ? 'a' : 'button'; return `<${a} class="lnk"${a === 'a' ? '' : ' type="button"'} ${attr}><i class="round">${svg(k)}${n ? `<em>${n}</em>` : ''}</i><span>${name}</span></${a}>`; };
+  const AUTHOR = '<p class="author" lang="en">By Magzomova Aruzhan</p>';
+  const bar = (title, right = '', back = '#/') => `<header class="bar"><a class="round" href="${back}" aria-label="Артқа">${svg('back')}</a><h1>${esc(title)}</h1><div class="bar-r">${AUTHOR}${right}${snd.button()}</div></header>`;
   const lvl = (n) => `<span class="lvl" aria-label="Күрделілігі ${n}, ең жоғарысы 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   function graph(g) {
     const W = 320, H = 210, x0 = 44, w = 222, top = 26, h = 144, all = g.lines.flat(), tk = g.ticks || {};
@@ -111,10 +115,10 @@
     const go = first ? { h: '#/u/base/next', n: base.groups[sabaq.next(base)] } : s0 ? { h: sabaq.has(s0) ? `#/u/${s0.id}/next` : '#/t/' + s0.id + (P.seen[s0.id] ? '/2/' + nextGroup(s0) : ''), n: s0.name } : { h: '#/test', n: 'Кинематика тесті' };
     document.title = 'ҰБТ физика';
     app.className = 'home';
-    app.innerHTML = `<section class="hero"><header class="top">${fromHub ? '<a class="round" href="/Groowin-hub/" aria-label="Хабқа қайту">' + svg('back') + '</a>' : ''}<b>ҰБТ физика</b>${snd.button()}<a class="round" href="#/me" aria-label="Менің жолым${d ? ', қайталайтын есеп: ' + d : ''}">${svg('me')}${d ? `<em>${d}</em>` : ''}</a></header>
-      <div class="say"><h1>Физика жолы</h1><p class="author" lang="en">By Magzomova Aruzhan</p><p>Ер Төстіктің жолы жер астынан өткен. Сенікі кинематикадан ғарышқа дейін.</p></div>
+    app.innerHTML = `<section class="hero"><header class="top">${fromHub ? '<a class="round" href="/Groowin-hub/" aria-label="Хабқа қайту">' + svg('back') + '</a>' : ''}<b>ҰБТ физика</b>${AUTHOR}${snd.button()}<a class="round" href="#/me" aria-label="Менің жолым${d ? ', қайталайтын есеп: ' + d : ''}">${svg('me')}${d ? `<em>${d}</em>` : ''}</a></header>
+      <div class="say"><h1>Физика жолы</h1></div>
       <div class="pile" aria-hidden="true"><span>${sticker('tulpar')}</span><span>${sticker('saqa')}</span><span>${sticker('alma')}</span></div>
-      <div class="cta"><a class="btn" href="${go.h}">${started ? 'Жалғастыру' : 'Жолға шығу'}<span>${esc(go.n)}</span></a>${d ? `<a class="lnk" href="#/due">Қайталайтын есеп: ${d}</a>` : ''}<a class="lnk" href="zymyran.html">Зымыран ұшыру</a></div></section>
+      <div class="cta"><a class="btn" href="${go.h}">${started ? 'Жалғастыру' : 'Жолға шығу'}<span>${esc(go.n)}</span></a><div class="lks">${d ? lk('redo', 'Қайталайтын есеп', 'href="#/due"', d) : ''}${lk('rocket', 'Зымыран ұшыру', 'href="zymyran.html"')}</div></div></section>
       <section class="kin" aria-label="Кинематика"><div class="head"><h2>Кинематика</h2><p><span data-m>${seenM ?? mastered()}</span> / ${ALL.length} есеп</p></div>${start()}${film.door()}<div class="route"></div></section>
       <section class="next" aria-label="Келесі бөлімдер"><h2>Келесі бөлімдер</h2><div class="sky"></div></section>`;
     let marks = [];
@@ -185,16 +189,16 @@
       return;
     }
     const p = s.predict, both = { lab: s.lab, p: p.a, ghost: p.b, la: p.la, lb: p.lb, alt: p.q };
-    const more = `<a class="lnk" href="/groowin-site/Physics-virtual/PhysicsLab.html#${s.more}">3D тәжірибе (PhysicsLab)</a>`;
+    const more = lk('box', '3D тәжірибе (PhysicsLab)', `href="/groowin-site/Physics-virtual/PhysicsLab.html#${s.more}"`);
     const free = () => {
       lab(st, { lab: s.lab, p: { ...p.a }, free: true, alt: s.name });
-      body.onclick = null; body.innerHTML = `<h2>Өзің өзгертіп көр</h2><div class="slot"></div><div class="row"><a class="btn" href="#/t/${s.id}/1">Ережеге өту</a>${more}</div><button type="button" class="lnk" data-again>Болжамға қайту</button>`;
+      body.onclick = null; body.innerHTML = `<h2>Өзің өзгертіп көр</h2><div class="slot"></div><div class="row"><a class="btn" href="#/t/${s.id}/1">Ережеге өту</a>${more}</div>${lk('redo', 'Болжамға қайту', 'data-again')}`;
       $('.slot').append($('.lab-p', st), $('.lab-read', st));
       $('[data-again]').onclick = ask;
     };
     const ask = () => {
       lab(st, { ...both, auto: false }); st.classList.add('wait');
-      body.innerHTML = `<h2>Алдымен болжап көр</h2><p class="q">${T(p.q)}</p><div class="opts">${p.opts.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o)}</span></button>`).join('')}</div><button type="button" class="lnk" data-skip${boss() ? '' : ' hidden'}>Болжамсыз өту</button>`;
+      body.innerHTML = `<h2>Алдымен болжап көр</h2><p class="q">${T(p.q)}</p><div class="opts">${p.opts.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o)}</span></button>`).join('')}</div>${lk('next', 'Болжамсыз өту', 'data-skip' + (boss() ? '' : ' hidden'))}`;
       $('[data-skip]', body).onclick = free;
       body.onclick = (e) => {
         const b = e.target.closest('.opt'); if (!b) return; body.onclick = null;
@@ -207,7 +211,7 @@
           if (once || !body.isConnected) return; once = true;
           P.seen[s.id] = 1; save();
           body.querySelectorAll('.opt').forEach((x, j) => { if (j === p.right) x.classList.add('good'); else if (j === i) x.classList.add('bad'); });
-          $('.hint', body).outerHTML = `<div class="fb ${i === p.right ? 'good' : 'bad'}" role="status"><b>${i === p.right ? 'Болжамың дұрыс' : 'Болжамың басқаша шықты'}</b><p>${T(p.say)}</p></div><div class="row"><button type="button" class="btn" data-free>Өзің өзгертіп көр</button><a class="lnk" href="#/t/${s.id}/1">Ережеге өту</a></div>`;
+          $('.hint', body).outerHTML = `<div class="fb ${i === p.right ? 'good' : 'bad'}" role="status"><b>${i === p.right ? 'Болжамың дұрыс' : 'Болжамың басқаша шықты'}</b><p>${T(p.say)}</p></div><div class="row"><button type="button" class="btn" data-free>Өзің өзгертіп көр</button>${lk('rule', 'Ережеге өту', `href="#/t/${s.id}/1"`)}</div>`;
           $('[data-free]').onclick = free;
           $('.fb', body).scrollIntoView({ block: innerWidth < 900 ? 'center' : 'nearest', behavior: calm ? 'auto' : 'smooth' });
         } });
@@ -248,10 +252,10 @@
       }
       if (known) {
         const w = q.type === 'one' && z.sel != null && !z.ok ? q.opts[z.sel] : null, see = q.see;
-        h += `<div class="fb ${z.ok ? 'good' : 'bad'}" role="status"><b>${z.ok ? 'Дұрыс' : z.sel == null ? 'Жауап берілмеді' : 'Қате'}</b>${w ? `<p>${T(w.why)}</p>` : ''}${see || !z.ok ? `<div class="row">${see ? `<button type="button" class="btn alt" data-see>${w ? 'Қатеңді көр' : 'Тәжірибеден көр'}</button>` : ''}${!z.ok && aid(z) ? '<button type="button" class="lnk" data-help>Ереже</button>' : ''}${!z.ok && film.has(z.s, z.t.g) ? '<button type="button" class="lnk" data-film>Видео</button>' : ''}</div>` : ''}</div>
-          <details class="sol"${z.ok ? '' : ' open'}><summary>Шешуі</summary>${q.sol.map((x, i) => `<p class="${/^\$[^$]+\$$/.test(x) ? 'f' : q.type === 'one' && i && i === q.sol.length - 1 && /\d/.test(x) ? 'end' : ''}">${T(x)}</p>`).join('')}</details>
+        h += `<div class="res"><div class="fb ${z.ok ? 'good' : 'bad'}" role="status"><b>${z.ok ? 'Дұрыс' : z.sel == null ? 'Жауап берілмеді' : 'Қате'}</b>${w ? `<p>${T(w.why)}</p>` : ''}${see || !z.ok ? `<div class="row">${see ? lk('eye', w ? 'Қатеңді көр' : 'Тәжірибеден көр', 'data-see') : ''}${!z.ok && aid(z) ? lk('rule', 'Ереже', 'data-help') : ''}${!z.ok && film.has(z.s, z.t.g) ? lk('film', 'Видео', 'data-film') : ''}</div>` : ''}</div>
+          <details class="sol"${z.ok ? '' : ' open'}><summary class="lnk"><i class="round">${svg('list')}</i><span>Шешуі</span></summary>${q.sol.map((x, i) => `<p class="${/^\$[^$]+\$$/.test(x) ? 'f' : q.type === 'one' && i && i === q.sol.length - 1 && /\d/.test(x) ? 'end' : ''}">${T(x)}</p>`).join('')}</details></div>
           <div class="act"><button type="button" class="btn" data-next>${review ? (at < Q.length - 1 ? 'Келесі' : 'Қорытынды') : at < Q.length - 1 ? 'Келесі есеп' : 'Қорытынды'}</button></div>`;
-      } else h += o.exam ? `<div class="act"><button type="button" class="btn" data-next>${at < Q.length - 1 ? 'Келесі' : 'Тестті аяқтау'}</button></div>` : `<div class="act"><button type="button" class="btn" data-check ${filled(z) ? '' : 'disabled'}>Тексеру</button>${aid(z) ? '<button type="button" class="lnk" data-help>Көмек</button>' : ''}${film.has(z.s, z.t.g) ? '<button type="button" class="lnk" data-film>Видео</button>' : ''}</div>`;
+      } else h += o.exam ? `<div class="act"><button type="button" class="btn" data-next>${at < Q.length - 1 ? 'Келесі' : 'Тестті аяқтау'}</button></div>` : `<div class="act">${aid(z) ? lk('ask', 'Көмек', 'data-help') : ''}${film.has(z.s, z.t.g) ? lk('film', 'Видео', 'data-film') : ''}<button type="button" class="btn" data-check ${filled(z) ? '' : 'disabled'}>Тексеру</button></div>`;
       body.innerHTML = h;
       const d = $('.dots .at', st); if (d) d.parentNode.scrollLeft = d.offsetLeft - d.parentNode.clientWidth / 2;
     }
@@ -273,7 +277,7 @@
       st.innerHTML = `${dots()}<div class="qq end">${won.length ? `<div class="won">${won.map((k) => `<figure>${sticker(k)}<figcaption>${STICKERS[k].name}</figcaption></figure>`).join('')}</div>` : ''}<p class="big"><span data-n>${good}</span><small>/ ${Q.length}</small></p><p class="q">${!bad.length ? 'Бәрі дұрыс.' : good >= Q.length * .6 ? 'Жақсы. Қате кеткендері дәптеріңде, ертең басқа сандармен қайта келеді.' : 'Ережені тағы бір қарап шық. Қате кеткендері ертең басқа сандармен қайта келеді.'}</p></div>`;
       st.querySelector('.at')?.classList.remove('at');
       body.innerHTML = `${rows ? `<h2>Тақырыптар бойынша</h2><ul class="by">${rows}</ul>` : ''}${bad.length ? `<h2>Қате кеткені</h2><ul class="miss">${bad.map((z) => `<li><button type="button" data-go="${Q.indexOf(z)}"><span>${T(z.q.q)}</span>${svg('next')}</button></li>`).join('')}</ul>` : ''}
-        <div class="row">${bad.length ? '<button type="button" class="btn" data-redo>Қателерді қайта шығару</button>' : ''}${o.next ? `<a class="btn${bad.length ? ' alt' : ''}" href="${o.next.h}">Келесі: ${esc(o.next.n)}</a>` : ''}<a class="lnk" href="#/">Картаға</a></div>`;
+        <div class="row">${bad.length ? '<button type="button" class="btn" data-redo>Қателерді қайта шығару</button>' : ''}${o.next ? `<a class="btn${bad.length ? ' alt' : ''}" href="${o.next.h}">Келесі: ${esc(o.next.n)}</a>` : ''}${lk('map', 'Картаға', 'href="#/"')}</div>`;
       snd.count(0, good, good / Q.length, (x) => { const e = $('[data-n]', st); if (e) e.textContent = x; }, 250 + good * 90); if (won.length) snd.play('fanfare', .9, .9);
       review = true; scrollTo(0, 0); app.focus({ preventScroll: true });
     }
@@ -338,8 +342,8 @@
       ${b.length ? `<p class="lead">Қате кеткен есеп 1, 3 және 7 күннен кейін басқа сандармен қайта келеді.</p><ul class="nb">${[base, ...stations].map((s) => { const l = b.filter((q) => byId[q.id].s === s); return l.length ? `<li style="--n:${s.color}"><i></i><b>${esc(s.name)}</b><span>${l.length}</span></li>` : ''; }).join('')}</ul><a class="btn" href="#/due">${d.length ? 'Бүгінгісін шығару: ' + d.length : 'Қазір қайталау'}</a>` : '<p class="lead">Әзірге бос. Қате кеткен есептер осында жиналады.</p><a class="btn" href="#/">Картаға</a>'}</div></section></div>`;
   }
 
-  const film = window.UBT.film({ app, $, T, esc, bar, svg, world, save, prog: () => P, calm, stations, tabs: tabsOf });
-  const sabaq = window.UBT.sabaq({ app, $, T, task, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, stations, rng, snd, tabs: tabsOf, film, bye: (f) => { leave = f; } });
+  const film = window.UBT.film({ app, $, T, esc, bar, svg, world, save, prog: () => P, calm, stations, tabs: tabsOf, lk });
+  const sabaq = window.UBT.sabaq({ app, $, T, task, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, stations, rng, snd, tabs: tabsOf, film, lk, bye: (f) => { leave = f; } });
 
   /* ---------- Бағыт және есік ---------- */
   function route() {
