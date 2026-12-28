@@ -178,13 +178,14 @@
     const more = `<a class="lnk" href="/groowin-site/Physics-virtual/PhysicsLab.html#${s.more}">3D тәжірибе (PhysicsLab)</a>`;
     const free = () => {
       lab(st, { lab: s.lab, p: { ...p.a }, free: true, alt: s.name });
-      body.innerHTML = `<h2>Өзің өзгертіп көр</h2><div class="slot"></div><div class="row"><a class="btn" href="#/t/${s.id}/1">Ережеге өту</a>${more}</div><button type="button" class="lnk" data-again>Болжамға қайту</button>`;
+      body.onclick = null; body.innerHTML = `<h2>Өзің өзгертіп көр</h2><div class="slot"></div><div class="row"><a class="btn" href="#/t/${s.id}/1">Ережеге өту</a>${more}</div><button type="button" class="lnk" data-again>Болжамға қайту</button>`;
       $('.slot').append($('.lab-p', st), $('.lab-read', st));
       $('[data-again]').onclick = ask;
     };
     const ask = () => {
       lab(st, { ...both, auto: false }); st.classList.add('wait');
-      body.innerHTML = `<h2>Алдымен болжап көр</h2><p class="q">${T(p.q)}</p><div class="opts">${p.opts.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o)}</span></button>`).join('')}</div>`;
+      body.innerHTML = `<h2>Алдымен болжап көр</h2><p class="q">${T(p.q)}</p><div class="opts">${p.opts.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o)}</span></button>`).join('')}</div><button type="button" class="lnk" data-skip${boss() ? '' : ' hidden'}>Болжамсыз өту</button>`;
+      $('[data-skip]', body).onclick = free;
       body.onclick = (e) => {
         const b = e.target.closest('.opt'); if (!b) return; body.onclick = null;
         const i = +b.dataset.i; st.classList.remove('wait');
@@ -207,6 +208,7 @@
 
   /* ---------- Есептер ---------- */
   // o: { title, items, tabs, exam, next, back }
+  const boss = () => !!window.Groowin && window.Groowin.role === 'admin'; // рөлді хаб сервері береді: админ есептің кез келгеніне бірден өтеді
   function quiz(o) {
     const seed0 = Date.now() % 1e9, Q = o.items.map((x, i) => ({ ...x, q: build(x.t, seed0 + i * 101), sel: null, done: false, ok: false }));
     let at = 0, far = 0, review = false; const t0 = Date.now(); let clock = 0; world.quiet(1); if (o.no != null) world.go(o.no + 1);
@@ -221,7 +223,7 @@
     const filled = (z) => (z.q.type === 'one' ? z.sel != null : z.q.type === 'many' ? (z.sel || []).length > 0 : (z.sel || []).filter((x) => x != null).length === z.q.left.length);
 
     function dots() {
-      return `<nav class="dots" aria-label="Есептер">${Q.map((z, i) => { const known = z.done && (!o.exam || review); return `<button type="button" data-go="${i}" class="${known ? (z.ok ? 'ok' : 'no') : z.sel != null && o.exam ? 'has' : ''}${i === at ? ' at' : ''}" ${i > far && !review ? 'disabled' : ''} aria-label="${i + 1}-есеп${known ? (z.ok ? ', дұрыс' : ', қате') : ''}"${i === at ? ' aria-current="step"' : ''}></button>`; }).join('')}</nav>`;
+      return `<nav class="dots" aria-label="Есептер">${Q.map((z, i) => { const known = z.done && (!o.exam || review); return `<button type="button" data-go="${i}" class="${known ? (z.ok ? 'ok' : 'no') : z.sel != null && o.exam ? 'has' : ''}${i === at ? ' at' : ''}" ${i > far && !review && !boss() ? 'disabled' : ''} aria-label="${i + 1}-есеп${known ? (z.ok ? ', дұрыс' : ', қате') : ''}"${i === at ? ' aria-current="step"' : ''}></button>`; }).join('')}</nav>`;
     }
     function paint() {
       const z = Q[at], q = z.q, known = z.done && (!o.exam || review);
@@ -347,7 +349,7 @@
     document.addEventListener('groowin:app-synced', (e) => { if ((e.detail.keys || []).includes('app:ubt:progress')) { load(); if (/^#?\/?$|^#\/me/.test(location.hash)) route(); } });
     const early = ok && window.Groowin.user; if (early) open(); else door('wait');
     const r = await g;
-    if (r.allowed) { if (!early) open(); } else if (r.user) door('closed'); else if (!window.Groowin.user) door('signin'); else if (!early) door('offline');
+    if (r.allowed) { if (!early) open(); else if (boss()) { document.querySelectorAll('.dots button').forEach((b) => { b.disabled = false; }); const k = $('[data-skip]'); if (k) k.hidden = false; } } else if (r.user) door('closed'); else if (!window.Groowin.user) door('signin'); else if (!early) door('offline');
   }
   if (!window.UBT_TEST) { document.body.insertAdjacentHTML('beforeend', window.UBT.stickerDefs); world.init(); boot(); }
 })();
