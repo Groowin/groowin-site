@@ -175,7 +175,7 @@
         if (A.part && !gh) { line(c, [[cx + r, cy], [x, y]], 4, WHITE); dot(c, cx + r, cy, 6); }
         else { line(c, [[cx, cy], [x, y]], 2, INK, [4, 6]); const vl = 26 + 40 * q.v / va, al = 18 + (r - 34) * .8 * q.a / aa; arrow(c, x, y, -sin(q.f) * vl, -cos(q.f) * vl); if (r > 40) arrow(c, x, y, -cos(q.f) * al, sin(q.f) * al, INK, 4); }
         ball(c, x, y, gh);
-        if (B) text(c, gh ? s.lb : s.la, x, y + (gh ? 26 : -26), { s: 13 });
+        if (B) text(c, gh ? s.lb : s.la, x, y + 28, { s: 13 });
       });
       dot(c, cx, cy, 5);
       if (A.part) text(c, 'орын ауыстыру', cx, cy + 22, { s: 13 }); else { text(c, 'ақ: жылдамдық', 10, H - 16, { a: 'left', s: 13 }); text(c, 'қара: үдеу', W - 10, H - 16, { a: 'right', s: 13 }); }
@@ -200,7 +200,7 @@
         const an = p.up ? -Math.asin(p.w / p.u) : 0;
         c.save(); c.translate(x, y); c.rotate(an); c.beginPath(); c.moveTo(0, -20); c.quadraticCurveTo(13, -6, 9, 14); c.lineTo(-9, 14); c.quadraticCurveTo(-13, -6, 0, -20); c.closePath();
         c.fillStyle = gh ? 'rgba(255,255,255,.9)' : INK; c.fill(); if (gh) { c.lineWidth = 3; c.strokeStyle = INK; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]); } c.restore();
-        if (B) { const nm = gh ? s.lb : s.la, lf = x > W * .62; text(c, nm, x + (lf ? -20 : 20), gh ? y - 4 : y + 14, { a: lf ? 'right' : 'left', s: 13 }); }
+        if (B) { const nm = gh ? s.lb : s.la, lf = x > W * .62; text(c, nm, x + (lf ? -20 : 20), y + 14, { a: lf ? 'right' : 'left', s: 13 }); }
       });
     },
   };
