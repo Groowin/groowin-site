@@ -32,7 +32,7 @@
       const d = L[s.id][g], name = s.groups[g], url = (i) => `#/u/${s.id}/${g}/${i}`;
       document.title = `${name}: ${STEPS[k].toLowerCase()} | ҰБТ физика`; world.go(stations.indexOf(s) + 1); world.quiet(k ? 1 : .68);
       if (k === 4) {
-        mark(s, g, 4); const n = g + 1 < s.groups.length ? { h: `#/u/${s.id}/${g + 1}`, n: s.groups[g + 1] } : { h: `#/t/${s.id}/2/5`, n: 'Аралас' };
+        mark(s, g, 4); const n = g + 1 < s.groups.length ? { h: `#/u/${s.id}/${g + 1}`, n: s.groups[g + 1] } : s.then || { h: `#/t/${s.id}/2/5`, n: 'Аралас' };
         quiz({ title: name, items: group(s, g).map((t) => ({ t, s })), next: n, no: stations.indexOf(s), back: back(s), tabs: rail(s, g, 4) }); return;
       }
       app.className = 'st'; app.style.setProperty('--c', s.color);
@@ -106,7 +106,7 @@
 
     function route(s, a, b) {
       if (!a) { list(s); return; }
-      if (a === 'next') { const g = next(s); location.replace(g == null ? `#/t/${s.id}/2/5` : `#/u/${s.id}/${g}`); return; }
+      if (a === 'next') { const g = next(s); location.replace(g == null ? (s.then ? s.then.h : `#/t/${s.id}/2/5`) : `#/u/${s.id}/${g}`); return; }
       const g = Math.min(s.groups.length - 1, Math.max(0, +a || 0)); open(s, g, b == null || b === '' ? Math.min(4, at(s, g)) : Math.min(4, Math.max(0, +b || 0)));
     }
     return { route, help, has, next, STEPS };

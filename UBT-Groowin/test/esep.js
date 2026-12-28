@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..');
 global.window = global; global.UBT_TEST = 1; global.document = { getElementById: () => null, createElement: () => ({}) }; global.matchMedia = () => ({ matches: false }); global.localStorage = {};
 const only = process.argv.slice(2), run = (f) => (0, eval)(fs.readFileSync(path.join(D, f), 'utf8') + '\n//# sourceURL=' + f);
-run('kinematika.js'); fs.readdirSync(path.join(D, 'esep')).filter((f) => f.endsWith('.js')).forEach((f) => run('esep/' + f)); run('labs.js'); run('build.js');
+run('kinematika.js'); fs.readdirSync(path.join(D, 'esep')).filter((f) => f.endsWith('.js')).forEach((f) => run('esep/' + f)); run('labs.js'); run('bastau.js'); run('build.js');
 const U = window.UBT, L = U.labs;
 // Сандық модель: қадаммен интегралдау. path — жүрілген жол, x — координата
 const S = {
@@ -20,7 +20,7 @@ const C = {}, hand = new Set(); fs.readdirSync(__dirname).filter((f) => /^check-
 const near = (a, b) => Math.abs(a - b) <= 1e-2 * Math.max(.5, Math.abs(b)), num = (x) => (typeof x === 'number' ? x : parseFloat(String(x).replace(/[\s$]/g, '').replace(',', '.').replace('−', '-').replace(/^(-?)π/, '$11π')));
 let bad = 0, cnt = 0; const err = (id, ...m) => { bad++; if (bad < 60) console.log('ҚАТЕ', id, ...m); }, words = [];
 const ids = new Set();
-for (const s of U.stations) {
+for (const s of [U.base, ...U.stations]) {
   if (only.length && !only.includes(s.id)) continue;
   const g = s.groups.map((_, i) => s.tasks.filter((t) => t.g === i).length), few = [];
   for (const t of s.tasks) {

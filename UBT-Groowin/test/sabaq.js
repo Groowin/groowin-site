@@ -1,26 +1,29 @@
 // node test/sabaq.js [саны]: сабақ мазмұны. Әр қадамда дәл бір дұрыс нұсқа, қайталанбайтын нұсқалар, жауабы бөлек есептеумен бірдей
-const path = require('path'); global.window = globalThis; const L = (f) => require(path.join('..', f)); L('kinematika.js'); L('esep/speed.js'); L('build.js'); L('sabaq/speed.js'); L('labs.js');
+const path = require('path'); global.window = globalThis; const L = (f) => require(path.join('..', f)); L('kinematika.js'); L('esep/speed.js'); L('bastau.js'); L('build.js'); L('sabaq/speed.js'); L('labs.js');
 const { lessons, rng, labs, stations } = window.UBT, N = +process.argv[2] || 3000; let bad = 0; const err = (...a) => { if (bad++ < 25) console.log('ҚАТЕ', ...a); };
 const eq = (a, b) => Math.abs(a - b) < 1e-6;
 // Жауапты сабақ кодына сүйенбей, есептің берілгенінен қайта шығарамыз
-const own = [
+const own = { speed: [
   ({ a, N: n, S }) => { let x = 0, y = 0; x += a; y += n; y -= S; return Math.hypot(x, y); },
   ({ t1, t2, x1, x2 }) => { const k = (x2 - x1) / (t2 - t1); return [x1 - k * t1, k]; },
   ({ v1, v2, L: l }) => { let t = 0; const M = 1e4; for (let i = 0; i < M; i++) t += l / M / (i < M / 2 ? v1 : v2); return l / t; },
   ({ x0, x1, x3, t2, t3 }) => [(x3 - x1) / (t3 - t2), Math.abs(x1 - x0) + Math.abs(x3 - x1)],
   ({ v1, v2, d }) => { let t = 0; while (v2 * t < v1 * (t + d) - 1e-9) t += 1 / 64; return t; },
-];
+], base: [
+  ({ v, t }) => { let s = 0; for (let i = 0; i < t * 60; i++) s += v * 1000 / 3600; return Math.round(s * 1e6) / 1e6; },
+  ({ a, s }) => { let v = 0, x = 0, t = 0; const h = 1 / 1024; while (x < s - 1e-9) { x += (v + v + a * h) / 2 * h; v += a * h; t += h; } return t; },
+] };
 const opts = (o, w) => { if (o.filter((x) => x[1]).length !== 1) err(w, 'дұрыс нұсқа саны'); if (new Set(o.map((x) => x[0])).size !== o.length) err(w, 'қайталанған нұсқа', o.map((x) => x[0]).join(' | ')); o.forEach((x) => { if (!x[1] && !x[2]) err(w, 'қатенің түсіндірмесі жоқ'); }); };
 const text = (s, w) => { if (/NaN|undefined|Infinity|—|\+ −|− −/.test(s)) err(w, s); if ((s.match(/\$/g) || []).length % 2) err(w, 'формула жабылмаған', s); if (/\d,\d{2,}/.test(s)) err(w, 'ұзын бөлшек', s); if (/\d-(?:[а-яәғқңөұүһі])/.test(s) && !/\d-(тан|тен|ға|қа|ге|ке)/.test(s)) err(w, 'жалғау', s); };
 for (const [id, l] of Object.entries(lessons)) {
-  const st = stations.find((s) => s.id === id); if (l.length !== st.groups.length) err(id, 'сабақ саны');
+  const st = [window.UBT.base, ...stations].find((s) => s.id === id); if (l.length !== st.groups.length) err(id, 'сабақ саны');
   l.forEach((d, g) => {
     const w = id + '.' + g, seen = new Set(); [d.see.text, d.see.ok, d.rule.f, d.rule.tip, ...d.rule.say, ...d.rule.legend.flat(), d.rule.check.q, d.work.q, d.work.ans, ...d.work.steps.flat(), ...d.rule.check.opts.flatMap((o) => [o[0], o[2] || ''])].forEach((s) => text(s, w)); opts(d.rule.check.opts, w + ' тексеру');
     // «Көр»: мақсатқа сырғытпамен жетуге болады, бастапқы күйі мақсат емес
     const sl = d.see.lab.sliders || labs[d.see.lab.lab].sliders, p0 = d.see.lab.p; if (d.see.goal(p0)) err(w, 'мақсат бірден орындалып тұр');
     let hit = 0, all = 0; (function go(i, p) { if (i === sl.length) { all++; if (d.see.goal(p)) hit++; else text(d.see.near(p), w); return; } for (let v = sl[i][2]; v <= sl[i][3]; v += sl[i][4]) go(i + 1, { ...p, [sl[i][0]]: v }); })(0, p0); if (!hit) err(w, 'мақсатқа жету мүмкін емес'); 
     const bySteps = (h) => h.steps.forEach((z, i) => { opts(z.opts, `${w} ${i + 1}-қадам ${JSON.stringify(h.v)}`); [z.ask, z.then, ...z.opts.flatMap((o) => [o[0], o[2] || ''])].forEach((s) => text(s, w)); });
-    for (let k = 1; k <= N; k++) { const h = d.help(rng(k * 7)); seen.add(h.q + JSON.stringify(h.graph || '')); text(h.q, w); bySteps(h); const a = own[g](h.v), b = h.ans; if (![].concat(a).every((x, i) => (g === 4 ? Math.abs(x - [].concat(b)[i]) < .02 : eq(x, [].concat(b)[i])))) err(w, 'жауап', JSON.stringify(h.v), a, b); }
+    for (let k = 1; k <= N; k++) { const h = d.help(rng(k * 7)); seen.add(h.q + JSON.stringify(h.graph || '')); text(h.q, w); bySteps(h); const a = own[id][g](h.v), b = h.ans; if (![].concat(a).every((x, i) => (id === 'speed' && g === 4 ? Math.abs(x - [].concat(b)[i]) < .02 : eq(x, [].concat(b)[i])))) err(w, 'жауап', JSON.stringify(h.v), a, b); }
     console.log(w, st.groups[g], '| мақсат', hit, '/', all, '| әртүрлі есеп', seen.size);
   });
 }

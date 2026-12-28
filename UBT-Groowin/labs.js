@@ -253,6 +253,28 @@
     },
   };
 
+  /* ---------- «Бастау» сабақтары: бір секундтағы метр, ауданы жолға тең тіктөртбұрыш ---------- */
+  L.unit = {
+    end: () => 1, at: (p, t) => ({ x: p.v / 3.6 * min(t, 1) }), sliders: [['v', 'Спидометр', 9, 108, 9, 'км/сағ']],
+    read: (p) => [['бір секундта', p.v / 3.6, 'м']],
+    draw(s) {
+      const { c, W, H, t, A } = s, y = H * .58, m = 30, px = (v) => m + v / 30 * (W - 2 * m), X = px(this.at(A, t).x);
+      line(c, [[m - 12, y], [W - m + 12, y]], 3); for (let v = 0; v <= 30; v++) { const b = v % 5 === 0; line(c, [[px(v), y - (b ? 8 : 4)], [px(v), y + (b ? 8 : 4)]], b ? 2.5 : 1.5); if (b) text(c, f(v), px(v), y + 24, { s: 14 }); }
+      text(c, 'метр', W - m + 12, y + 46, { a: 'right', s: 13 }); line(c, [[px(0), y], [X, y]], 6, MAIN); ball(c, X, y - 18, 0, 13); text(c, f(A.v) + ' км/сағ', X, y - 48, { b: 700, s: 16, c: MAIN });
+    },
+  };
+  L.rect = {
+    end: (p) => max(p.t, .01), at: (p, t) => ({ x: p.v * t }), sliders: [['v', 'Жылдамдық', 1, 10, 1, 'м/с'], ['t', 'Уақыт', 1, 10, 1, 'с']],
+    read: (p) => [['жол', p.v * p.t, 'м']],
+    draw(s) {
+      const { c, W, H, t, A } = s, box = [46, 34, W - 76, H - 74], [x, y, w, h] = box, { px, py } = plot(c, box, 10, 10, [], { xn: 't, с', yn: 'v, м/с' }), T1 = min(t, A.t);
+      c.fillStyle = 'rgba(255,201,74,.34)'; c.fillRect(px(0), py(A.v), px(T1) - px(0), py(0) - py(A.v));
+      c.globalAlpha = .2; for (let i = 1; i <= 10; i++) { line(c, [[px(i), y], [px(i), y + h]], 1); line(c, [[x, py(i)], [x + w, py(i)]], 1); } c.globalAlpha = 1;
+      line(c, [[px(0), py(A.v)], [px(T1), py(A.v)], [px(T1), py(0)]], 4, MAIN); for (let i = 2; i <= 10; i += 2) { if (i < 10) text(c, f(i), px(i), y + h + 15, { s: 13 }); text(c, f(i), x - 14, py(i), { s: 13 }); }
+      if (t >= A.t) text(c, `${f(A.v)} · ${f(A.t)} = ${f(A.v * A.t)} м`, max(px(A.t / 2), x + 62), py(A.v / 2), { b: 700, s: 16 });
+    },
+  };
+
   /* ---------- Сахна: ойнату, уақыт сырғытпасы, параметрлер ---------- */
   const NAMES = { play: 'Ойнату', pause: 'Тоқтату' };
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
