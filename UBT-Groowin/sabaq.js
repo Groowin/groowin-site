@@ -54,7 +54,8 @@
       function learn() {
         const c = d.rule.check, ord = rng(Date.now() % 1e9).shuffle(c.opts); st.classList.add('ask');
         st.innerHTML = `<div class="qq">${rule(d.rule)}</div>`;
-        body.innerHTML = `<h2>${STEPS[1]}</h2>${d.rule.say.map((x) => `<p class="para">${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p><h3>Түсіндің бе, тексерейік</h3><p class="q">${T(c.q)}</p>${c.graph ? graph(c.graph) : ''}<div class="opts">${ord.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`;
+        body.innerHTML = `<h2>${STEPS[1]}</h2>${window.UBT.film.html(s.id, g, '')}${d.rule.say.map((x) => `<p class="para">${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p><h3>Түсіндің бе, тексерейік</h3><p class="q">${T(c.q)}</p>${c.graph ? graph(c.graph) : ''}<div class="opts">${ord.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`;
+        window.UBT.film.bind(body);
         choose(ord, () => { mark(s, g, 2); $('.rail', app).outerHTML = rail(s, g, 1); return onward(); });
       }
 

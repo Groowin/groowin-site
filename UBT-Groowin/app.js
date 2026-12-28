@@ -141,6 +141,7 @@
   }
 
   /* ---------- Аялдама ---------- */
+  const film = window.UBT.film;
   const TABS = ['Тәжірибе', 'Ереже', 'Есептер'];
   // Сабағы бар аялдамада алдында «Сабақ» бетбелгісі тұрады (tab = -1)
   const tabsOf = (s, tab) => `<nav class="tabs" aria-label="Аялдама бөлімдері">${sabaq.has(s) ? `<a href="#/u/${s.id}"${tab === -1 ? ' aria-current="page"' : ''}>Сабақ</a>` : ''}${TABS.map((t, i) => `<a href="#/t/${s.id}/${i}"${i === tab ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
@@ -167,11 +168,9 @@
       return;
     }
     if (tab === 1) {
-      const y = s.video && /(?:youtu\.be\/|v=|embed\/)([\w-]{11})/.exec(s.video);
       st.classList.add('formulas');
-      st.innerHTML = `<ul>${s.rules.map(([f, t]) => `<li><div>${T(f)}</div><p>${T(t)}</p></li>`).join('')}</ul>`;
-      body.innerHTML = `${s.video ? `<div class="video">${y ? `<iframe src="https://www.youtube-nocookie.com/embed/${y[1]}" title="${esc(s.name)}" allowfullscreen loading="lazy"></iframe>` : `<video src="${esc(s.video)}" controls playsinline preload="metadata"></video>`}</div>` : ''}
-        <h2>Осы жерде жиі қателеседі</h2><ol class="traps">${s.traps.map((t) => `<li>${T(t)}</li>`).join('')}</ol><a class="btn" href="#/t/${s.id}/2">Есептерге өту</a>`;
+      st.innerHTML = `${film.html(s.id)}<ul>${s.rules.map(([f, t]) => `<li><div>${T(f)}</div><p>${T(t)}</p></li>`).join('')}</ul>`;
+      body.innerHTML = `<h2>Осы жерде жиі қателеседі</h2><ol class="traps">${s.traps.map((t) => `<li>${T(t)}</li>`).join('')}</ol><a class="btn" href="#/t/${s.id}/2">Есептерге өту</a>`; film.bind(st);
       return;
     }
     const p = s.predict, both = { lab: s.lab, p: p.a, ghost: p.b, la: p.la, lb: p.lb, alt: p.q };
