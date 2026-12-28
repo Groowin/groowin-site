@@ -19,6 +19,18 @@
   const fade = (c, t, a, v, d) => { const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); return g; };
   const chain = (...n) => { for (let i = 1; i < n.length; i++) n[i - 1].connect(n[i]); return n[0]; };
 
+  /* Зымыран қозғалтқышы: төмен гүріл, телефон динамигі де шығара алатын 150–800 Гц өкіріс және шатырлаған жарылыстар */
+  let crackBuf = null;
+  function rocket(c, out, t, D) {
+    if (!crackBuf || crackBuf.sampleRate !== c.sampleRate) { const n = c.sampleRate * 4; crackBuf = c.createBuffer(1, n, c.sampleRate); const a = crackBuf.getChannelData(0); let y = 0; for (let i = 0; i < n; i++) { if (random() < 95 / c.sampleRate) y = (.35 + random() * random() * 1.5) * (random() < .75 ? 1 : -1); a[i] = Math.max(-1, min(1, y * (random() * .9 + .1))); y *= .9965; } }
+    const g = c.createGain(), lp = flt(c, 'lowpass', 9000, .4), sh = c.createWaveShaper(), cv = new Float32Array(513); g.gain.value = 0; for (let i = 0; i < 513; i++) cv[i] = Math.tanh((i / 256 - 1) * 2.4); sh.curve = cv;
+    const am = c.createGain(), wob = noise(c, t, D), wl = flt(c, 'lowpass', 7), wg = c.createGain(); wg.gain.value = 5; am.gain.value = .85; chain(wob, wl, wg); wg.connect(am.gain);
+    const add = (src, ...n) => { const v = c.createGain(); v.gain.value = n.pop(); chain(src, ...n, v, sh); return src; };
+    const nodes = [wob, add(noise(c, t, D), flt(c, 'lowpass', 130, .8), 2.2), add(noise(c, t, D), flt(c, 'bandpass', 330, .55), 1.5), add(noise(c, t, D), flt(c, 'bandpass', 760, .7), .55), add(osc(c, 'sawtooth', 47, t, D), flt(c, 'lowpass', 190), .22)];
+    const cr = c.createBufferSource(); cr.buffer = crackBuf; cr.loop = true; cr.start(t, random() * 3); cr.stop(t + D); const cg = c.createGain(); cg.gain.value = .75; chain(cr, flt(c, 'highpass', 260), cg, lp); nodes.push(cr);
+    chain(sh, am, lp, g, out); return { g, lp, nodes };
+  }
+
   const S = {
     // «Гүжжж»: мотор оталып, айналымы көтеріледі
     motor(c, out, t, k = 1) {
@@ -56,15 +68,21 @@
     // Жеңіл «клик» және тумблердің «щёлк» дыбысы
     click(c, out, t, k = 1) { chain(osc(c, 'sine', 1050, t, .03), fade(c, t, .001, .075 * k, .026), out); chain(noise(c, t, .012), flt(c, 'highpass', 3000), fade(c, t, .001, .05 * k, .01), out); },
     toggle(c, out, t, k = 1) { [[0, 2100, .16], [.055, 1300, .22]].forEach(([x, f, v]) => chain(noise(c, t + x, .03), flt(c, 'bandpass', f, 3), fade(c, t + x, .001, v * k, .025), out)); chain(osc(c, 'sine', 190, t + .055, .07), fade(c, t + .055, .002, .14 * k, .065), out); },
-    // Тұяқ дүбірі: шабыстың үш соққысы
-    gallop(c, out, t, k = 1) { for (let r = 0; r < 5; r++) [0, .11, .21].forEach((x, i) => { const s = t + r * .43 + x, v = (.2 + .07 * i) * k * (1 - r * .13), o = osc(c, 'sine', 150 - i * 14, s, .13); o.frequency.exponentialRampToValueAtTime(58, s + .08); chain(o, fade(c, s, .002, v, .12), out); chain(noise(c, s, .04), flt(c, 'bandpass', 900, 1), fade(c, s, .001, v * .5, .035), out); }); },
-    // Қанат желі
-    wing(c, out, t, k = 1) { [0, .55, 1.05].forEach((x, i) => { const f = flt(c, 'bandpass', 300, .9); f.frequency.setValueAtTime(260, t + x); f.frequency.linearRampToValueAtTime(1150 - i * 150, t + x + .2); f.frequency.linearRampToValueAtTime(280, t + x + .5); chain(noise(c, t + x, .55), f, env(c, t + x, [[.18, .3 * k * (1 - i * .2)], [.5, 0]]), out); }); },
+    // Кері санақтың «пип» дыбысы: соңына қарай жіңішкереді
+    pip(c, out, t, k = .5) { const f = 620 + 420 * k; [[1, .16], [2, .05]].forEach(([m, v]) => chain(osc(c, 'sine', f * m, t, .16), env(c, t, [[.006, v], [.09, v * .8], [.15, 0]]), out)); },
+    // Темір тіреуіштер ажырайды: «таң-ң» және гидравлика ысылы
+    clamp(c, out, t, k = 1) { chain(noise(c, t, .09), flt(c, 'bandpass', 700, 1.2), fade(c, t, .002, .5 * k, .08), out); [[182, .3, .9], [431, .16, .7], [788, .1, .5], [1240, .05, .35]].forEach(([f, v, d]) => chain(osc(c, 'sine', f, t, d), fade(c, t, .002, v * k, d - .02), out)); const h = flt(c, 'bandpass', 2600, .7); h.frequency.linearRampToValueAtTime(1500, t + 1.8); chain(noise(c, t + .1, 1.8), h, env(c, t + .1, [[.15, .07 * k], [1, .05 * k], [1.75, 0]]), out); },
+    // Тұтану: екпін мен бірінші соққы
+    ignite(c, out, t, k = 1) { const f = flt(c, 'lowpass', 300, .8); f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(3400, t + .5); f.frequency.exponentialRampToValueAtTime(500, t + 2.2); chain(noise(c, t, 2.4), f, env(c, t, [[.38, .42 * k], [.55, .6 * k], [1.2, .24 * k], [2.3, 0]]), out); const o = osc(c, 'sine', 128, t + .42, 1.2); o.frequency.exponentialRampToValueAtTime(38, t + 1.1); chain(o, fade(c, t + .42, .006, .6 * k, 1.1), out); },
+    // Саты бөлінеді: екі қысқа соққы, жаңғырығы жоқ
+    sep(c, out, t, k = 1) { [0, .07].forEach((x, i) => { chain(noise(c, t + x, .2), flt(c, 'lowpass', 900 - i * 350), fade(c, t + x, .002, .55 * k, .18), out); const o = osc(c, 'sine', 150, t + x, .3); o.frequency.exponentialRampToValueAtTime(48, t + x + .2); chain(o, fade(c, t + x, .002, .5 * k, .28), out); }); [310, 655].forEach((f) => chain(osc(c, 'sine', f, t + .07, .5), fade(c, t + .07, .002, .07 * k, .48), out)); },
+    // Қозғалтқыш: лендингте engine() арқылы басқарылады, мұнда сынақ үшін үш секунд
+    roar(c, out, t, k = 1) { const e = rocket(c, out, t, 3); e.g.gain.setValueAtTime(0, t); e.g.gain.linearRampToValueAtTime(.62 * k, t + .4); e.g.gain.setValueAtTime(.62 * k, t + 2.4); e.g.gain.linearRampToValueAtTime(0, t + 2.95); },
     good(c, out, t, k = 1) { [[0, 784], [.08, 1175]].forEach(([x, f]) => chain(osc(c, 'triangle', f, t + x, .3), fade(c, t + x, .004, .15 * k, .28), out)); },
     bad(c, out, t, k = 1) { const o = osc(c, 'triangle', 235, t, .22); o.frequency.linearRampToValueAtTime(185, t + .18); chain(o, fade(c, t, .006, .15 * k, .2), out); },
   };
 
-  let ctx = null, bus = null, hum = null, on = true; try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* жеке режим */ }
+  let ctx = null, bus = null, hum = null, eng = null, on = true; try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* жеке режим */ }
   const master = (c) => { const g = c.createGain(), d = c.createDynamicsCompressor(); g.gain.value = .9; d.threshold.value = -9; d.ratio.value = 14; d.attack.value = .002; d.release.value = .14; chain(g, d, c.destination); return g; };
   function open() {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
@@ -76,12 +94,20 @@
     // Тек адам басқан сәтте шақырылады
     unlock() { return on && open(); },
     play(id, k, delay = 0) { if (!on || !ctx || !S[id] || document.hidden) return false; if (ctx.state !== 'running') { if (ctx.state === 'suspended' && delay === 0) ctx.resume().catch(() => {}); } api.log.push(id); if (api.log.length > 200) api.log.shift(); S[id](ctx, bus, ctx.currentTime + .005 + delay, k); return true; },
-    set(v) { on = !!v; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* жеке режим */ } if (on) { open(); api.play('toggle'); } else { api.hum(false); if (ctx) ctx.suspend().catch(() => {}); } document.dispatchEvent(new CustomEvent('ubt-sound')); },
+    set(v) { on = !!v; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* жеке режим */ } if (on) { open(); api.play('toggle'); } else { api.hum(false); api.engine(0); if (ctx) ctx.suspend().catch(() => {}); } document.dispatchEvent(new CustomEvent('ubt-sound')); },
     // Зертхананың өте жай гүрілі: тек лендингте, есеп шығарғанда жоқ
     hum(v) {
       if (v && on && ctx && !hum) { const g = c0(), n = noise(ctx, ctx.currentTime, 36e3), o = osc(ctx, 'sine', 55, ctx.currentTime, 36e3), a = ctx.createGain(); a.gain.value = .5; chain(n, flt(ctx, 'lowpass', 170), g); chain(o, a, g); g.connect(bus); g.gain.linearRampToValueAtTime(.035, ctx.currentTime + 2); hum = { g, n, o }; }
       if (!v && hum) { const h = hum, t = ctx.currentTime; hum = null; h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, .25); h.n.stop(t + 1.2); h.o.stop(t + 1.2); }
     },
+    // Қозғалтқыш үні: k қаттылығы 0..1, air ауаның қалыңдығы 0..1 (сиреген сайын тұншығады)
+    engine(k, air = 1) {
+      if (!ctx || !on) { if (eng) { eng.nodes.forEach((n) => { try { n.stop(); } catch (e) { /* тоқтап қойған */ } }); eng = null; } return; }
+      const t = ctx.currentTime; if (k > .004 && !eng) { eng = rocket(ctx, bus, t, 36e2); api.log.push('engine'); }
+      if (!eng) return; eng.g.gain.setTargetAtTime(k * .62, t, .07); eng.lp.frequency.setTargetAtTime(170 + 8800 * air * air, t, .12);
+      if (k <= .004) { const e = eng; eng = null; e.g.gain.cancelScheduledValues(t); e.g.gain.setTargetAtTime(0, t, .12); e.nodes.forEach((n) => n.stop(t + .9)); }
+    },
+    get roaring() { return !!eng; },
     // Сан өседі: from-нан to-ға дейін тықылдап, соңында тиын түседі. draw(x) санды жазады
     count(from, to, k, draw, ms = 900) {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { draw(to); if (from !== to) api.play('coin', k); return () => {}; }

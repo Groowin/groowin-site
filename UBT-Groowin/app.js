@@ -102,7 +102,7 @@
     app.innerHTML = `<section class="hero"><header class="top">${fromHub ? '<a class="round" href="/Groowin-hub/" aria-label="Хабқа қайту">' + svg('back') + '</a>' : ''}<b>ҰБТ физика</b>${snd.button()}<a class="round" href="#/me" aria-label="Менің жолым${d ? ', қайталайтын есеп: ' + d : ''}">${svg('me')}${d ? `<em>${d}</em>` : ''}</a></header>
       <div class="say"><h1>Физика жолы</h1><p>Ер Төстіктің жолы жер астынан өткен. Сенікі кинематикадан ғарышқа дейін.</p></div>
       <div class="pile" aria-hidden="true"><span>${sticker('tulpar')}</span><span>${sticker('saqa')}</span><span>${sticker('alma')}</span></div>
-      <div class="cta"><a class="btn" href="${go.h}">${started ? 'Жалғастыру' : 'Жолға шығу'}<span>${esc(go.n)}</span></a>${d ? `<a class="lnk" href="#/due">Қайталайтын есеп: ${d}</a>` : ''}<a class="lnk" href="tulpar.html">Темір тұлпарды көру</a></div></section>
+      <div class="cta"><a class="btn" href="${go.h}">${started ? 'Жалғастыру' : 'Жолға шығу'}<span>${esc(go.n)}</span></a>${d ? `<a class="lnk" href="#/due">Қайталайтын есеп: ${d}</a>` : ''}<a class="lnk" href="zymyran.html">Зымыран ұшыру</a></div></section>
       <section class="kin" aria-label="Кинематика"><div class="head"><h2>Кинематика</h2><p><span data-m>${seenM ?? mastered()}</span> / ${ALL.length} есеп</p></div><div class="route"></div></section>
       <section class="next" aria-label="Келесі бөлімдер"><h2>Келесі бөлімдер</h2><div class="sky"></div></section>`;
     let marks = [];
@@ -336,8 +336,8 @@
     const i = $('[data-in]'), r = $('[data-re]'); if (i) i.onclick = () => window.Groowin.signIn(); if (r) r.onclick = () => location.reload();
   }
   // Лендинг: кірмеген адамға әрқашан, кіргенге алғаш рет қана ашылады
-  const land = () => { location.replace('tulpar.html'); };
-  const fresh = () => { try { return !localStorage.getItem('ubt-tulpar') && !Object.keys(P.les).length; } catch (e) { return false; } };
+  const land = () => { location.replace('zymyran.html'); };
+  const fresh = () => { try { return !localStorage.getItem('ubt-zymyran'); } catch (e) { return false; } };
   const open = () => { load(); addEventListener('hashchange', route); route(); };
   // Есік: хабқа рұқсаты бар аккаунт қана кіреді. Бұл — есік, құлып емес: беттің коды ашық репода тұр
   async function boot() {
