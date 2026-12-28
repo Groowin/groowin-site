@@ -96,9 +96,10 @@
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (on) ctx.resume().catch(() => {}); });
   // Кез келген бірінші басу дыбысты ашады; батырма басылса, жеңіл «клик»
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('button, a[href], summary'); if (!b) return;
+    const b = e.target.closest && e.target.closest('button, a[href], summary'); if (!b) { api.unlock(); return; }
     if (b.dataset.snd != null) { api.set(!on); b.innerHTML = api.icon(); b.setAttribute('aria-pressed', on); return; }
     if (api.unlock() && b.dataset.quiet == null) api.play('click');
   }, true);
+  document.addEventListener('pointerup', () => api.unlock(), true); // сырғытпаны сүйреген де есепке жүреді
   (window.UBT = window.UBT || {}).sound = api;
 })();

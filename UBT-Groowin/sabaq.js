@@ -1,0 +1,113 @@
+/*
+  Сабақ: есеп тобын бес қадаммен үйретеді. Мазмұны sabaq/<аялдама>.js-те, форматы сол файлдың басында.
+    Көр → Түсін → Бірге шығар → Көмекпен шығар → Өзің шығар (бұрынғы сегіз есеп)
+  Бағыттар: #/u/<аялдама> тізім, #/u/<аялдама>/next келесі сабақ, #/u/<аялдама>/<топ>[/<қадам>].
+  Прогресс P.les['speed.2'] = аяқталған қадам саны (0..4). Бесінші қадам топ меңгерілгенде жабылады.
+  help(s, g, first): есеп үстінде ашылатын терезе. Есептің өзі, сандары мен таңдаған жауабы орнында қалады.
+*/
+(function () {
+  const STEPS = ['Көр', 'Түсін', 'Бірге шығар', 'Көмекпен шығар', 'Өзің шығар'];
+  window.UBT.sabaq = function (kit) {
+    const { app, $, T, esc, bar, svg, lab, graph, world, save, prog, held, group, quiz, calm, stations, rng, snd } = kit, L = window.UBT.lessons || {};
+    const has = (s, g) => !!(L[s.id] && (g == null || L[s.id][g])), key = (s, g) => s.id + '.' + g, at = (s, g) => (prog().les || {})[key(s, g)] || 0;
+    const next = (s) => { const g = s.groups.findIndex((_, i) => !held(s, i)); return g < 0 ? null : g; };
+    const mark = (s, g, k) => { const P = prog(); P.les = P.les || {}; if ((P.les[key(s, g)] || 0) < k) { P.les[key(s, g)] = k; save(); } };
+    const show = (el) => el && el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    const back = (s) => '#/u/' + s.id;
+
+    /* ---------- Сабақтар тізімі ---------- */
+    function list(s) {
+      const cur = next(s); world.go(stations.indexOf(s) + 1); world.quiet(.75); document.title = s.name + ': сабақтар | ҰБТ физика';
+      app.className = 'st'; app.style.setProperty('--c', s.color);
+      app.innerHTML = bar(s.name) + `<div class="split"><section class="stage ask"><div class="qq"><p class="q">Әр сабақ бес қадам: көресің, түсінесің, бірге шығарасың, көмекпен шығарасың, соңында сегіз есепті өзің шығарасың.</p></div></section><section class="sheet">${kit.tabs(s, -1)}<div class="body"><h2>Сабақтар</h2><ul class="sets">${s.groups.map((n, g) => {
+        const k = held(s, g) ? 5 : at(s, g); return `<li><a href="#/u/${s.id}/${g}"${g === cur ? ' class="cur"' : ''}><span><b>${esc(n)}</b><span class="beads">${STEPS.map((_, i) => `<i class="${i < k ? 'ok' : ''}"></i>`).join('')}</span><span class="sr">${k} / 5 қадам</span></span>${svg('next')}</a></li>`; }).join('')}</ul></div></section></div>`;
+    }
+
+    /* ---------- Бір қадам ---------- */
+    const rail = (s, g, k) => `<nav class="rail" aria-label="Сабақ қадамдары">${STEPS.map((n, i) => `<a href="#/u/${s.id}/${g}/${i}" class="${i < at(s, g) || (i === 4 && held(s, g)) ? 'ok' : ''}"${i === k ? ' aria-current="step"' : ''} aria-label="${i + 1}-қадам: ${n}"><i>${i + 1}</i></a>`).join('')}</nav>`;
+    const chain = (l) => l.map(([a, b]) => `<li>${a ? `<b>${T(a)}</b>` : ''}<span>${T(b)}</span></li>`).join('');
+    const rule = (r) => `<div class="rule"><p class="f">${T(r.f)}</p><dl>${r.legend.map(([a, b]) => `<div><dt>${T(a)}</dt><dd>${T(b)}</dd></div>`).join('')}</dl></div>`;
+
+    function open(s, g, k) {
+      const d = L[s.id][g], name = s.groups[g], url = (i) => `#/u/${s.id}/${g}/${i}`;
+      document.title = `${name}: ${STEPS[k].toLowerCase()} | ҰБТ физика`; world.go(stations.indexOf(s) + 1); world.quiet(k ? 1 : .68);
+      if (k === 4) {
+        mark(s, g, 4); const n = g + 1 < s.groups.length ? { h: `#/u/${s.id}/${g + 1}`, n: s.groups[g + 1] } : { h: `#/t/${s.id}/2/5`, n: 'Аралас' };
+        quiz({ title: name, items: group(s, g).map((t) => ({ t, s })), next: n, no: stations.indexOf(s), back: back(s), tabs: rail(s, g, 4) }); return;
+      }
+      app.className = 'st'; app.style.setProperty('--c', s.color);
+      app.innerHTML = bar(name, '', back(s)) + `<div class="split"><section class="stage"></section><section class="sheet">${rail(s, g, k)}<div class="body"></div></section></div>`;
+      const st = $('.stage'), body = $('.body'), onward = (label) => `<a class="btn" href="${url(k + 1)}">${label || 'Келесі: ' + STEPS[k + 1].toLowerCase()}</a>`;
+      [see, learn, work, guide][k]();
+
+      function see() {
+        body.innerHTML = `<h2>${STEPS[0]}</h2><p class="q">${T(d.see.text)}</p><div class="slot"></div><p class="near" role="status"></p><div class="end-row"><a class="lnk" href="${url(1)}">Өткізіп жіберу</a></div>`;
+        let won = false; const near = $('.near', body);
+        const S = lab(st, { ...d.see.lab, free: true, change(A) {
+          if (won) return; if (!d.see.goal(A)) { near.textContent = d.see.near(A); return; }
+          won = true; near.remove(); mark(s, g, 1); snd.play('coin', .8); world.pulse(); $('.rail', app).outerHTML = rail(s, g, 0);
+          $('.end-row', body).outerHTML = `<div class="fb good" role="status"><b>Таптың</b><p>${T(d.see.ok)}</p></div>${onward()}`; show($('.fb', body).nextElementSibling);
+        } });
+        $('.slot', body).append($('.lab-p', st), $('.lab-read', st)); return S;
+      }
+
+      function learn() {
+        const c = d.rule.check, ord = rng(Date.now() % 1e9).shuffle(c.opts); st.classList.add('ask');
+        st.innerHTML = `<div class="qq">${rule(d.rule)}</div>`;
+        body.innerHTML = `<h2>${STEPS[1]}</h2>${d.rule.say.map((x) => `<p class="para">${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p><h3>Түсіндің бе, тексерейік</h3><p class="q">${T(c.q)}</p>${c.graph ? graph(c.graph) : ''}<div class="opts">${ord.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`;
+        choose(ord, () => { mark(s, g, 2); $('.rail', app).outerHTML = rail(s, g, 1); return onward(); });
+      }
+
+      // Дұрысын тапқанша таңдай береді, әр қатесі түсіндіріледі
+      function choose(ord, done, box = body) {
+        box.onclick = (e) => {
+          const b = e.target.closest('.opt'); if (!b || b.disabled) return; const o = ord[+b.dataset.i], say = $('.say', box);
+          b.disabled = true; snd.play(o[1] ? 'good' : 'bad');
+          if (!o[1]) { b.classList.add('bad'); choose.miss = (choose.miss || 0) + 1; say.innerHTML = `<div class="fb bad" role="status"><b>Байқа</b><p>${T(o[2])}</p></div>`; show($('.fb', say)); return; }
+          box.onclick = null; b.classList.add('good'); box.querySelectorAll('.opt').forEach((x) => { x.disabled = true; });
+          const h = done(o); if (h != null) { say.innerHTML = `<div class="fb good" role="status"><b>Дұрыс</b>${o[2] ? `<p>${T(o[2])}</p>` : ''}</div>${h}`; show(say.lastElementChild); }
+        };
+      }
+
+      function work() {
+        const w = d.work; let i = 0; st.classList.add('ask'); st.innerHTML = `<div class="qq"><p class="q">${T(w.q)}</p>${w.graph ? graph(w.graph) : ''}</div>`;
+        const paint = (move) => {
+          const end = i >= w.steps.length - 1;
+          body.innerHTML = `<h2>${STEPS[2]}</h2><ol class="chain">${chain(w.steps.slice(0, i + 1))}</ol>${end ? `<p class="ans">${T(w.ans)}</p>${onward('Енді өзің көр: ' + STEPS[3].toLowerCase())}` : `<p class="hint">Келесі қадамды алдымен ойша болжап көр.</p><button type="button" class="btn" data-more data-quiet>Келесі қадам</button>`}`;
+          if (end) { mark(s, g, 3); $('.rail', app).outerHTML = rail(s, g, 2); }
+          const b = $('[data-more]', body); if (b) b.onclick = () => { i++; snd.play(i >= w.steps.length - 1 ? 'coin' : 'tick', .4 + i * .12); paint(true); };
+          if (move) { const li = $('.chain li:last-child', body); li.classList.add('in'); const z = $('.btn', body); z.focus({ preventScroll: true }); show(z); }
+        }; paint(false);
+      }
+
+      function guide() {
+        let r, h; const old = guide.last; for (let j = 0; j < 9; j++) { r = rng((Date.now() + j * 7919) % 1e9); h = d.help(r); if (h.q !== old) break; } guide.last = h.q; const solved = []; let i = 0; choose.miss = 0;
+        st.classList.add('ask'); st.innerHTML = `<div class="qq"><p class="q">${T(h.q)}</p>${h.graph ? graph(h.graph) : ''}</div>`;
+        const paint = (move) => {
+          const end = i >= h.steps.length, z = h.steps[i], ord = end ? [] : r.shuffle(z.opts);
+          body.innerHTML = `<h2>${STEPS[3]}</h2>${solved.length ? `<ol class="chain">${chain(solved.map((x) => ['', x]))}</ol>` : ''}${end
+            ? `<div class="fb good" role="status"><b>${choose.miss ? 'Шықты' : 'Қатесіз шықты'}</b><p>${choose.miss > 1 ? 'Осы түрін басқа сандармен тағы бір шығарып көр, сонда қолың үйренеді.' : 'Енді көмексіз шығаруға дайынсың.'}</p></div><div class="row">${choose.miss > 1 ? `<button type="button" class="btn" data-again>Тағы бір есеп</button><a class="btn alt" href="${url(4)}">${STEPS[4]}</a>` : `${onward()}<button type="button" class="lnk" data-again>Тағы бір есеп</button>`}</div>`
+            : `<p class="q ask-q">${T(z.ask)}</p><div class="opts">${ord.map((o, j) => `<button type="button" class="opt" data-i="${j}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`}`;
+          if (end) { mark(s, g, 4); $('.rail', app).outerHTML = rail(s, g, 3); snd.play('coin', 1); world.pulse(); $('[data-again]', body).onclick = () => { guide(); scrollTo(0, 0); }; } else choose(ord, () => { solved.push(z.then); i++; setTimeout(() => { if (body.isConnected) paint(true); }, calm ? 0 : 650); return null; });
+          if (move) { const li = $('.chain li:last-child', body); if (li) li.classList.add('in'); show(end ? $('.row', body) : $('.opts', body)); }
+        }; paint(false);
+      }
+    }
+
+    /* ---------- Есеп үстіндегі көмек ---------- */
+    function help(s, g, q) {
+      const d = L[s.id][g], w = d.work, dl = document.createElement('dialog'), first = q && q.sol.length > 1 ? q.sol[0] : null; dl.className = 'help'; dl.style.setProperty('--c', s.color); dl.setAttribute('aria-label', 'Көмек');
+      dl.innerHTML = `<div class="help-top"><h2>Көмек</h2><button type="button" class="round" data-x aria-label="Жабу">${svg('no')}</button></div>${first ? `<details><summary>Осы есептің бірінші қадамы</summary><p>${T(first)}</p></details>` : ''}<details open><summary>Ереже</summary>${rule(d.rule)}${d.rule.say.map((x) => `<p>${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p></details><details><summary>Ұқсас есептің шешуі</summary><p class="q">${T(w.q)}</p>${w.graph ? graph(w.graph) : ''}<ol class="chain">${chain(w.steps)}</ol></details>`;
+      document.body.append(dl); const shut = () => { if (dl.open && dl.close) dl.close(); dl.remove(); removeEventListener('hashchange', shut); };
+      dl.addEventListener('close', shut); dl.onclick = (e) => { if (e.target === dl || e.target.closest('[data-x]')) shut(); }; addEventListener('hashchange', shut);
+      if (dl.showModal) dl.showModal(); else dl.setAttribute('open', '');
+    }
+
+    function route(s, a, b) {
+      if (!a) { list(s); return; }
+      if (a === 'next') { const g = next(s); location.replace(g == null ? `#/t/${s.id}/2/5` : `#/u/${s.id}/${g}`); return; }
+      const g = Math.min(s.groups.length - 1, Math.max(0, +a || 0)); open(s, g, b == null || b === '' ? Math.min(4, at(s, g)) : Math.min(4, Math.max(0, +b || 0)));
+    }
+    return { route, help, has, next, STEPS };
+  };
+})();

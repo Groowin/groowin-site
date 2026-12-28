@@ -86,6 +86,50 @@
     },
   };
 
+  /* ---------- Сабақ зертханалары: екі бөлікті жол, x(t) түзуі, үш бөлікті x(t) ---------- */
+  L.walk = {
+    end: (p) => max(p.a + p.b, .01), at(p, t) { return { x: min(t, p.a), y: max(0, min(t - p.a, p.b)) }; },
+    sliders: [['a', 'Шығысқа', 0, 12, 1, 'м'], ['b', 'Солтүстікке', 0, 12, 1, 'м']],
+    read: (p) => [['жол', p.a + p.b, 'м'], ['орын ауыстыру', sqrt(p.a * p.a + p.b * p.b), 'м']],
+    draw(s) {
+      const { c, W, H, t, A } = s, N = 12, k = min((W - 70) / N, (H - 62) / N), x0 = (W - k * N) / 2, y0 = H - 30, q = this.at(A, t), X = x0 + q.x * k, Y = y0 - q.y * k;
+      c.globalAlpha = .22; for (let i = 0; i <= N; i += 2) { line(c, [[x0 + i * k, y0], [x0 + i * k, y0 - N * k]], 1); line(c, [[x0, y0 - i * k], [x0 + N * k, y0 - i * k]], 1); } c.globalAlpha = 1;
+      text(c, 'шығыс', x0 + N * k, y0 + 17, { a: 'right', s: 13 }); text(c, 'солтүстік', x0 + 4, y0 - N * k - 12, { a: 'left', s: 13 });
+      line(c, [[x0, y0], [x0 + min(q.x, A.a) * k, y0], [X, Y]], 5, MAIN); dot(c, x0, y0, 6, INK); arrow(c, x0, y0, X - x0, Y - y0, WHITE, 4);
+      if (q.x > 1.2) text(c, f(floor(q.x * 10 + .001) / 10), x0 + q.x * k / 2, y0 + 17, { c: MAIN }); if (q.y > 1.2) text(c, f(floor(q.y * 10 + .001) / 10), X + 18, (y0 + Y) / 2, { c: MAIN });
+      ball(c, X, Y, 0, 10); const d = sqrt(q.x * q.x + q.y * q.y); if (q.x > 1.5 && q.y > 1.5) text(c, f(floor(d * 10 + .001) / 10) + ' м', x0 + q.x * k * .5 - 26, y0 - q.y * k * .5 - 12, { b: 700 });
+    },
+  };
+  // Бір не екі дене: x = x0 + vt. aim: үзік сызықпен берілген мақсат, meet: кездесу керек мезет
+  const axis = (c, W, y, R, xs) => { const m = 28, px = (v) => m + (v - R[0]) / (R[1] - R[0]) * (W - 2 * m), st = nice(R[1] - R[0]); line(c, [[m - 12, y], [W - m + 12, y]], 3); for (let v = Math.ceil(R[0] / st) * st; v <= R[1]; v += st) { line(c, [[px(v), y - 5], [px(v), y + 5]], 2); text(c, f(v), px(v), y + 18, { s: 13 }); } xs.forEach(([v, g, l]) => { const x = max(m - 14, min(W - m + 14, px(v))); ball(c, x, y - 16, g, 11); if (l) text(c, l, x, y - 38, { s: 13 }); }); };
+  const track = (s, at, T, R, lines, marks = []) => {
+    const { c, W, H, t } = s, top = 122, box = [40, top, W - 58, H - top - 32], cl = (l) => ({ ...l, pts: l.pts });
+    c.save(); c.beginPath(); c.rect(box[0] - 3, box[1] - 4, box[2] + 8, box[3] + 8); c.clip(); const q = { px: (v) => box[0] + v / T * box[2], py: (v) => box[1] + box[3] - (v - R[0]) / (R[1] - R[0]) * box[3] };
+    lines.map(cl).forEach((l) => line(c, l.pts.map((p) => [q.px(p[0]), q.py(p[1])]), l.w || 4, l.col, l.dash)); marks.forEach(([x, y]) => dot(c, q.px(x), q.py(y), 7, WHITE)); c.restore();
+    plot(c, box, T, R[1], [], { xn: 't, с', yn: 'x, м', y0: R[0] }); if (R[0] < 0) line(c, [[box[0], q.py(0)], [box[0] + box[2], q.py(0)]], 1.5, INK, [4, 6]);
+    [R[0], 0, R[1]].filter((v, i, a) => a.indexOf(v) === i).forEach((v) => text(c, f(v), box[0] - 6, q.py(v), { a: 'right', s: 13 })); for (let v = 2; v < T; v += 2) text(c, f(v), q.px(v), box[1] + box[3] + 15, { s: 13 });
+  };
+  L.xt = {
+    end: (p) => p.T, at: (p, t) => ({ x: p.x0 + p.v * t, x2: p.x2 == null ? null : p.x2 + p.v2 * t }),
+    read: (p) => (p.x2 == null ? [['x₀', p.x0, 'м'], ['v', p.v, 'м/с']] : [['кездесу уақыты', (p.x2 - p.x0) / (p.v - p.v2), 'с'], ['жақындау', p.v - p.v2, 'м/с']]),
+    draw(s) {
+      const { c, W, t, A } = s, q = this.at(A, t), l = [];
+      if (A.aim) l.push({ pts: [[0, A.aim.x0], [A.T, A.aim.x0 + A.aim.v * A.T]], col: WHITE, dash: [2, 10], w: 5 });
+      if (A.meet) l.push({ pts: [[A.meet, A.R[0]], [A.meet, A.R[1]]], col: WHITE, dash: [3, 8], w: 2 });
+      if (A.x2 != null) l.push({ pts: [[0, A.x2], [t, q.x2]], col: '#62E3E8' }); l.push({ pts: [[0, A.x0], [t, q.x]], col: MAIN });
+      const m = A.x2 == null ? 0 : (A.x2 - A.x0) / (A.v - A.v2);
+      axis(c, W, 60, A.R, A.x2 == null ? [[q.x, 0]] : [[q.x2, 1, 'қарсы'], [q.x, 0, 'сен']]); track(s, null, A.T, A.R, l, A.x2 != null && t >= m ? [[m, A.x0 + A.v * m]] : []);
+    },
+  };
+  L.pw = {
+    end: () => 6, at(p, t) { let x = p.x0; [p.v1, p.v2, p.v3].forEach((v, i) => { x += v * max(0, min(2, t - i * 2)); }); return { x }; },
+    read: (p) => [['соңғы x', p.x0 + 2 * (p.v1 + p.v2 + p.v3), 'м'], ['жол', 2 * (Math.abs(p.v1) + Math.abs(p.v2) + Math.abs(p.v3)), 'м']],
+    draw(s) {
+      const { c, W, t, A } = s, aim = { x0: A.x0, v1: A.aim[0], v2: A.aim[1], v3: A.aim[2] }, path = (p, T) => [0, 2, 4, 6].filter((x) => x < T).concat(T).map((x) => [x, this.at(p, x).x]);
+      axis(c, W, 60, A.R, [[this.at(A, t).x, 0]]); track(s, null, 6, A.R, [{ pts: path(aim, 6), col: WHITE, dash: [2, 10], w: 5 }, { pts: path(A, t), col: MAIN }]);
+    },
+  };
+
   /* ---------- Теңүдемелі ---------- */
   L.acc = {
     end: (p) => (p.T ? p.T : p.a < 0 ? p.v0 / -p.a : 6),
@@ -244,14 +288,14 @@
     btn.onclick = () => { if (!run && S.t >= T() - 1e-6) S.t = 0; set(!run); };
     tm.oninput = () => { set(false); S.t = tm.value / 1000 * T(); paint(); };
     function sliders() {
-      if (!o.free || !lab.sliders) return;
-      pp.innerHTML = lab.sliders.map(([k, nm, a, b, st, un]) => `<label class="slide"><span>${nm}<b>${f(S.A[k] || 0)}\u00a0${un}</b></span><input type="range" min="${a}" max="${b}" step="${st}" value="${S.A[k] || 0}" data-k="${k}" style="--f:${((S.A[k] || 0) - a) / (b - a) * 100}%"></label>`).join('');
+      const own = o.sliders || lab.sliders; if (!o.free || !own) return;
+      pp.innerHTML = own.map(([k, nm, a, b, st, un]) => `<label class="slide"><span>${nm}<b>${f(S.A[k] || 0)}\u00a0${un}</b></span><input type="range" min="${a}" max="${b}" step="${st}" value="${S.A[k] || 0}" data-k="${k}" style="--f:${((S.A[k] || 0) - a) / (b - a) * 100}%"></label>`).join('');
       pp.oninput = (e) => {
-        const i = e.target, d = lab.sliders.find((x) => x[0] === i.dataset.k); S.A[d[0]] = +i.value;
+        const i = e.target, d = own.find((x) => x[0] === i.dataset.k); S.A[d[0]] = +i.value;
         if (o.lab === 'fall' && !S.A.h && !S.A.v0) S.A.v0 = .01;
         i.style.setProperty('--f', (i.value - d[2]) / (d[3] - d[2]) * 100 + '%'); i.previousElementSibling.lastElementChild.textContent = f(+i.value) + '\u00a0' + d[5];
         if (lab.free) S.B = lab.free(S.A);
-        S.t = run ? min(S.t, T()) : T(); readout(); paint();
+        S.t = run ? min(S.t, T()) : T(); readout(); paint(); if (o.change) o.change(S.A);
       };
     }
     if (o.free && lab.free) { S.B = lab.free(S.A); S.la = 'нақты көлік'; S.lb = lab.fl; }
