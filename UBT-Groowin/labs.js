@@ -1,0 +1,262 @@
+/*
+  Шағын 2D тәжірибелер. Әр зертхана екі бөліктен тұрады:
+    at(p, t), end(p) — таза физика (тест осыны тексереді)
+    draw(s)          — сурет. s = { c, W, H, t, A, B, la, lb, stamp, ... }
+  A — негізгі дене, B — салыстырылатын екінші дене (болжамдағы екінші жағдай не оқушының жауабы).
+*/
+(function () {
+  const INK = '#15173D', WHITE = '#fff', FONT = '"Commissioner", system-ui, sans-serif';
+  const { sin, cos, sqrt, PI, min, max, abs, floor } = Math;
+  const f = window.UBT.fmt, rad = (d) => d * PI / 180;
+
+  /* ---------- Салу құралдары ---------- */
+  const line = (c, pts, w, col, dash) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.lineWidth = w || 3; c.strokeStyle = col || INK; c.setLineDash(dash || []); c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); c.setLineDash([]); };
+  const dot = (c, x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col || INK; c.fill(); };
+  const ball = (c, x, y, ghost, r = 13) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = ghost ? 'rgba(255,255,255,.9)' : INK; c.fill(); if (ghost) { c.lineWidth = 3; c.strokeStyle = INK; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]); } };
+  const text = (c, s, x, y, o = {}) => {
+    c.font = `${o.b || 600} ${o.s || 14}px ${FONT}`; c.textAlign = o.a || 'center'; c.textBaseline = 'middle';
+    const w = c.measureText(s).width, W = c.canvas.width / (c.k || 1);
+    const l = c.textAlign === 'left' ? 0 : c.textAlign === 'right' ? w : w / 2;
+    c.fillStyle = o.c || INK; c.fillText(s, max(l + 6, min(W - (w - l) - 6, x)), y);
+  };
+  const arrow = (c, x, y, dx, dy, col = WHITE, w = 5) => {
+    const L = Math.hypot(dx, dy); if (L < 4) return;
+    const a = Math.atan2(dy, dx), h = min(13, L * .6), X = x + dx, Y = y + dy;
+    line(c, [[x, y], [X - cos(a) * h * .7, Y - sin(a) * h * .7]], w, col);
+    c.beginPath(); c.moveTo(X, Y); c.lineTo(X - h * cos(a - .5), Y - h * sin(a - .5)); c.lineTo(X - h * cos(a + .5), Y - h * sin(a + .5)); c.closePath(); c.fillStyle = col; c.fill();
+  };
+  const nice = (T) => [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100, 200].find((x) => T / x <= 9) || T / 8;
+  const flag = (c, x, y, s) => { line(c, [[x, y], [x, y - 40]], 3); c.beginPath(); c.moveTo(x, y - 40); c.lineTo(x + (s ? -20 : 20), y - 33); c.lineTo(x, y - 26); c.closePath(); c.fillStyle = WHITE; c.fill(); };
+  // Осьтер мен сызықтар: график әр жерде бір түрде салынады
+  function plot(c, box, X, Y, lines, o = {}) {
+    const [x, y, w, h] = box, px = (v) => x + v / X * w, py = (v) => y + h - (v - (o.y0 || 0)) / (Y - (o.y0 || 0)) * h;
+    line(c, [[x, y - 8], [x, y + h], [x + w + 8, y + h]], 2.5);
+    text(c, o.xn || '', x + w + 6, y + h + 15, { a: 'right', s: 13 }); text(c, o.yn || '', x + 8, y - 8, { a: 'left', s: 13 });
+    lines.forEach((l) => { if (l.pts.length > 1) line(c, l.pts.map((p) => [px(p[0]), py(p[1])]), l.w || 4, l.col || INK, l.dash); });
+    return { px, py };
+  }
+
+  const L = {};
+
+  /* ---------- Түзу бойымен бірқалыпты ---------- */
+  L.line = {
+    end: (p) => p.s / p.v, at: (p, t) => ({ x: min(p.v * t, p.s) }),
+    read: (p) => [['v', p.v, (p.un || ['м', 'с']).join('/')], ['t', p.s / p.v, (p.un || ['м', 'с'])[1]]],
+    draw(s) {
+      const { c, W, H, t, A, B } = s, m = 34, k = (W - 2 * m) / A.s, ly = B ? [H * .36, H * .7] : [H * .52];
+      ly.forEach((y) => line(c, [[m, y + 16], [W - m, y + 16]], 3));
+      ly.forEach((y) => flag(c, W - m, y + 16, 1));
+      [A, B].forEach((p, i) => {
+        if (!p) return;
+        const st = nice(this.end(A));
+        for (let q = 0; q <= min(t, this.end(p)) + 1e-9; q += st) dot(c, m + this.at(p, q).x * k, ly[i] + 16, 4, WHITE);
+        ball(c, m + this.at(p, t).x * k, ly[i], i);
+        text(c, i ? s.lb : s.la, m, ly[i] - 40, { a: 'left' });
+      });
+      if (A.lead) { const x = m + min(A.lead.x + A.lead.v * t, A.s) * k; ball(c, x, ly[0], 0, 9); text(c, 'бірінші көлік', x, ly[0] - 24, { s: 13 }); }
+      if (s.stamp != null && t >= s.stamp) { const x = m + this.at(A, s.stamp).x * k; ball(c, x, ly[0], 1); text(c, s.sl, x, ly[0] + 40); }
+    },
+  };
+
+  /* ---------- Екі бөлік, орташа жылдамдық ---------- */
+  L.half = {
+    S: 120, T: 2,
+    parts(p) { if (p.time) return [p.v1 * this.T / 2, p.v2 * this.T / 2]; return [this.S / 2, this.S / 2]; },
+    end(p) { const [a, b] = this.parts(p); return a / p.v1 + b / p.v2; },
+    at(p, t) { const [a, b] = this.parts(p), t1 = a / p.v1; return { x: t < t1 ? p.v1 * t : min(a + p.v2 * (t - t1), a + b) }; },
+    sliders: [['v1', 'Бірінші жартысы', 10, 100, 5, 'км/сағ'], ['v2', 'Екінші жартысы', 10, 100, 5, 'км/сағ']],
+    free: (p) => ({ v1: (p.v1 + p.v2) / 2, v2: (p.v1 + p.v2) / 2 }), fl: 'арифметикалық орташамен',
+    read(p) { const [a, b] = this.parts(p); return [['орташа v', (a + b) / this.end(p), 'км/сағ'], ['t', this.end(p), 'сағ']]; },
+    draw(s) {
+      const { c, W, H, t, A, B } = s, m = 34, sum = (p) => this.parts(p).reduce((a, b) => a + b, 0);
+      // Екінші дене дәл сол жолды жүруі керек: бөліктерін A-дан аламыз
+      const S = sum(A), xb = B ? min(B.v1 * t, S) : 0, k = (W - 2 * m) / S, y = 62, TT = max(this.end(A), B ? S / B.v1 : 0);
+      line(c, [[m, y + 16], [W - m, y + 16]], 3); line(c, [[m + this.parts(A)[0] * k, y + 8], [m + this.parts(A)[0] * k, y + 24]], 3);
+      text(c, f(A.v1) + ' км/сағ', m + this.parts(A)[0] * k / 2, y + 34, { s: 13 }); text(c, f(A.v2) + ' км/сағ', m + (S + this.parts(A)[0]) * k / 2, y + 34, { s: 13 });
+      if (B) ball(c, m + xb * k, y, 1); ball(c, m + this.at(A, t).x * k, y, 0);
+      const box = [m + 4, 136, W - 2 * m - 8, H - 136 - 34], pa = [], n = 60;
+      for (let i = 0; i <= n; i++) { const q = t * i / n; pa.push([q, this.at(A, q).x]); }
+      const L2 = [{ pts: pa }]; if (B) L2.unshift({ pts: [[0, 0], [min(t, S / B.v1), xb]], col: WHITE, dash: [2, 9], w: 5 });
+      plot(c, box, TT, S, L2, { xn: 't, сағ', yn: 'x, км' });
+      if (B) { text(c, s.la, W - m, H - 72, { a: 'right', s: 13 }); text(c, '┄ ' + s.lb, W - m, H - 54, { a: 'right', s: 13 }); }
+    },
+  };
+
+  /* ---------- Теңүдемелі ---------- */
+  L.acc = {
+    end: (p) => (p.T ? p.T : p.a < 0 ? p.v0 / -p.a : 6),
+    at(p, t) { const ts = p.a < 0 && !p.rev ? p.v0 / -p.a : 1e9, q = min(t, ts, this.end(p)); return { x: p.v0 * q + p.a * q * q / 2, v: p.v0 + p.a * q }; },
+    sliders: [['v0', 'Бастапқы жылдамдық', 0, 20, 1, 'м/с'], ['a', 'Үдеу', -4, 4, .5, 'м/с²']],
+    read(p) { const e = this.at(p, this.end(p)); return [['s', e.x, 'м'], ['v', e.v, 'м/с'], ['t', this.end(p), 'с']]; },
+    draw(s) {
+      const { c, W, H, t, A, B } = s, m = 34, P = [A, B].filter(Boolean), T = max(...P.map((p) => this.end(p)));
+      let X = 1; P.forEach((p) => { for (let i = 0; i <= 40; i++) X = max(X, this.at(p, T * i / 40).x); });
+      const k = (W - 2 * m) / X, ly = B ? [44, 100] : [62], st = nice(T);
+      P.forEach((p, i) => {
+        line(c, [[m, ly[i] + 16], [W - m, ly[i] + 16]], 3);
+        for (let q = 0; q <= min(t, this.end(p)) + 1e-9; q += st) dot(c, m + this.at(p, q).x * k, ly[i] + 16, 4, WHITE);
+        ball(c, m + this.at(p, t).x * k, ly[i], i);
+        if (B) text(c, i ? s.lb : s.la, W - m, ly[i] - 27, { a: 'right', s: 13 });
+      });
+      const top = B ? 154 : 128, box = [m + 4, top, W - 2 * m - 8, H - top - 34], V = [0];
+      P.forEach((p) => V.push(this.at(p, 0).v, this.at(p, T).v));
+      const y0 = min(...V), Y = max(...V, 1), mk = (p) => { const e = min(t, this.end(p)), r = []; for (let i = 0; i <= 40; i++) r.push([e * i / 40, this.at(p, e * i / 40).v]); return r; };
+      const pa = mk(A), g = { px: (v) => box[0] + v / T * box[2], py: (v) => box[1] + box[3] - (v - y0) / (Y - y0) * box[3] };
+      c.beginPath(); c.moveTo(g.px(0), g.py(0)); pa.forEach((q) => c.lineTo(g.px(q[0]), g.py(q[1]))); c.lineTo(g.px(pa[40][0]), g.py(0)); c.closePath(); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
+      const ls = [{ pts: pa }]; if (B) ls.push({ pts: mk(B), col: INK, dash: [2, 9] });
+      plot(c, box, T, Y, ls, { xn: 't, с', yn: 'v, м/с', y0 });
+      if (y0 < 0) line(c, [[g.px(0), g.py(0)], [g.px(T), g.py(0)]], 1.5, INK, [4, 6]);
+      if (t > T * .55 && !B && this.at(A, t).x > 0) text(c, 's = ' + f(this.at(A, t).x) + ' м', g.px(min(t, this.end(A)) * .5), g.py((Y + y0) * .22 + (y0 < 0 ? 0 : 0)), { s: 14 });
+    },
+  };
+
+  /* ---------- Еркін түсу ---------- */
+  L.fall = {
+    fly: (p) => (p.v0 + sqrt(p.v0 * p.v0 + 2 * p.g * p.h)) / p.g,
+    end(p) { return this.fly(p) + (p.delay || 0); },
+    at(p, t) { const q = max(0, min(t - (p.delay || 0), this.fly(p))); return { y: max(0, p.h + p.v0 * q - p.g * q * q / 2), v: p.v0 - p.g * q }; },
+    top: (p) => p.h + (p.v0 > 0 ? p.v0 * p.v0 / 2 / p.g : 0),
+    sliders: [['h', 'Биіктік', 0, 125, 5, 'м'], ['v0', 'Жоғары лақтыру', 0, 30, 5, 'м/с'], ['g', 'Еркін түсу үдеуі', 1.6, 25, .1, 'м/с²']],
+    read(p) { return [['t', this.fly(p), 'с'], ['H', this.top(p), 'м'], ['жерге түскенде v', p.g * this.fly(p) - p.v0, 'м/с']]; },
+    draw(s) {
+      const { c, W, H, t, A, B } = s, P = [A, B].filter(Boolean), M = max(...P.map((p) => this.top(p)), 1), gy = H - 34, top = 40, k = (gy - top) / M, xs = B ? [W * .36, W * .68] : [W * .5], st = nice(max(...P.map((p) => this.end(p))));
+      line(c, [[24, gy], [W - 24, gy]], 4);
+      const dh = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((x) => M / x <= 6) || M;
+      for (let y = dh; y <= M + 1e-6; y += dh) { line(c, [[24, gy - y * k], [34, gy - y * k]], 2.5); text(c, f(y) + ' м', 40, gy - y * k, { a: 'left', s: 13 }); }
+      P.forEach((p, i) => {
+        const x = xs[i], up = p.v0 > 0 ? 14 : 0, T1 = p.v0 / p.g;
+        if (p.h > 0 && !(B && B.delay && i)) line(c, [[x - 46, gy - p.h * k + 13], [x - 18, gy - p.h * k + 13]], 5);
+        for (let q = p.delay || 0; q <= min(t, this.end(p)) + 1e-9; q += st) { const z = q - (p.delay || 0); dot(c, x + (up ? (z < T1 ? -up : up) : 0), gy - this.at(p, q).y * k - 13, 4, WHITE); }
+        ball(c, x, gy - this.at(p, t).y * k - 13, i);
+        if (B) text(c, i ? s.lb : s.la, x, gy + 18, { s: 13 });
+      });
+      if (s.stamp != null && t >= s.stamp) { const y = gy - this.at(A, s.stamp).y * k - 13; ball(c, xs[0] + 40, y, 1); text(c, s.sl, xs[0] + 62, y, { a: 'left' }); }
+    },
+  };
+
+  /* ---------- Лақтырылған дене ---------- */
+  L.thr = {
+    comp: (p) => ({ x: p.v * cos(rad(p.al)), y: p.v * sin(rad(p.al)), g: p.g || 10, h: p.h || 0 }),
+    end(p) { const q = this.comp(p); return (q.y + sqrt(q.y * q.y + 2 * q.g * q.h)) / q.g; },
+    at(p, t) { const q = this.comp(p), z = min(t, this.end(p)); return { x: q.x * z, y: max(0, q.h + q.y * z - q.g * z * z / 2), vx: q.x, vy: q.y - q.g * z }; },
+    top(p) { const q = this.comp(p); return q.h + q.y * q.y / 2 / q.g; },
+    sliders: [['al', 'Бұрыш', 0, 90, 5, '°'], ['v', 'Жылдамдық', 5, 40, 1, 'м/с'], ['h', 'Биіктік', 0, 60, 5, 'м']],
+    read(p) { return [['L', this.at(p, 1e9).x, 'м'], ['H', this.top(p), 'м'], ['t', this.end(p), 'с']]; },
+    draw(s) {
+      const { c, W, H, t, A, B } = s, P = [B, A].filter(Boolean), X = max(...P.map((p) => this.at(p, 1e9).x), 1), Y = max(...P.map((p) => this.top(p)), 1), m = 40, gy = H - 44, k = min((W - 2 * m) / X, (gy - 46) / Y), x0 = (W - X * k) / 2, st = nice(max(...P.map((p) => this.end(p))));
+      line(c, [[16, gy], [W - 16, gy]], 4);
+      if (A.h) line(c, [[x0, gy], [x0, gy - A.h * k]], 7);
+      P.forEach((p) => {
+        const gh = p === B, e = min(t, this.end(p)), pts = [];
+        for (let i = 0; i <= 50; i++) { const a = this.at(p, e * i / 50); pts.push([x0 + a.x * k, gy - a.y * k]); }
+        line(c, pts, 3, gh ? WHITE : INK, gh ? [2, 9] : [6, 8]);
+        for (let q = 0; q <= e + 1e-9; q += st) { const a = this.at(p, q); dot(c, x0 + a.x * k, gy - a.y * k, 4, WHITE); }
+        const a = this.at(p, t), bx = x0 + a.x * k, by = gy - a.y * k, sc = min(70 / p.v, 5);
+        if (!gh && t < this.end(p)) { arrow(c, bx, by, a.vx * sc, 0); arrow(c, bx, by, 0, -a.vy * sc); }
+        ball(c, bx, by, gh);
+        if (B && t >= this.end(p)) text(c, gh ? s.lb : s.la, bx, gy + (gh ? 32 : 17), { s: 13 });
+      });
+      if (B && t < .3 * this.end(A)) { text(c, s.la, W - 16, 24, { a: 'right', s: 13 }); text(c, '┄ ' + s.lb, W - 16, 42, { a: 'right', s: 13 }); }
+      if (s.stamp != null && t >= s.stamp) { const a = this.at(A, s.stamp), x = x0 + a.x * k, y = gy - a.y * k; ball(c, x, y, 1); text(c, s.sl, x, y - 26); }
+    },
+  };
+
+  /* ---------- Шеңбер бойымен ---------- */
+  L.circ = {
+    end: (p) => p.T * (p.part || 2), at: (p, t) => { const w = 2 * PI / p.T; return { f: w * t, v: w * p.R, a: w * w * p.R }; },
+    sliders: [['R', 'Радиус', 1, 10, 1, 'м'], ['T', 'Период', 1, 10, .5, 'с']],
+    read(p) { const a = this.at(p, 0); return [['v', a.v, 'м/с'], ['a', a.a, 'м/с²'], ['ω', 2 * PI / p.T, 'рад/с']]; },
+    draw(s) {
+      const { c, W, H, t, A, B } = s, cx = W / 2, cy = H / 2, R = min(W, H) / 2 - 58, M = max(A.R, B ? B.R : 0, s.free ? 10 : 0), P = [B, A].filter(Boolean), va = max(...P.map((p) => this.at(p, 0).v)), aa = max(...P.map((p) => this.at(p, 0).a));
+      const same = B && B.R === A.R;
+      P.forEach((p) => {
+        const gh = p === B, r = max(26, p.R / M * R) - (gh && same ? 34 : 0), q = this.at(p, A.part ? min(t, A.T * A.part) : t), x = cx + r * cos(q.f), y = cy - r * sin(q.f);
+        c.beginPath(); c.arc(cx, cy, r, 0, 7); c.lineWidth = 3; c.strokeStyle = gh ? 'rgba(21,23,61,.4)' : INK; c.stroke();
+        if (A.part && !gh) { line(c, [[cx + r, cy], [x, y]], 4, WHITE); dot(c, cx + r, cy, 6); }
+        else { line(c, [[cx, cy], [x, y]], 2, INK, [4, 6]); const vl = 26 + 40 * q.v / va, al = 18 + (r - 34) * .8 * q.a / aa; arrow(c, x, y, -sin(q.f) * vl, -cos(q.f) * vl); if (r > 40) arrow(c, x, y, -cos(q.f) * al, sin(q.f) * al, INK, 4); }
+        ball(c, x, y, gh);
+        if (B) text(c, gh ? s.lb : s.la, x, y + (gh ? 26 : -26), { s: 13 });
+      });
+      dot(c, cx, cy, 5);
+      if (A.part) text(c, 'орын ауыстыру', cx, cy + 22, { s: 13 }); else { text(c, 'ақ: жылдамдық', 10, H - 16, { a: 'left', s: 13 }); text(c, 'қара: үдеу', W - 10, H - 16, { a: 'right', s: 13 }); }
+    },
+  };
+
+  /* ---------- Өзен ---------- */
+  L.river = {
+    vy: (p) => (p.up ? sqrt(p.u * p.u - p.w * p.w) : p.u), end(p) { return p.d / this.vy(p); },
+    at(p, t) { const q = min(t, this.end(p)); return { x: (p.up ? 0 : p.w) * q, y: this.vy(p) * q }; },
+    sliders: [['u', 'Қайықтың жылдамдығы', 1, 10, .5, 'м/с'], ['w', 'Ағын', 0, 8, .5, 'м/с'], ['d', 'Өзен ені', 20, 100, 10, 'м']],
+    read(p) { return [['t', this.end(p), 'с'], ['ығысу', this.at(p, 1e9).x, 'м'], ['жағаға қатысты v', p.up ? this.vy(p) : Math.hypot(p.u, p.w), 'м/с']]; },
+    draw(s) {
+      const { c, W, H, t, A, B } = s, P = [B, A].filter(Boolean), y1 = H - 46, y2 = 46, X = max(...P.map((p) => this.at(p, 1e9).x), 1), k = (y1 - y2) / A.d, kx = min(k, (W - 120) / X), x0 = X * kx > W * .4 ? 50 : W * .28;
+      c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(0, y2, W, y1 - y2);
+      [y1, y2].forEach((y) => line(c, [[0, y], [W, y]], 4));
+      const w = A.w, gap = 92; for (let r = 0; r < 4; r++) { const y = y2 + (y1 - y2) * (r + .5) / 4; for (let i = -1; i < W / gap + 1; i++) { const x = i * gap + (r % 2) * 46 + (s.wall * w * 9) % gap; line(c, [[x, y], [x + 8 + w * 4, y]], 3, WHITE); } }
+      line(c, [[x0, y1], [x0, y2]], 2, INK, [3, 8]); dot(c, x0, y2, 6);
+      P.forEach((p) => {
+        const gh = p === B, a = this.at(p, t), x = x0 + a.x * kx, y = y1 - a.y * k;
+        line(c, [[x0, y1], [x, y]], 3, gh ? WHITE : INK, gh ? [2, 9] : [6, 8]);
+        const an = p.up ? -Math.asin(p.w / p.u) : 0;
+        c.save(); c.translate(x, y); c.rotate(an); c.beginPath(); c.moveTo(0, -20); c.quadraticCurveTo(13, -6, 9, 14); c.lineTo(-9, 14); c.quadraticCurveTo(-13, -6, 0, -20); c.closePath();
+        c.fillStyle = gh ? 'rgba(255,255,255,.9)' : INK; c.fill(); if (gh) { c.lineWidth = 3; c.strokeStyle = INK; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]); } c.restore();
+        if (B) { const nm = gh ? s.lb : s.la, lf = x > W * .62; text(c, nm, x + (lf ? -20 : 20), gh ? y - 4 : y + 14, { a: lf ? 'right' : 'left', s: 13 }); }
+      });
+    },
+  };
+
+  /* ---------- Сахна: ойнату, уақыт сырғытпасы, параметрлер ---------- */
+  const NAMES = { play: 'Ойнату', pause: 'Тоқтату' };
+  const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+  function Stage(el, o) {
+    const lab = L[o.lab], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const S = { A: { ...o.p }, B: o.ghost ? { ...o.ghost } : null, la: o.la || 'дұрыс жауап', lb: o.lb || 'сенің жауабың', stamp: o.stamp == null ? null : o.stamp, sl: 'сенің жауабың', free: !!o.free, wall: 0, t: 0 };
+    let run = false, raf = 0, last = 0, dead = false;
+    el.innerHTML = `<canvas class="lab-c" role="img" aria-label="${o.alt || 'Тәжірибе'}"></canvas>
+      <div class="lab-bar"><button type="button" class="round" data-play aria-label="${NAMES.play}">${PLAY}</button><label class="slide time"><span class="sr">Уақыт</span><input type="range" min="0" max="1000" value="0" data-time></label><output class="lab-t"></output></div>
+      <div class="lab-read" aria-live="off"></div><div class="lab-p"></div>`;
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d'), btn = el.querySelector('[data-play]'), tm = el.querySelector('[data-time]'), out = el.querySelector('.lab-t'), rd = el.querySelector('.lab-read'), pp = el.querySelector('.lab-p');
+    const T = () => max(lab.end(S.A), S.B ? (o.lab === 'half' ? lab.parts(S.A).reduce((a, b) => a + b, 0) / S.B.v1 : lab.end(S.B)) : 0, S.stamp != null && S.stamp < lab.end(S.A) * 3 ? S.stamp : 0) || 1;
+    const unit = () => (S.A.un ? S.A.un[1] : o.lab === 'half' ? 'сағ' : 'с');
+    function paint() {
+      const r = cv.getBoundingClientRect(); if (!r.width) return;
+      const k = min(3, devicePixelRatio || 1), W = r.width, H = r.height;
+      if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); }
+      c.k = k; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
+      lab.draw({ ...S, c, W, H });
+      tm.value = S.t / T() * 1000; tm.style.setProperty('--f', S.t / T() * 100 + '%'); out.textContent = f(floor(S.t * 10) / 10) + '\u00a0' + unit();
+    }
+    const cell = (x) => `<span><i>${x[0]}</i> ${f(x[1])}\u00a0${x[2]}</span>`;
+    function readout() { rd.innerHTML = `<p>${S.B && !o.free ? `<b>${S.la}</b>` : ''}${lab.read(S.A).map(cell).join('')}</p>` + (S.B && !o.free ? `<p class="g"><b>${S.lb}</b>${lab.read(S.B).map(cell).join('')}</p>` : ''); }
+    const set = (on) => { run = on; btn.innerHTML = on ? PAUSE : PLAY; btn.setAttribute('aria-label', on ? NAMES.pause : NAMES.play); if (on) { last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(step); } };
+    function step(now) {
+      if (dead || !run) return;
+      if (!cv.isConnected) { dead = true; return; }
+      const dt = last ? min(.05, (now - last) / 1000) : 0; last = now;
+      S.wall += dt; S.t += dt * T() / max(2.6, min(6, T()));
+      if (S.t >= T()) { S.t = T(); set(false); paint(); if (o.done) o.done(); return; }
+      paint(); raf = requestAnimationFrame(step);
+    }
+    btn.onclick = () => { if (!run && S.t >= T() - 1e-6) S.t = 0; set(!run); };
+    tm.oninput = () => { set(false); S.t = tm.value / 1000 * T(); paint(); };
+    function sliders() {
+      if (!o.free || !lab.sliders) return;
+      pp.innerHTML = lab.sliders.map(([k, nm, a, b, st, un]) => `<label class="slide"><span>${nm}<b>${f(S.A[k] || 0)}\u00a0${un}</b></span><input type="range" min="${a}" max="${b}" step="${st}" value="${S.A[k] || 0}" data-k="${k}" style="--f:${((S.A[k] || 0) - a) / (b - a) * 100}%"></label>`).join('');
+      pp.oninput = (e) => {
+        const i = e.target, d = lab.sliders.find((x) => x[0] === i.dataset.k); S.A[d[0]] = +i.value;
+        if (o.lab === 'fall' && !S.A.h && !S.A.v0) S.A.v0 = .01;
+        i.style.setProperty('--f', (i.value - d[2]) / (d[3] - d[2]) * 100 + '%'); i.previousElementSibling.lastElementChild.textContent = f(+i.value) + '\u00a0' + d[5];
+        if (lab.free) S.B = lab.free(S.A);
+        S.t = run ? min(S.t, T()) : T(); readout(); paint();
+      };
+    }
+    if (o.free && lab.free) { S.B = lab.free(S.A); S.la = 'нақты көлік'; S.lb = lab.fl; }
+    sliders(); readout(); paint();
+    const ro = new ResizeObserver(() => { if (cv.isConnected) paint(); else ro.disconnect(); }); ro.observe(cv);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+    if (calm) { S.t = T(); paint(); if (o.done) o.done(); } else if (o.auto !== false) set(true);
+    return { stop() { dead = true; set(false); ro.disconnect(); }, state: S };
+  }
+
+  window.UBT.labs = L; window.UBT.Stage = Stage;
+})();
