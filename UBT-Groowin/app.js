@@ -112,7 +112,7 @@
     document.title = 'ҰБТ физика';
     app.className = 'home';
     app.innerHTML = `<section class="hero"><header class="top">${fromHub ? '<a class="round" href="/Groowin-hub/" aria-label="Хабқа қайту">' + svg('back') + '</a>' : ''}<b>ҰБТ физика</b>${snd.button()}<a class="round" href="#/me" aria-label="Менің жолым${d ? ', қайталайтын есеп: ' + d : ''}">${svg('me')}${d ? `<em>${d}</em>` : ''}</a></header>
-      <div class="say"><h1>Физика жолы</h1><p>Ер Төстіктің жолы жер астынан өткен. Сенікі кинематикадан ғарышқа дейін.</p></div>
+      <div class="say"><h1>Физика жолы</h1><p class="author" lang="en">By Magzomova Aruzhan</p><p>Ер Төстіктің жолы жер астынан өткен. Сенікі кинематикадан ғарышқа дейін.</p></div>
       <div class="pile" aria-hidden="true"><span>${sticker('tulpar')}</span><span>${sticker('saqa')}</span><span>${sticker('alma')}</span></div>
       <div class="cta"><a class="btn" href="${go.h}">${started ? 'Жалғастыру' : 'Жолға шығу'}<span>${esc(go.n)}</span></a>${d ? `<a class="lnk" href="#/due">Қайталайтын есеп: ${d}</a>` : ''}<a class="lnk" href="zymyran.html">Зымыран ұшыру</a></div></section>
       <section class="kin" aria-label="Кинематика"><div class="head"><h2>Кинематика</h2><p><span data-m>${seenM ?? mastered()}</span> / ${ALL.length} есеп</p></div>${start()}${film.door()}<div class="route"></div></section>
@@ -223,8 +223,8 @@
     const seed0 = Date.now() % 1e9, Q = o.items.map((x, i) => ({ ...x, q: build(x.t, seed0 + i * 101), sel: null, done: false, ok: false }));
     let at = 0, far = 0, review = false; const t0 = Date.now(); let clock = 0; world.quiet(1); if (o.no != null) world.go(o.no + 1);
     app.className = 'st'; if (o.color) app.style.setProperty('--c', o.color);
-    app.innerHTML = bar(o.title, o.exam ? '<output class="clock">0:00</output>' : '', o.back) + `<div class="split"><section class="stage ask"></section><section class="sheet">${o.tabs || ''}<div class="body"></div></section></div>`;
-    const st = $('.stage'), body = $('.body');
+    app.innerHTML = bar(o.title, o.exam ? '<output class="clock">0:00</output>' : '', o.back) + `<div class="split flat"><section class="stage ask"></section><section class="sheet">${o.tabs || ''}<div class="body"></div></section></div>`;
+    const st = $('.stage'), body = $('.body'), flat = (on) => st.parentNode.classList.toggle('flat', on); // Компьютерде: сұрақ үстінде, жауаптар астында
     const mm = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
     if (o.exam) { clock = setInterval(() => { const c = $('.clock'); if (c) c.textContent = mm(Date.now() - t0); }, 1000); leave = () => clearInterval(clock); }
 
@@ -237,12 +237,12 @@
     }
     function paint() {
       const z = Q[at], q = z.q, known = z.done && (!o.exam || review);
-      if (stage) lab(null);
+      if (stage) lab(null); flat(true);
       app.style.setProperty('--c', o.color || z.s.color); if (o.no == null && !o.exam) world.go(stations.indexOf(z.s) + 1);
-      st.innerHTML = `${dots()}<div class="qq">${o.exam || o.mix ? `<p class="from">${esc(z.s.name)}</p>` : ''}${lvl(q.lvl)}${task(q.q)}${q.graph ? graph(q.graph) : ''}${q.table ? table(q.table) : ''}</div><div class="lab" hidden></div>`;
+      st.innerHTML = `${dots()}<div class="qq">${o.exam || o.mix ? `<p class="from">${esc(z.s.name)}</p>` : ''}<div class="tx">${lvl(q.lvl)}${task(q.q)}</div>${q.graph ? graph(q.graph) : ''}${q.table ? table(q.table) : ''}</div><div class="lab" hidden></div>`;
       let h = '';
       if (q.type === 'match') {
-        h = q.left.map((l, i) => `<fieldset class="mt${q.right.every((x) => x.replace(/\$/g, '').length < 23) ? ' two' : ''}"><legend>${T(l)}</legend>${q.right.map((x, j) => { const on = (z.sel || [])[i] === j; return `<button type="button" class="opt sm${on ? ' sel' : ''}${known ? (q.key[i] === j ? ' good' : on ? ' bad' : '') : ''}" data-m="${i},${j}" aria-pressed="${on}" ${known ? 'disabled' : ''}><i></i><span>${T(x)}</span></button>`; }).join('')}</fieldset>`).join('');
+        h = `<div class="mts">${q.left.map((l, i) => `<fieldset class="mt${q.right.every((x) => x.replace(/\$/g, '').length < 23) ? ' two' : ''}"><legend>${T(l)}</legend>${q.right.map((x, j) => { const on = (z.sel || [])[i] === j; return `<button type="button" class="opt sm${on ? ' sel' : ''}${known ? (q.key[i] === j ? ' good' : on ? ' bad' : '') : ''}" data-m="${i},${j}" aria-pressed="${on}" ${known ? 'disabled' : ''}><i></i><span>${T(x)}</span></button>`; }).join('')}</fieldset>`).join('')}</div>`;
       } else {
         h = `${q.type === 'many' ? '<p class="hint">Бірнеше жауап дұрыс</p>' : ''}<div class="opts${q.type === 'many' ? ' many' : ((n) => (n > 12 ? '' : n > 8 ? ' two wide' : ' two'))(Math.max(...q.opts.map((x) => x.s.replace(/\$/g, '').replace(/[=≠−+]/g, ' $& ').length)))}">${q.opts.map((x, i) => { const on = q.type === 'many' ? (z.sel || []).includes(i) : z.sel === i; return `<button type="button" class="opt${on ? ' sel' : ''}${known ? (x.ok ? ' good' : on ? ' bad' : '') : ''}" data-i="${i}" aria-pressed="${on}" ${known ? 'disabled' : ''}><i></i><span>${T(x.s)}${known && q.type === 'many' && on !== x.ok ? `<small>${T(x.why)}</small>` : ''}</span></button>`; }).join('')}</div>`;
       }
@@ -258,7 +258,7 @@
     function see(z) {
       const q = z.q, e = q.see, el = $('.lab', st), w = q.type === 'one' && z.sel != null && !z.ok ? q.opts[z.sel] : null, num = w && typeof w.x === 'number' && w.x > 0 ? w.x : null;
       const g = w && e.ghost ? (e.tag || num ? e.ghost(num) : null) : z.ok && e.tag ? e.ghost(null) : null, sp = num && e.stamp ? e.stamp(num) : null;
-      el.hidden = false; st.classList.add('live');
+      el.hidden = false; st.classList.add('live'); flat(false);
       lab(el, { lab: e.lab, p: e.p, ghost: g, stamp: sp, la: w && !e.tag ? 'дұрысы' : 'есептегі дене', lb: e.tag || 'сенің жауабың', alt: q.q.replace(/\$/g, '') });
       el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
     }
@@ -269,7 +269,7 @@
       const bad = Q.filter((z) => !z.ok), good = Q.length - bad.length, c = $('.clock'); if (c) c.textContent = mm(o.time);
       app.style.setProperty('--c', o.color || Q[0].s.color);
       const rows = o.exam ? stations.map((s) => { const l = Q.filter((z) => z.s === s); return `<li><a href="#/t/${s.id}/1"><b>${esc(s.name)}</b><span>${l.map((z) => `<i class="${z.ok ? 'ok' : ''}"></i>`).join('')}<span class="sr">${l.filter((z) => z.ok).length} / ${l.length}</span></span></a></li>`; }).join('') : '';
-      st.classList.remove('live'); const won = award(); world.quiet(.350); if (!bad.length || won.length) world.pulse();
+      st.classList.remove('live'); flat(false); const won = award(); world.quiet(.350); if (!bad.length || won.length) world.pulse();
       st.innerHTML = `${dots()}<div class="qq end">${won.length ? `<div class="won">${won.map((k) => `<figure>${sticker(k)}<figcaption>${STICKERS[k].name}</figcaption></figure>`).join('')}</div>` : ''}<p class="big"><span data-n>${good}</span><small>/ ${Q.length}</small></p><p class="q">${!bad.length ? 'Бәрі дұрыс.' : good >= Q.length * .6 ? 'Жақсы. Қате кеткендері дәптеріңде, ертең басқа сандармен қайта келеді.' : 'Ережені тағы бір қарап шық. Қате кеткендері ертең басқа сандармен қайта келеді.'}</p></div>`;
       st.querySelector('.at')?.classList.remove('at');
       body.innerHTML = `${rows ? `<h2>Тақырыптар бойынша</h2><ul class="by">${rows}</ul>` : ''}${bad.length ? `<h2>Қате кеткені</h2><ul class="miss">${bad.map((z) => `<li><button type="button" data-go="${Q.indexOf(z)}"><span>${T(z.q.q)}</span>${svg('next')}</button></li>`).join('')}</ul>` : ''}

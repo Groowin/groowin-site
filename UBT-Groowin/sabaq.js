@@ -83,7 +83,7 @@
 
       function guide() {
         let r, h; const old = guide.last; for (let j = 0; j < 9; j++) { r = rng((Date.now() + j * 7919) % 1e9); h = d.help(r); if (h.q !== old) break; } guide.last = h.q; const solved = []; let i = 0; choose.miss = 0;
-        st.classList.add('ask'); st.innerHTML = `<div class="qq">${task(h.q)}${h.graph ? graph(h.graph) : ''}</div>`;
+        st.classList.add('ask'); st.parentNode.classList.add('flat'); st.innerHTML = `<div class="qq"><div class="tx">${task(h.q)}</div>${h.graph ? graph(h.graph) : ''}</div>`;
         const paint = (move) => {
           const end = i >= h.steps.length, z = h.steps[i], ord = end ? [] : r.shuffle(z.opts);
           body.innerHTML = `<h2>${STEPS[3]}</h2>${solved.length ? `<ol class="chain">${chain(solved.map((x) => ['', x]))}</ol>` : ''}${end
