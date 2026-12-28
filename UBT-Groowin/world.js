@@ -102,8 +102,8 @@ void layer(inout vec3 c,vec2 p,float i,float base,float amp,float k,float forest
   float s=D.z*(1.-i*.12);
   float h=base+amp*(ridge(x,s,k)-.35),h0=h;
   if(forest>.01){float w=smoothstep(.42,.62,n1(x*4.3,0.))*forest;
-    for(int j=0;j<2;j++){float g=x*(46.+i*7.)+float(j)*.5,f=floor(g),t=abs(fract(g)*2.-1.),z=h1(f+float(j)*31.);
-      float u=(1.-t*(1.15+z*.5))*(.016+.026*z);u=floor(u*170.)/170.*.35+u*.65;h=max(h,h0-.004+u*w*step(.25,z));}}
+    for(int j=0;j<3;j++){float jj=float(j),g=x*(21.+i*3.+jj*4.3)+jj*.37,f=floor(g),z=h1(f*1.7+jj*31.+i*7.),t=abs(fract(g)-.5+(z-.5)*.3)*(3.1-z*.7);
+      float u=(1.-t+.2*(fract(t*3.2)-.5)*step(.12,t))*(.022+.036*z);h=max(h,h0-.003+u*w*step(.3,z)*step(t,1.));}}
   float d=h-p.y,m=smoothstep(-px,px,d);
   c*=1.-(.05+.05*i)*smoothstep(.035,0.,-d)*(1.-m);
   float q=i/3.;

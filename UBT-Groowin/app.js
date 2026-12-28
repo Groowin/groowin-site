@@ -124,7 +124,7 @@
     const scene = (now) => {
       const y = scrollY + innerHeight * .5; let v = marks[0][1];
       for (let i = 1; i < marks.length; i++) { const [a, p] = marks[i - 1], [b, q] = marks[i]; if (y >= b) v = q; else if (y > a) { v = p + (q - p) * smooth((y - a) / (b - a)); break; } }
-      world.go(v, now === true); world.quiet(Math.max(0, v - 6.35) * .75); world.parallax(Math.min(1, scrollY / innerHeight) * 2);
+      world.go(v, now === true); world.quiet(Math.max(0, v - 6.35) * 1.4); world.parallax(Math.min(1, scrollY / innerHeight) * 2);
     };
     world.quiet(0); draw(true);
     let w0 = innerWidth; const rs = () => { if (innerWidth !== w0) { w0 = innerWidth; draw(); } };
@@ -136,7 +136,7 @@
   /* ---------- Аялдама ---------- */
   const TABS = ['Тәжірибе', 'Ереже', 'Есептер'];
   function station(s, tab, g) {
-    const no = stations.indexOf(s); world.go(no + 1); world.quiet(tab ? 1 : .550);
+    const no = stations.indexOf(s); world.go(no + 1); world.quiet(tab ? 1 : .68);
     document.title = s.name + ' | ҰБТ физика';
     const tabs = `<nav class="tabs" aria-label="Аялдама бөлімдері">${TABS.map((t, i) => `<a href="#/t/${s.id}/${i}"${i === tab ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
     app.className = 'st'; app.style.setProperty('--c', s.color);
