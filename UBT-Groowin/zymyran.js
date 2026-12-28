@@ -72,7 +72,10 @@ const mute = () => snd.engine(0);
 function toPhase(i, jump = true) { t = calm ? HOLD[i] : (T[i] || END) + .01; held = 0; phase(i, jump); hud(); kick(); }
 let held = 0;
 function launch() { awake = true; play = true; ph = -2; beat = -1; held = 0; snd.unlock(); icon(); if (calm) { toPhase(0, false); return; } t = 0; snd.play('toggle'); snd.hum(true); phase(-1); $('main').focus({ preventScroll: true }); hud(); kick(); }
-$('[data-ush]').onclick = (e) => { if (awake) return; e.currentTarget.classList.add('on'); if (R) setTimeout(launch, calm ? 0 : 160); else { awake = true; phase(6); } };
+// Сахна дайындалып жатқанда (немесе осы файл әлі жүктелмей тұрғанда, window.USH) басылса, ұшу дайын болған сәтте басталады
+let warming = true, want = false, gone = false;
+function ush() { if (gone) return; $('[data-ush]').classList.add('on'); snd.unlock(); if (!R) { gone = awake = true; phase(6); } else if (warming) want = true; else { gone = true; setTimeout(launch, calm ? 0 : 160); } }
+$('[data-ush]').onclick = ush;
 $('[data-again]').onclick = () => { shown = 0; num.textContent = 0; if (R) launch(); else phase(6); };
 pb.onclick = () => { play = !play; icon(); if (!play) mute(); kick(); };
 yol.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { play = true; icon(); toPhase(+b.dataset.k); } });
@@ -82,6 +85,7 @@ addEventListener('pagehide', mute); document.addEventListener('ubt-sound', () =>
 let kick = () => {};
 const cv = $('#sahna'); let R = null; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false }); } catch (e) { R = null; }
 if (R) document.fonts.load('900 200px Alegreya', 'ҰБТ').catch(() => {}).then(start); else flat();
+if (window.USH) ush();
 
 function flat() { // WebGL жоқ: сурет пен мәтін қалады
   cv.remove(); body.classList.add('flat'); body.insertAdjacentHTML('afterbegin', '<svg class="flat-art" viewBox="0 0 120 300" aria-hidden="true"><path fill="#FFB24A" d="M44 214h32l-9 40-7 40-7-40z"/><path fill="#FFF0B8" d="M52 214h16l-8 44z"/><path fill="#E2A33A" d="M46 172 22 216h18zM74 172l24 44H80z"/><path fill="#F1E9DA" d="M60 6c12 16 18 34 18 58v150H42V64c0-24 6-42 18-58z"/><path fill="#C8432F" d="M60 6c7 9 12 19 15 30H45C48 25 53 15 60 6z"/><path fill="#2B2070" d="M42 92h36v26H42zM42 196h36v18H42z"/><circle cx="60" cy="66" r="9" fill="#2B2070" stroke="#E2A33A" stroke-width="4"/><path fill="none" stroke="#E2A33A" stroke-width="3" d="M60 114V98m0 0c-6-8-14-2-10 4m10-4c6-8 14-2 10 4"/></svg>');
@@ -227,7 +231,7 @@ function start() {
 
   // Барлық шейдер мен текстура алдын ала дайындалады: тұтану сәтінде кадр кідірмейді
   const warm = [9, 14, 19, T[3] + 2.6, T[5] + 3]; size();
-  (async () => { const a0 = awake, t0 = t; for (const x of warm) { awake = true; t = x; frame(); await new Promise((r) => setTimeout(r)); } awake = a0; t = t0; if (snd.log) snd.log.length = 0; kick(); })();
+  (async () => { for (const x of warm) { awake = true; t = x; frame(); await new Promise((r) => setTimeout(r)); } awake = false; t = 0; warming = false; snd.log.length = 0; kick(); if (want) ush(); })();
   window.ZYMYRAN = { T, END, HOLD, get info() { return { t: +t.toFixed(2), ph, shown, tier, dpr: +dpr.toFixed(2), slow: Math.round(slow), calls: R.info.render.calls, tri: R.info.render.triangles, play }; },
     seek(x, clock = 3.3) { cancelAnimationFrame(raf); raf = 1; awake = x > 0; play = false; t = x; now = clock + x; flash = 0; if (awake) { phase(phaseOf(x), true); stopCount(); shown = min(6, max(0, ph + 1)) * 40; num.textContent = shown; hud(); } size(); frame(); body.classList.add('ready'); } };
 }
