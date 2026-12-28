@@ -293,13 +293,18 @@
     // Компьютерде: A, B, C, D (не 1, 2, 3, 4) таңдайды, Enter тексереді, содан кейін келесіге өтеді. Орыс, қазақ пернетақтасында да солай
     onkey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return; const el = e.target.closest ? e.target.closest('button, a, summary, video') : null;
-      if (e.key === 'Enter') { if (el && !(el.classList.contains('opt') && el.classList.contains('sel'))) return; const b = $('[data-check]:not(:disabled), [data-next]', body); if (b && !e.repeat && !(o.exam && !review && Q[at].sel == null)) { e.preventDefault(); b.click(); } return; }
+      if (e.key === 'Enter') { if (el && !(el.classList.contains('opt') && el.classList.contains('sel'))) return; const b = $('[data-check]:not(:disabled), [data-next]', body); if (b && !e.repeat && !(o.exam && !review && !filled(Q[at]))) { e.preventDefault(); b.click(); } return; }
       const k = /^(?:Key([A-F])|(?:Digit|Numpad)([1-6]))$/.exec(e.code || ''); if (!k || e.repeat || Q[at].q.type === 'match') return;
       const b = $(`.opt[data-i="${k[1] ? k[1].charCodeAt(0) - 65 : k[2] - 1}"]:not(:disabled)`, body); if (b) { e.preventDefault(); b.click(); }
     };
     paint();
   }
-  let onkey = null; document.addEventListener('keydown', (e) => { if (onkey) onkey(e); });
+  // Сабақ пен болжамдағы жалғыз таңдау да A, B, C (не 1, 2, 3) пернесімен басылады
+  const anykey = (e) => {
+    const k = /^(?:Key([A-F])|(?:Digit|Numpad)([1-6]))$/.exec(e.code || ''); if (!k || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    const b = $(`.body .opt[data-i="${k[1] ? k[1].charCodeAt(0) - 65 : k[2] - 1}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); }
+  };
+  let onkey = null; document.addEventListener('keydown', (e) => (onkey || anykey)(e));
 
   function test() {
     document.title = 'Кинематика тесті | ҰБТ физика';
@@ -321,7 +326,7 @@
     app.className = 'st'; app.style.setProperty('--c', '#FFD98A'); world.go(0); world.quiet(1);
     const D0 = (x) => Math.round((Date.parse(x) - Date.parse(days[0])) / 864e5);
     let g = '', say = 'Алғашқы есебіңді шығар, нүктең сонда қозғала бастайды.';
-    if (days.length) {
+    if (days.length && m) {
       const pts = [[0, 0], ...days.map((x) => [D0(x) + 1, P.log[x].m || 0])], last = pts.at(-1), wk = pts.filter((p) => p[0] >= last[0] - 7)[0], v = (last[1] - wk[1]) / Math.max(1, last[0] - wk[0]), left = v > 0 ? Math.ceil((N - last[1]) / v) : null;
       const X = Math.max(7, last[0] + Math.min(left ?? 3, 14)), W = 360, H = 250, px = (x) => 34 + x / X * (W - 50), py = (y) => H - 34 - y / N * (H - 60);
       const e = left != null ? [Math.min(X, last[0] + left), Math.min(N, last[1] + v * (X - last[0]))] : null;
