@@ -223,6 +223,7 @@
   // o: { title, items, tabs, exam, next, back }
   const boss = () => !!window.Groowin && window.Groowin.role === 'admin'; // рөлді хаб сервері береді: админ есептің кез келгеніне бірден өтеді
   const WIDE = matchMedia('(min-width: 900px)'); // компьютерде көмекші батырмалар әрқашан астыңғы жолақта
+  const SLIDE = ['.qq', '.opts, .mts']; // түсіндірме шыққанда сұрақ жоғары баяу жылжиды (сыймаса, жауаптар да)
   function quiz(o) {
     const seed0 = Date.now() % 1e9, Q = o.items.map((x, i) => ({ ...x, q: build(x.t, seed0 + i * 101), sel: null, done: false, ok: false }));
     let at = 0, far = 0, review = false; const t0 = Date.now(); let clock = 0; world.quiet(1); if (o.no != null) world.go(o.no + 1);
@@ -291,7 +292,7 @@
       if (d.help != null) { sabaq.help(z.s, z.t.g, z.done ? null : z.q); return; }
       if (d.film != null) { film.dialog(z.s, z.t.g); return; }
       if (d.next != null) { if (at < Q.length - 1) go(at + 1); else finish(); return; }
-      if (d.check != null) { judge(z); record(z.t.id, z.ok); paint(); snd.play(z.ok ? 'good' : 'bad'); if (z.ok) { world.pulse(); const m = $('.mark'); if (m) { m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); } } const f = $('.fb', body); if (f) f.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); return; }
+      if (d.check != null) { const y0 = !calm ? SLIDE.map((q) => { const e = $(q, app); return e ? e.getBoundingClientRect().top : 0; }) : null; judge(z); record(z.t.id, z.ok); paint(); if (y0) SLIDE.forEach((q, i) => { const e = $(q, app), dy = e ? y0[i] - e.getBoundingClientRect().top : 0; if (dy && e.animate) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }); snd.play(z.ok ? 'good' : 'bad'); if (z.ok) { world.pulse(); const m = $('.mark'); if (m) { m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); } } const f = $('.fb', body); if (f) f.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); return; }
       if (d.i != null && b.classList.contains('opt')) { const i = +d.i; if (z.q.type === 'many') { const l = z.sel || []; z.sel = l.includes(i) ? l.filter((x) => x !== i) : [...l, i]; if (!z.sel.length) z.sel = null; } else z.sel = i; }
       else if (d.m) { const [i, j] = d.m.split(',').map(Number); z.sel = [...(z.sel || z.q.left.map(() => null))]; z.sel[i] = j; } else return;
       const key = d.i != null ? `[data-i="${d.i}"]` : `[data-m="${d.m}"]`; paint(); const f = $(key, body); if (f) f.focus({ preventScroll: true });
