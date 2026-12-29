@@ -222,6 +222,7 @@
   /* ---------- Есептер ---------- */
   // o: { title, items, tabs, exam, next, back }
   const boss = () => !!window.Groowin && window.Groowin.role === 'admin'; // рөлді хаб сервері береді: админ есептің кез келгеніне бірден өтеді
+  const foot = (el, to = $('.stage')) => { if (el && WIDE.matches) { el.classList.add('foot'); to.append(el); } }; // компьютерде негізгі батырма сол бағанның астында тұрады
   const WIDE = matchMedia('(min-width: 900px)'); // компьютерде көмекші батырмалар әрқашан астыңғы жолақта
   const SLIDE = ['.qq', '.opts, .mts']; // түсіндірме шыққанда сұрақ жоғары баяу жылжиды (сыймаса, жауаптар да)
   function quiz(o) {
@@ -269,7 +270,7 @@
       lab(el, { lab: e.lab, p: e.p, ghost: g, stamp: sp, la: w && !e.tag ? 'дұрысы' : 'есептегі дене', lb: e.tag || 'сенің жауабың', alt: q.q.replace(/\$/g, '') });
       el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
     }
-    function go(i) { world.quiet(1); at = i; far = Math.max(far, i); st.classList.remove('live'); paint(); scrollTo(0, 0); }
+    function go(i) { world.quiet(1); at = i; far = Math.max(far, i); st.classList.remove('live'); st.parentNode.classList.remove('solo'); paint(); scrollTo(0, 0); }
     function finish() {
       clearInterval(clock); if (stage) lab(null);
       if (o.exam && !review) { Q.forEach((z) => { judge(z); record(z.t.id, z.ok); }); P.test = { ok: Q.filter((z) => z.ok).length, n: Q.length, at: day() }; save(); o.time = Date.now() - t0; review = true; far = Q.length - 1; }
@@ -280,7 +281,7 @@
       st.innerHTML = `${dots()}<div class="qq end">${won.length ? `<div class="won">${won.map((k) => `<figure>${sticker(k)}<figcaption>${STICKERS[k].name}</figcaption></figure>`).join('')}</div>` : ''}<p class="big"><span data-n>${good}</span><small>/ ${Q.length}</small></p><p class="q">${!bad.length ? 'Бәрі дұрыс.' : good >= Q.length * .6 ? 'Жақсы. Қате кеткендері дәптеріңде, ертең басқа сандармен қайта келеді.' : 'Ережені тағы бір қарап шық. Қате кеткендері ертең басқа сандармен қайта келеді.'}</p></div>`;
       st.querySelector('.at')?.classList.remove('at');
       body.innerHTML = `${rows ? `<h2>Тақырыптар бойынша</h2><ul class="by">${rows}</ul>` : ''}${bad.length ? `<h2>Қате кеткені</h2><ul class="miss">${bad.map((z) => `<li><button type="button" data-go="${Q.indexOf(z)}"><span>${T(z.q.q)}</span>${svg('next')}</button></li>`).join('')}</ul>` : ''}
-        <div class="row">${bad.length ? '<button type="button" class="btn" data-redo>Қателерді қайта шығару</button>' : ''}${o.next ? `<a class="btn${bad.length ? ' alt' : ''}" href="${o.next.h}">Келесі: ${esc(o.next.n)}</a>` : ''}${lk('map', 'Картаға', 'href="#/"')}</div>`;
+        <div class="row">${bad.length ? '<button type="button" class="btn" data-redo>Қателерді қайта шығару</button>' : ''}${o.next ? `<a class="btn${bad.length ? ' alt' : ''}" href="${o.next.h}">Келесі: ${esc(o.next.n)}</a>` : ''}${lk('map', 'Картаға', 'href="#/"')}</div>`; foot($('.row', body)); st.parentNode.classList.toggle('solo', !rows && !bad.length);
       snd.count(0, good, good / Q.length, (x) => { const e = $('[data-n]', st); if (e) e.textContent = x; }, 250 + good * 90); if (won.length) snd.play('fanfare', .9, .9);
       review = true; scrollTo(0, 0); app.focus({ preventScroll: true });
     }
@@ -341,12 +342,12 @@
         ${e ? `<path d="M${px(last[0])} ${py(last[1])}L${px(e[0])} ${py(e[1])}" class="ln next"/>` : ''}<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${px(p[0])} ${py(p[1])}`).join('')}" class="ln"/><circle cx="${px(last[0])}" cy="${py(last[1])}" r="10" class="me"/></svg>`;
       say = m >= N ? 'Кинематиканы толық меңгердің.' : left == null ? 'Соңғы күндері нүктең орнында тұр.' : days.length < 2 ? 'Ертең тағы шығарсаң, жылдамдығың дәлірек көрінеді.' : `Жылдамдығың: күніне ${fmt(v)} есеп. Осы қарқынмен кинематика ${left} күнде бітеді.`;
     }
-    app.innerHTML = bar('Менің жолым') + `<div class="split"><section class="stage ask"><div class="qq"><p class="big">${m}<small>/ ${N}</small></p>${g}<p class="q">${say}</p></div></section><section class="sheet"><div class="body"><h2>Стикерлер</h2><ul class="album">${Object.keys(STICKERS).map((k) => { const x = STICKERS[k], s = stations.find((y) => y.stk === k), own = P.stk[k]; return `<li class="${own ? 'own' : ''}">${sticker(k)}<b>${x.name}</b><small>${own ? 'сенікі' : s ? esc(s.name) : k === 'orda' ? 'тестте 10 дұрыс' : x.at + ' есеп'}</small></li>`; }).join('')}</ul><h2>Қате дәптері</h2>
-      ${b.length ? `<p class="lead">Қате кеткен есеп 1, 3 және 7 күннен кейін басқа сандармен қайта келеді.</p><ul class="nb">${[base, ...stations].map((s) => { const l = b.filter((q) => byId[q.id].s === s); return l.length ? `<li style="--n:${s.color}"><i></i><b>${esc(s.name)}</b><span>${l.length}</span></li>` : ''; }).join('')}</ul><a class="btn" href="#/due">${d.length ? 'Бүгінгісін шығару: ' + d.length : 'Қазір қайталау'}</a>` : '<p class="lead">Әзірге бос. Қате кеткен есептер осында жиналады.</p><a class="btn" href="#/">Картаға</a>'}</div></section></div>`;
+    app.innerHTML = bar('Менің жолым') + `<div class="split"><section class="stage ask"><div class="qq"><p class="big">${m}<small>/ ${N}</small></p>${g}<p class="q">${say}</p></div></section><section class="sheet"><div class="body"><h2>Стикерлер</h2><ul class="album">${Object.keys(STICKERS).map((k) => { const x = STICKERS[k], s = stations.find((y) => y.stk === k), own = P.stk[k]; return `<li class="${own ? 'own' : ''}">${sticker(k)}<b>${x.name}</b><small>${own ? 'сенікі' : s ? esc(s.name) : k === 'orda' ? 'тестте 10 дұрыс' : x.at + ' есеп'}</small></li>`; }).join('')}</ul><div class="book"><h2>Қате дәптері</h2>
+      ${b.length ? `<p class="lead">Қате кеткен есеп 1, 3 және 7 күннен кейін басқа сандармен қайта келеді.</p><ul class="nb">${[base, ...stations].map((s) => { const l = b.filter((q) => byId[q.id].s === s); return l.length ? `<li style="--n:${s.color}"><i></i><b>${esc(s.name)}</b><span>${l.length}</span></li>` : ''; }).join('')}</ul><a class="btn" href="#/due">${d.length ? 'Бүгінгісін шығару: ' + d.length : 'Қазір қайталау'}</a>` : '<p class="lead">Әзірге бос. Қате кеткен есептер осында жиналады.</p><a class="btn" href="#/">Картаға</a>'}</div></div></section></div>`; foot($('.book'));
   }
 
-  const film = window.UBT.film({ app, $, T, esc, bar, svg, world, save, prog: () => P, calm, stations, tabs: tabsOf, lk });
-  const sabaq = window.UBT.sabaq({ app, $, T, task, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, stations, rng, snd, tabs: tabsOf, film, lk, bye: (f) => { leave = f; } });
+  const film = window.UBT.film({ app, $, T, esc, bar, svg, world, save, prog: () => P, calm, stations, tabs: tabsOf, lk, foot });
+  const sabaq = window.UBT.sabaq({ app, $, T, task, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, stations, rng, snd, tabs: tabsOf, film, lk, foot, bye: (f) => { leave = f; } });
 
   /* ---------- Бағыт және есік ---------- */
   // Ашық тұрған қойынды ескі нұсқада қалып қоймасын: жаңасы шықса, келесі бетке өткенде өзі жаңарады

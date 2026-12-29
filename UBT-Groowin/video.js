@@ -39,7 +39,7 @@
 
   window.UBT = window.UBT || {};
   window.UBT.film = Object.assign(function (kit) {
-    const { app, $, T, esc, bar, svg, world, save, prog, calm, stations, tabs, lk } = kit;
+    const { app, $, T, esc, bar, svg, world, save, prog, calm, stations, tabs, lk, foot } = kit;
     const seen = (f) => !!(prog().vid || {})[f];
     const ink = (s) => T(s);
 
@@ -97,13 +97,13 @@
     const all = () => {
       const n = FILES.filter(seen).length, min = Math.round(FILES.reduce((a, f) => a + LIST[f].len, 0) / 60), go = FILES.find((f) => !seen(f)) || FILES[0];
       document.title = 'Видео түсіндірмелер | ҰБТ физика'; world.go(0); world.quiet(1); app.className = 'st'; app.style.setProperty('--c', '#FFD98A');
-      app.innerHTML = bar('Видео түсіндірмелер') + `<div class="split"><section class="stage ask"><div class="qq"><p class="big">${n}<small>/ ${FILES.length}</small></p><p class="q">${n === FILES.length ? 'Барлық видеоны көрдің.' : n ? 'видео көрдің.' : `Кинематика басынан аяғына дейін: ${FILES.length} видео, ${min} минут.`}</p><p class="row"><a class="btn" href="${url(go)}">${n && n < FILES.length ? 'Жалғастыру' : 'Басынан бастау'}</a></p></div></section><section class="sheet"><div class="body"><h2>Кинематика</h2><ul class="reel">${FILES.map((f) => row(f, url(f))).join('')}</ul></div></section></div>`;
+      app.innerHTML = bar('Видео түсіндірмелер') + `<div class="split"><section class="stage ask"><div class="qq"><p class="big">${n}<small>/ ${FILES.length}</small></p><p class="q">${n === FILES.length ? 'Барлық видеоны көрдің.' : n ? 'видео көрдің.' : `Кинематика басынан аяғына дейін: ${FILES.length} видео, ${min} минут.`}</p><p class="row"><a class="btn" href="${url(go)}">${n && n < FILES.length ? 'Жалғастыру' : 'Басынан бастау'}</a></p></div></section><section class="sheet"><div class="body"><h2>Кинематика</h2><ul class="reel">${FILES.map((f) => row(f, url(f))).join('')}</ul></div></section></div>`; foot($('.row', app));
     };
     function page(s, file, c) {
       const l = of(s.id), f = LIST[file] ? file : l.find((x) => !seen(x) && home(x) === s.id) || l.find((x) => home(x) === s.id) || l[0], L = LIST[f], nx = nextOf(f), i = c == null || c === '' ? null : Math.min(L.ch.length - 1, Math.max(0, +c || 0));
       document.title = `${L.n}: видео | ҰБТ физика`; world.go(stations.indexOf(s) + 1); world.quiet(1); app.className = 'st'; app.style.setProperty('--c', s.color);
       const others = l.includes(f) ? l : [f, ...l];
-      app.innerHTML = bar(L.n) + `<div class="split"><section class="stage cine"><div class="film"></div></section><section class="sheet">${tabs(s, 'v')}<div class="body"><h2>Тараулар</h2><div class="slot"></div><div class="row"><a class="btn" href="${toTask(f)}">Есебін шығару</a>${nx ? `${lk('next', 'Келесі: ' + esc(LIST[nx].n), `href="${url(nx)}"`)}` : ''}</div>${others.length > 1 ? `<h2>Осы аялдаманың видеолары</h2><ul class="reel">${others.map((x) => row(x, `#/v/${s.id}/${x}`, x === f)).join('')}</ul>` : ''}<p>${lk('list', 'Барлық видео', 'href="#/v"')}</p></div></section></div>`;
+      app.innerHTML = bar(L.n) + `<div class="split"><section class="stage cine"><div class="film"></div></section><section class="sheet">${tabs(s, 'v')}<div class="body"><h2>Тараулар</h2><div class="slot"></div><div class="row"><a class="btn" href="${toTask(f)}">Есебін шығару</a>${nx ? `${lk('next', 'Келесі: ' + esc(LIST[nx].n), `href="${url(nx)}"`)}` : ''}</div>${others.length > 1 ? `<h2>Осы аялдаманың видеолары</h2><ul class="reel">${others.map((x) => row(x, `#/v/${s.id}/${x}`, x === f)).join('')}</ul>` : ''}<p>${lk('list', 'Барлық видео', 'href="#/v"')}</p></div></section></div>`; const r = $('.body > .row', app); foot(r); if (r.classList.contains('foot')) { const p = $('.body > p', app); r.append(p.firstElementChild); p.remove(); }
       const p = player($('.film', app), { file: f, ch: i, chaps: $('.slot', app), end: () => `<a class="btn" href="${toTask(f)}">Есебін шығару</a>${nx ? `<a class="btn alt" href="${url(nx)}">Келесі видео</a>` : ''}` });
       return () => p.stop();
     }

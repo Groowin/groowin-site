@@ -55,7 +55,7 @@
         const c = d.rule.check, ord = rng(Date.now() % 1e9).shuffle(c.opts); st.classList.add('ask');
         st.innerHTML = `<div class="qq">${rule(d.rule)}</div>`;
         body.innerHTML = `<h2>${STEPS[1]}</h2><div class="slot-v"></div>${d.rule.say.map((x) => `<p class="para">${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p><h3>Түсіндің бе, тексерейік</h3><p class="q">${T(c.q)}</p>${c.graph ? graph(c.graph) : ''}<div class="opts">${ord.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`;
-        bye(film.inline($('.slot-v', body), s, g));
+        const box = $('.slot-v', body); if (film.has(s, g)) kit.foot(box); bye(film.inline(box, s, g));
         choose(ord, () => { mark(s, g, 2); $('.rail', app).outerHTML = rail(s, g, 1); return onward(); });
       }
 
