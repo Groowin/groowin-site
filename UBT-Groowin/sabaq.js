@@ -56,8 +56,18 @@
         const c = d.rule.check, ord = rng(Date.now() % 1e9).shuffle(c.opts); st.classList.add('ask');
         st.innerHTML = `<div class="qq">${rule(d.rule)}</div>`;
         body.innerHTML = `<h2>${STEPS[1]}</h2><div class="slot-v"></div>${d.rule.say.map((x) => `<p class="para">${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p><h3>Түсіндің бе, тексерейік</h3><p class="q">${T(c.q)}</p>${c.graph ? graph(c.graph) : ''}<div class="opts">${ord.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`;
-        const box = $('.slot-v', body); if (film.has(s, g)) kit.foot(box); bye(film.inline(box, s, g));
-        choose(ord, () => { mark(s, g, 2); $('.rail', app).outerHTML = rail(s, g, 1); return onward(); });
+        const box = $('.slot-v', body); if (film.has(s, g)) kit.foot(box); const stop = film.inline(box, s, g); bye(stop);
+        // Телефонда екі бет: алдымен ереже мен видео, сосын жеке бетте сұрақ
+        if (innerWidth < 900) {
+          const ask = $('h3', body), part = []; for (let e = ask; e; e = e.nextElementSibling) part.push(e); part.forEach((e) => e.remove());
+          body.insertAdjacentHTML('beforeend', '<button type="button" class="btn" data-ask data-quiet>Түсіндім, тексерейік</button>');
+          $('[data-ask]', body).onclick = () => {
+            stop(); bye(() => {}); st.parentNode.classList.add('flat'); const q = part.filter((e) => e.matches('.q, .graph')); st.innerHTML = `<div class="qq"><p class="from">${ask.textContent}</p></div>`; $('.qq', st).append(...q);
+            body.innerHTML = ''; body.append(...part.filter((e) => e !== ask && !q.includes(e))); body.insertAdjacentHTML('beforeend', lk('rule', 'Ережеге қайту', 'data-rule'));
+            $('[data-rule]', body).onclick = () => { body.onclick = null; st.parentNode.classList.remove('flat'); learn(); scrollTo(0, 0); }; scrollTo(0, 0); app.focus({ preventScroll: true });
+          };
+        }
+        choose(ord, () => { const b = $('[data-rule]', body); if (b) b.remove(); mark(s, g, 2); $('.rail', app).outerHTML = rail(s, g, 1); return onward(); });
       }
 
       // Дұрысын тапқанша таңдай береді, әр қатесі түсіндіріледі

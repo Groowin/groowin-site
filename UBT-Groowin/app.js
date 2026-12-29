@@ -257,12 +257,16 @@
       if (known) {
         const w = q.type === 'one' && z.sel != null && !z.ok ? q.opts[z.sel] : null, see = q.see;
         const more = (see ? lk('eye', w ? 'Қатеңді көр' : 'Тәжірибеден көр', 'data-see') : '') + (!z.ok && aid(z) ? lk('rule', 'Ереже', 'data-help') : '') + (!z.ok && film.has(z.s, z.t.g) ? lk('film', 'Видео', 'data-film') : '');
-        h += `<div class="res"><div class="fb ${z.ok ? 'good' : 'bad'}" role="status"><b>${z.ok ? 'Дұрыс' : z.sel == null ? 'Жауап берілмеді' : 'Қате'}</b>${w ? `<p>${T(w.why)}</p>` : ''}${more && !WIDE.matches ? `<div class="row">${more}</div>` : ''}</div>
-          <details class="sol"${z.ok ? '' : ' open'}><summary class="lnk"><i class="round">${svg('list')}</i><span>Шешуі</span></summary>${q.sol.map((x, i) => `<p class="${/^\$[^$]+\$$/.test(x) ? 'f' : q.type === 'one' && i && i === q.sol.length - 1 && /\d/.test(x) ? 'end' : ''}">${T(x)}</p>`).join('')}</details></div>
-          <div class="act">${WIDE.matches ? more : ''}<button type="button" class="btn" data-next>${review ? (at < Q.length - 1 ? 'Келесі' : 'Қорытынды') : at < Q.length - 1 ? 'Келесі есеп' : 'Қорытынды'}</button></div>`;
+        const sol = q.sol.map((x, i) => `<p class="${/^\$[^$]+\$$/.test(x) ? 'f' : q.type === 'one' && i && i === q.sol.length - 1 && /\d/.test(x) ? 'end' : ''}">${T(x)}</p>`).join(''), fwd = `<button type="button" class="btn" data-next>${at < Q.length - 1 ? (review ? 'Келесі' : 'Келесі есеп') : 'Қорытынды'}</button>`;
+        // Телефонда жауап астынан шығатын парақта: сұрақ пен варианттар көрініп тұрады, шешуі басқанда ғана ашылады
+        if (!WIDE.matches) h += `<div class="pop"><div class="res"><div class="fb ${z.ok ? 'good' : 'bad'}" role="status"><b>${z.ok ? 'Дұрыс' : z.sel == null ? 'Жауап берілмеді' : 'Қате'}</b>${w ? `<p>${T(w.why)}</p>` : ''}</div><div class="aids">${lk('list', 'Шешуі', 'data-sol aria-expanded="false"')}${more}</div><div class="sol" hidden>${sol}</div></div><div class="act">${fwd}</div></div>`;
+        else h += `<div class="res"><div class="fb ${z.ok ? 'good' : 'bad'}" role="status"><b>${z.ok ? 'Дұрыс' : z.sel == null ? 'Жауап берілмеді' : 'Қате'}</b>${w ? `<p>${T(w.why)}</p>` : ''}</div>
+          <details class="sol"${z.ok ? '' : ' open'}><summary class="lnk"><i class="round">${svg('list')}</i><span>Шешуі</span></summary>${sol}</details></div>
+          <div class="act">${more}${fwd}</div>`;
       } else h += o.exam ? `<div class="act"><button type="button" class="btn" data-next>${at < Q.length - 1 ? 'Келесі' : 'Тестті аяқтау'}</button></div>` : `<div class="act">${aid(z) ? lk('ask', 'Көмек', 'data-help') : ''}${film.has(z.s, z.t.g) ? lk('film', 'Видео', 'data-film') : ''}<button type="button" class="btn" data-check ${filled(z) ? '' : 'disabled'}>Тексеру</button></div>`;
       body.innerHTML = h;
       const d = $('.dots .at', st); if (d) d.parentNode.scrollLeft = d.offsetLeft - d.parentNode.clientWidth / 2;
+      const pop = $('.pop', body), l = pop && $('.opts', body); if (l) l.style.scrollMarginBottom = pop.offsetHeight + 12 + 'px';
     }
     function see(z) {
       const q = z.q, e = q.see, el = $('.lab', st), w = q.type === 'one' && z.sel != null && !z.ok ? q.opts[z.sel] : null, num = w && typeof w.x === 'number' && w.x > 0 ? w.x : null;
@@ -277,12 +281,15 @@
       if (o.exam && !review) { Q.forEach((z) => { judge(z); record(z.t.id, z.ok); }); P.test = { ok: Q.filter((z) => z.ok).length, n: Q.length, at: day() }; save(); o.time = Date.now() - t0; review = true; far = Q.length - 1; }
       const bad = Q.filter((z) => !z.ok), good = Q.length - bad.length, c = $('.clock'); if (c) c.textContent = mm(o.time);
       app.style.setProperty('--c', o.color || Q[0].s.color);
-      const rows = o.exam ? stations.map((s) => { const l = Q.filter((z) => z.s === s); return `<li><a href="#/t/${s.id}/1"><b>${esc(s.name)}</b><span>${l.map((z) => `<i class="${z.ok ? 'ok' : ''}"></i>`).join('')}<span class="sr">${l.filter((z) => z.ok).length} / ${l.length}</span></span></a></li>`; }).join('') : '';
+      // Тест: алдымен ең әлсіз екі тақырып, қалғаны жиналып тұрады
+      const row = (x) => `<li><a href="#/${sabaq.has(x.s) ? 'u/' + x.s.id : `t/${x.s.id}/1`}"><b>${esc(x.s.name)}</b><span>${x.l.map((z) => `<i class="${z.ok ? 'ok' : ''}"></i>`).join('')}<span class="sr">${x.k} / ${x.l.length}</span></span></a></li>`;
+      const by = o.exam ? stations.map((s) => { const l = Q.filter((z) => z.s === s); return { s, l, k: l.filter((z) => z.ok).length }; }).filter((x) => x.l.length).sort((a, b) => a.k / a.l.length - b.k / b.l.length) : [], weak = by.filter((x) => x.k < x.l.length).slice(0, 2), rest = by.filter((x) => !weak.includes(x));
+      const list = bad.length ? `<ul class="miss">${bad.map((z) => `<li><button type="button" data-go="${Q.indexOf(z)}"><span>${T(z.q.q)}</span>${svg('next')}</button></li>`).join('')}</ul>` : '', fold = (n, k, x) => `<details class="fold"><summary><b>${n}</b><span>${k}</span></summary>${x}</details>`;
       st.classList.remove('live'); flat(false); const won = award(); world.quiet(.350); if (!bad.length || won.length) world.pulse();
       st.innerHTML = `${dots()}<div class="qq end">${won.length ? `<div class="won">${won.map((k) => `<figure>${sticker(k)}<figcaption>${STICKERS[k].name}</figcaption></figure>`).join('')}</div>` : ''}<p class="big"><span data-n>${good}</span><small>/ ${Q.length}</small></p><p class="q">${!bad.length ? 'Бәрі дұрыс.' : good >= Q.length * .6 ? 'Жақсы. Қате кеткендері дәптеріңде, ертең басқа сандармен қайта келеді.' : 'Ережені тағы бір қарап шық. Қате кеткендері ертең басқа сандармен қайта келеді.'}</p></div>`;
       st.querySelector('.at')?.classList.remove('at');
-      body.innerHTML = `${rows ? `<h2>Тақырыптар бойынша</h2><ul class="by">${rows}</ul>` : ''}${bad.length ? `<h2>Қате кеткені</h2><ul class="miss">${bad.map((z) => `<li><button type="button" data-go="${Q.indexOf(z)}"><span>${T(z.q.q)}</span>${svg('next')}</button></li>`).join('')}</ul>` : ''}
-        <div class="row">${bad.length ? '<button type="button" class="btn" data-redo>Қателерді қайта шығару</button>' : ''}${o.next ? `<a class="btn${bad.length ? ' alt' : ''}" href="${o.next.h}">Келесі: ${esc(o.next.n)}</a>` : ''}${lk('map', 'Картаға', 'href="#/"')}</div>`; foot($('.row', body)); st.parentNode.classList.toggle('solo', !rows && !bad.length);
+      body.innerHTML = `${!o.exam ? (list ? `<h2>Қате кеткені</h2>${list}` : '') : !weak.length ? `<h2>Тақырыптар бойынша</h2><ul class="by">${rest.map(row).join('')}</ul>` : `<h2>Алдымен осыны қайтала</h2><ul class="by weak">${weak.map(row).join('')}</ul>${rest.length ? fold('Қалған тақырыптар', rest.length, `<ul class="by">${rest.map(row).join('')}</ul>`) : ''}${fold('Қате кеткен есептер', bad.length, list)}`}
+        <div class="row">${bad.length ? '<button type="button" class="btn" data-redo>Қателерді қайта шығару</button>' : ''}${o.next ? `<a class="btn${bad.length ? ' alt' : ''}" href="${o.next.h}">Келесі: ${esc(o.next.n)}</a>` : ''}${lk('map', 'Картаға', 'href="#/"')}</div>`; foot($('.row', body)); st.parentNode.classList.toggle('solo', !o.exam && !bad.length);
       snd.count(0, good, good / Q.length, (x) => { const e = $('[data-n]', st); if (e) e.textContent = x; }, 250 + good * 90); if (won.length) snd.play('fanfare', .9, .9);
       review = true; scrollTo(0, 0); app.focus({ preventScroll: true });
     }
@@ -291,10 +298,11 @@
       if (d.go != null) { go(+d.go); return; }
       if (d.redo != null) { const bad = Q.filter((x) => !x.ok).map((x) => ({ t: x.t, s: x.s })); quiz({ ...o, exam: false, mix: o.exam || o.mix, items: bad }); scrollTo(0, 0); return; }
       if (d.see != null) { see(z); return; }
+      if (d.sol != null) { const s = $('.sol', body), on = s.hidden; s.hidden = !on; b.setAttribute('aria-expanded', on); if (on) s.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); return; }
       if (d.help != null) { sabaq.help(z.s, z.t.g, z.done ? null : z.q); return; }
       if (d.film != null) { film.dialog(z.s, z.t.g); return; }
       if (d.next != null) { if (at < Q.length - 1) go(at + 1); else finish(); return; }
-      if (d.check != null) { const y0 = !calm ? SLIDE.map((q) => { const e = $(q, app); return e ? e.getBoundingClientRect().top : 0; }) : null; judge(z); record(z.t.id, z.ok); paint(); if (y0) SLIDE.forEach((q, i) => { const e = $(q, app), dy = e ? y0[i] - e.getBoundingClientRect().top : 0; if (dy && e.animate) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }); snd.play(z.ok ? 'good' : 'bad'); if (z.ok) { world.pulse(); const m = $('.mark'); if (m) { m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); } } const f = $('.fb', body); if (f) f.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); return; }
+      if (d.check != null) { const y0 = !calm ? SLIDE.map((q) => { const e = $(q, app); return e ? e.getBoundingClientRect().top : 0; }) : null; judge(z); record(z.t.id, z.ok); paint(); if (y0) SLIDE.forEach((q, i) => { const e = $(q, app), dy = e ? y0[i] - e.getBoundingClientRect().top : 0; if (dy && e.animate) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }); snd.play(z.ok ? 'good' : 'bad'); if (z.ok) { world.pulse(); const m = $('.mark'); if (m) { m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); } } const f = $('.pop', body) ? $('.opts', body) : $('.fb', body); if (f) f.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); return; }
       if (d.i != null && b.classList.contains('opt')) { const i = +d.i; if (z.q.type === 'many') { const l = z.sel || []; z.sel = l.includes(i) ? l.filter((x) => x !== i) : [...l, i]; if (!z.sel.length) z.sel = null; } else z.sel = i; }
       else if (d.m) { const [i, j] = d.m.split(',').map(Number); z.sel = [...(z.sel || z.q.left.map(() => null))]; z.sel[i] = j; } else return;
       const key = d.i != null ? `[data-i="${d.i}"]` : `[data-m="${d.m}"]`; paint(); const f = $(key, body); if (f) f.focus({ preventScroll: true });
