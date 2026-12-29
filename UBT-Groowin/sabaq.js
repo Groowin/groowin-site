@@ -12,7 +12,8 @@
     const has = (s, g) => !!(L[s.id] && (g == null || L[s.id][g])), key = (s, g) => s.id + '.' + g, at = (s, g) => (prog().les || {})[key(s, g)] || 0;
     const next = (s) => { const g = s.groups.findIndex((_, i) => !held(s, i)); return g < 0 ? null : g; };
     const mark = (s, g, k) => { const P = prog(); P.les = P.les || {}; if ((P.les[key(s, g)] || 0) < k) { P.les[key(s, g)] = k; save(); } };
-    const show = (el) => el && el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    // Телефонда батырма экранның астында тұр, сондықтан соның үстіндегі сөзді (say) көрсетеміз
+    const show = (el, say) => { el = say && innerWidth < 900 ? say : el; if (el) el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); };
     const back = (s) => '#/u/' + s.id;
 
     /* ---------- Сабақтар тізімі ---------- */
@@ -46,7 +47,7 @@
         const S = lab(st, { ...d.see.lab, free: true, change(A) {
           if (won) return; if (!d.see.goal(A)) { near.textContent = d.see.near(A); return; }
           won = true; near.remove(); mark(s, g, 1); snd.play('coin', .8); world.pulse(); $('.rail', app).outerHTML = rail(s, g, 0);
-          $('.end-row', body).outerHTML = `<div class="fb good" role="status"><b>Таптың</b><p>${T(d.see.ok)}</p></div>${onward()}`; show($('.fb', body).nextElementSibling);
+          $('.end-row', body).outerHTML = `<div class="fb good" role="status"><b>Таптың</b><p>${T(d.see.ok)}</p></div>${onward()}`; show($('.fb', body).nextElementSibling, $('.fb', body));
         } });
         $('.slot', body).append($('.lab-p', st), $('.lab-read', st)); return S;
       }
@@ -66,7 +67,7 @@
           b.disabled = true; snd.play(o[1] ? 'good' : 'bad');
           if (!o[1]) { b.classList.add('bad'); choose.miss = (choose.miss || 0) + 1; say.innerHTML = `<div class="fb bad" role="status"><b>Байқа</b><p>${T(o[2])}</p></div>`; show($('.fb', say)); return; }
           box.onclick = null; b.classList.add('good'); box.querySelectorAll('.opt').forEach((x) => { x.disabled = true; });
-          const h = done(o); if (h != null) { say.innerHTML = `<div class="fb good" role="status"><b>Дұрыс</b>${o[2] ? `<p>${T(o[2])}</p>` : ''}</div>${h}`; show(say.lastElementChild); }
+          const h = done(o); if (h != null) { say.innerHTML = `<div class="fb good" role="status"><b>Дұрыс</b>${o[2] ? `<p>${T(o[2])}</p>` : ''}</div>${h}`; show(say.lastElementChild, say.firstElementChild); }
         };
       }
 
@@ -77,7 +78,7 @@
           body.innerHTML = `<h2>${STEPS[2]}</h2><ol class="chain">${chain(w.steps.slice(0, i + 1))}</ol>${end ? `<p class="ans">${T(w.ans)}</p>${onward('Енді сенің кезегің: ' + STEPS[3].toLowerCase())}` : `<p class="hint">Келесі қадамды алдымен ойша болжап көр.</p><button type="button" class="btn" data-more data-quiet>Келесі қадам</button>`}`;
           if (end) { mark(s, g, 3); $('.rail', app).outerHTML = rail(s, g, 2); }
           const b = $('[data-more]', body); if (b) b.onclick = () => { i++; snd.play(i >= w.steps.length - 1 ? 'coin' : 'tick', .4 + i * .12); paint(true); };
-          if (move) { const li = $('.chain li:last-child', body); li.classList.add('in'); const z = $('.btn', body); z.focus({ preventScroll: true }); show(z); }
+          if (move) { const li = $('.chain li:last-child', body); li.classList.add('in'); const z = $('.btn', body); z.focus({ preventScroll: true }); show(z, z.previousElementSibling); }
         }; paint(false);
       }
 
@@ -90,7 +91,7 @@
             ? `<div class="fb good" role="status"><b>${choose.miss ? 'Шықты' : 'Қатесіз шықты'}</b><p>${choose.miss > 1 ? 'Осындай есепті басқа сандармен тағы бір рет шығарып көр, сонда қолың үйренеді.' : 'Енді көмексіз шығаруға дайынсың.'}</p></div><div class="row">${choose.miss > 1 ? `<button type="button" class="btn" data-again>Тағы бір есеп</button><a class="btn alt" href="${url(4)}">${STEPS[4]}</a>` : `${onward()}${lk('redo', 'Тағы бір есеп', 'data-again')}`}</div>`
             : `<p class="q ask-q">${T(z.ask)}</p><div class="opts">${ord.map((o, j) => `<button type="button" class="opt" data-i="${j}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`}`;
           if (end) { mark(s, g, 4); $('.rail', app).outerHTML = rail(s, g, 3); snd.play('coin', 1); world.pulse(); $('[data-again]', body).onclick = () => { guide(); scrollTo(0, 0); }; } else choose(ord, () => { solved.push(z.then); i++; setTimeout(() => { if (body.isConnected) paint(true); }, calm ? 0 : 650); return null; });
-          if (move) { const li = $('.chain li:last-child', body); if (li) li.classList.add('in'); show(end ? $('.row', body) : $('.opts', body)); }
+          if (move) { const li = $('.chain li:last-child', body); if (li) li.classList.add('in'); show(end ? $('.row', body) : $('.opts', body), end && $('.fb', body)); }
         }; paint(false);
       }
     }

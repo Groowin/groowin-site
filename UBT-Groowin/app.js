@@ -222,7 +222,8 @@
   /* ---------- Есептер ---------- */
   // o: { title, items, tabs, exam, next, back }
   const boss = () => !!window.Groowin && window.Groowin.role === 'admin'; // рөлді хаб сервері береді: админ есептің кез келгеніне бірден өтеді
-  const foot = (el, to = $('.stage')) => { if (el && WIDE.matches) { el.classList.add('foot'); to.append(el); } }; // компьютерде негізгі батырма сол бағанның астында тұрады
+  // Компьютерде негізгі батырма сол бағанның астында, телефонда парақтың соңында (style.css оны экранның астына бекітеді)
+  const foot = (el, to = $('.stage')) => { if (!el) return; if (WIDE.matches) { el.classList.add('foot'); to.append(el); } else if (el.closest('.stage')) $('.body').append(el); };
   const WIDE = matchMedia('(min-width: 900px)'); // компьютерде көмекші батырмалар әрқашан астыңғы жолақта
   const SLIDE = ['.qq', '.opts, .mts']; // түсіндірме шыққанда сұрақ жоғары баяу жылжиды (сыймаса, жауаптар да)
   function quiz(o) {
