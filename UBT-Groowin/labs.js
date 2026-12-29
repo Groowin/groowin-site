@@ -102,11 +102,11 @@
   };
   // Бір не екі дене: x = x0 + vt. aim: үзік сызықпен берілген мақсат, meet: кездесу керек мезет
   const axis = (c, W, y, R, xs) => { const m = 28, px = (v) => m + (v - R[0]) / (R[1] - R[0]) * (W - 2 * m), st = nice(R[1] - R[0]); line(c, [[m - 12, y], [W - m + 12, y]], 3); for (let v = Math.ceil(R[0] / st) * st; v <= R[1]; v += st) { line(c, [[px(v), y - 5], [px(v), y + 5]], 2); text(c, f(v), px(v), y + 18, { s: 13 }); } xs.forEach(([v, g, l]) => { const x = max(m - 14, min(W - m + 14, px(v))); ball(c, x, y - 16, g, 11); if (l) text(c, l, x, y - 38, { s: 13 }); }); };
-  const track = (s, at, T, R, lines, marks = []) => {
+  const track = (s, at, T, R, lines, marks = [], un = ['м', 'с']) => {
     const { c, W, H, t } = s, top = 122, box = [40, top, W - 58, H - top - 32], cl = (l) => ({ ...l, pts: l.pts });
     c.save(); c.beginPath(); c.rect(box[0] - 3, box[1] - 4, box[2] + 8, box[3] + 8); c.clip(); const q = { px: (v) => box[0] + v / T * box[2], py: (v) => box[1] + box[3] - (v - R[0]) / (R[1] - R[0]) * box[3] };
     lines.map(cl).forEach((l) => line(c, l.pts.map((p) => [q.px(p[0]), q.py(p[1])]), l.w || 4, l.col, l.dash)); marks.forEach(([x, y]) => dot(c, q.px(x), q.py(y), 7, WHITE)); c.restore();
-    plot(c, box, T, R[1], [], { xn: 't, с', yn: 'x, м', y0: R[0] }); if (R[0] < 0) line(c, [[box[0], q.py(0)], [box[0] + box[2], q.py(0)]], 1.5, INK, [4, 6]);
+    plot(c, box, T, R[1], [], { xn: 't, ' + un[1], yn: 'x, ' + un[0], y0: R[0] }); if (R[0] < 0) line(c, [[box[0], q.py(0)], [box[0] + box[2], q.py(0)]], 1.5, INK, [4, 6]);
     [R[0], 0, R[1]].filter((v, i, a) => a.indexOf(v) === i).forEach((v) => text(c, f(v), box[0] - 6, q.py(v), { a: 'right', s: 13 })); for (let v = 2; v < T; v += 2) text(c, f(v), q.px(v), box[1] + box[3] + 15, { s: 13 });
   };
   L.xt = {
@@ -232,12 +232,13 @@
 
   /* ---------- Өзен ---------- */
   L.river = {
-    vy: (p) => (p.up ? sqrt(p.u * p.u - p.w * p.w) : p.u), end(p) { return p.d / this.vy(p); },
-    at(p, t) { const q = min(t, this.end(p)); return { x: (p.up ? 0 : p.w) * q, y: this.vy(p) * q }; },
+    vy: (p) => (p.up ? sqrt(p.u * p.u - p.w * p.w) : p.u * cos(rad(p.al || 0))), vx: (p) => (p.up ? 0 : p.w - p.u * sin(rad(p.al || 0))), // al: тұмсықтың ағысқа қарсы бұрылуы, градус
+    end(p) { return p.d / this.vy(p); },
+    at(p, t) { const q = min(t, this.end(p)); return { x: this.vx(p) * q, y: this.vy(p) * q }; },
     sliders: [['u', 'Қайықтың жылдамдығы', 1, 10, .5, 'м/с'], ['w', 'Ағын', 0, 8, .5, 'м/с'], ['d', 'Өзен ені', 20, 100, 10, 'м']],
-    read(p) { return [['t', this.end(p), 'с'], ['ығысу', this.at(p, 1e9).x, 'м'], ['жағаға қатысты v', p.up ? this.vy(p) : Math.hypot(p.u, p.w), 'м/с']]; },
+    read(p) { return [['t', this.end(p), 'с'], ['ығысу', this.at(p, 1e9).x, 'м'], ['жағаға қатысты v', Math.hypot(this.vx(p), this.vy(p)), 'м/с']]; },
     draw(s) {
-      const { c, W, H, t, A, B } = s, P = [B, A].filter(Boolean), y1 = H - 46, y2 = 46, X = max(...P.map((p) => this.at(p, 1e9).x), 1), k = (y1 - y2) / A.d, kx = min(k, (W - 120) / X), x0 = X * kx > W * .4 ? 50 : W * .28;
+      const { c, W, H, t, A, B } = s, P = [B, A].filter(Boolean), y1 = H - 46, y2 = 46, turn = A.al != null, X = max(...P.map((p) => abs(this.at(p, 1e9).x)), 1), k = (y1 - y2) / A.d, kx = min(k, (turn ? W / 2 - 50 : W - 120) / X), x0 = turn ? W / 2 : X * kx > W * .4 ? 50 : W * .28;
       c.fillStyle = 'rgba(120,225,255,.2)'; c.fillRect(0, y2, W, y1 - y2);
       [y1, y2].forEach((y) => line(c, [[0, y], [W, y]], 4));
       const w = A.w, gap = 92; for (let r = 0; r < 4; r++) { const y = y2 + (y1 - y2) * (r + .5) / 4; for (let i = -1; i < W / gap + 1; i++) { const x = i * gap + (r % 2) * 46 + (s.wall * w * 9) % gap; line(c, [[x, y], [x + 8 + w * 4, y]], 3, 'rgba(255,255,255,.6)'); } }
@@ -245,11 +246,69 @@
       P.forEach((p) => {
         const gh = p === B, a = this.at(p, t), x = x0 + a.x * kx, y = y1 - a.y * k;
         line(c, [[x0, y1], [x, y]], 3, gh ? WHITE : MAIN, gh ? [2, 9] : [6, 8]);
-        const an = p.up ? -Math.asin(p.w / p.u) : 0;
+        const an = p.up ? -Math.asin(p.w / p.u) : -rad(p.al || 0);
         c.save(); c.translate(x, y); c.rotate(an); c.beginPath(); c.moveTo(0, -20); c.quadraticCurveTo(13, -6, 9, 14); c.lineTo(-9, 14); c.quadraticCurveTo(-13, -6, 0, -20); c.closePath();
         c.fillStyle = gh ? 'rgba(26,17,64,.72)' : MAIN; c.fill(); if (gh) { c.lineWidth = 3; c.strokeStyle = WHITE; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]); } c.restore();
         if (B) { const nm = gh ? s.lb : s.la, lf = x > W * .62; text(c, nm, x + (lf ? -20 : 20), y + (gh ? 16 : -26), { a: lf ? 'right' : 'left', s: 13, c: gh ? WHITE : MAIN }); }
       });
+    },
+  };
+
+  /* ---------- «Салыстырмалы қозғалыс» сабақтары: вагон, екі көзқарас, барып-қайту, жел ---------- */
+  const AQUA = '#62E3E8';
+  // Вагон ұзындығы 18 м, жолаушы 13-метрде, шам да сол тұста
+  L.wagon = {
+    S: 13, len: 18, end: () => 4, at: (p, t) => ({ wag: p.V * t, x: (p.V + p.v) * t, rel: p.v * t }),
+    sliders: [['v', 'Жолаушының вагонға қатысты жылдамдығы', -3, 1, .5, 'м/с']],
+    read: (p) => [['вагонға қатысты', p.v, 'м/с'], ['перронға қатысты', p.V + p.v, 'м/с']],
+    draw(s) {
+      const { c, W, H, t, A } = s, q = this.at(A, t), k = (W - 32) / 28, px = (x) => 16 + (x + 1) * k, y = H - 48, h = min(H * .34, k * 7), a = px(q.wag), b = px(q.wag + this.len), top = y - 14 - h, X = px(this.S + q.x), lamp = px(this.S);
+      line(c, [[8, y], [W - 8, y]], 3); for (let i = 0; i <= 25; i += 5) { line(c, [[px(i), y - 4], [px(i), y + 6]], 2); text(c, f(i), px(i), y + 20, { s: 13 }); } text(c, 'перрон, м', W - 10, y + 38, { a: 'right', s: 13 });
+      line(c, [[lamp, y], [lamp, top - 26]], 3, WHITE); dot(c, lamp, top - 32, 15, 'rgba(255,255,255,.16)'); dot(c, lamp, top - 32, 7, WHITE);
+      c.beginPath(); c.roundRect(a, top, b - a, h, 12); c.fillStyle = 'rgba(98,227,232,.16)'; c.fill(); c.lineWidth = 3; c.strokeStyle = AQUA; c.stroke(); [.16, .84].forEach((z) => dot(c, a + (b - a) * z, y - 8, 7, AQUA));
+      const fl = y - 28, m = px(q.wag + this.S); line(c, [[m, fl + 14], [m, fl - 4]], 2, AQUA, [3, 5]); if (abs(X - m) > 5) arrow(c, m, fl + 7, X - m, 0, AQUA, 3); if (abs(X - lamp) > 5) line(c, [[lamp, y], [X, y]], 6, MAIN);
+      ball(c, X, fl - 6, 0, 11); arrow(c, b + 6, top + h / 2, min(26, W - b - 12), 0, AQUA, 3);
+    },
+  };
+  // Бір қозғалыс екі көзқараспен: жолдан және бірінші көліктен
+  L.pass = {
+    end: () => 3, at: (p, t) => ({ x1: p.v1 * t, x2: p.v2 * t, rel: (p.v2 - p.v1) * t }), sliders: [['v2', 'Көрші көлік', -25, 30, 5, 'м/с']],
+    read: (p) => [['жолға қатысты', p.v2, 'м/с'], ['саған қатысты', p.v2 - p.v1, 'м/с']],
+    draw(s) {
+      const { c, W, H, t, A } = s, q = this.at(A, t), R = [-150, 105], px = (v) => (v - R[0]) / (R[1] - R[0]) * W, cw = max(30, W * .06), gap = min(H * .11, 30);
+      const car = (x, y, me, dir) => { c.beginPath(); c.roundRect(x - cw / 2, y - 8, cw, 16, 6); c.fillStyle = me ? MAIN : AQUA; c.fill(); c.fillStyle = 'rgba(20,12,50,.6)'; c.fillRect(x + (dir < 0 ? -cw * .3 : cw * .12), y - 5, cw * .18, 10); };
+      const view = (y, nm, a, b, va, vb, road) => {
+        text(c, nm, 10, y - gap - 18, { a: 'left', s: 13 }); [y - gap, y + gap].forEach((z) => line(c, [[0, z], [W, z]], 2));
+        for (let i = -1; i < 10; i++) { const x = ((i * 34 - road) % 306 + 306) % 306 - 170; line(c, [[px(x), y], [px(x + 14), y]], 2, 'rgba(255,255,255,.55)'); }
+        const U = gap / 2, sc = W / 255 * .9; car(px(a), y - U, 1, 1); car(px(b), y + U, 0, A.v2 < 0 ? -1 : 1);
+        if (va) arrow(c, px(a) + cw / 2 + 3, y - U, va * sc, 0, MAIN, 3); if (vb) arrow(c, px(b) + Math.sign(vb) * (cw / 2 + 3), y + U, vb * sc, 0, AQUA, 3);
+      };
+      view(H * .3, 'Жолдан қарағанда', q.x1, q.x2, A.v1, A.v2, 0); view(H * .78, 'Сенің көлігіңнен қарағанда', 0, q.rel, 0, A.v2 - A.v1, q.x1);
+    },
+  };
+  // Ағыс бойымен барып, қарсы қайту: x(t). aim: үзік сызықпен берілген мақсат
+  L.trip = {
+    legs: (p) => [p.s / (p.u + p.w), p.s / (p.u - p.w)], end(p) { const [a, b] = this.legs(p); return a + b; },
+    at(p, t) { const [a] = this.legs(p); return { x: t <= a ? (p.u + p.w) * t : max(0, p.s - (p.u - p.w) * (t - a)) }; },
+    sliders: [['u', 'Катердің тынық судағы жылдамдығы', 12, 22, 1, 'км/сағ'], ['w', 'Ағын', 0, 8, 1, 'км/сағ']],
+    read(p) { const [a, b] = this.legs(p); return [['барғаны', a, 'сағ'], ['қайтқаны', b, 'сағ']]; },
+    draw(s) {
+      const { c, W, t, A } = s, x = this.at(A, t).x, a = this.legs(A)[0], M = this.legs(A.aim), y = 60, px = (v) => 28 + v / A.s * (W - 56);
+      c.fillStyle = 'rgba(120,225,255,.16)'; c.fillRect(0, y - 46, W, 46); for (let i = 0; i < 4 && A.w; i++) arrow(c, W * (.1 + i * .24) + (s.wall * A.w * 6) % 24, y - 36, 8 + A.w * 3, 0, 'rgba(255,255,255,.6)', 2.5);
+      axis(c, W, y, [0, A.s], [[x, 0]]); const back = t > a; if (x > 0 || t < a) arrow(c, px(x) + (back ? -16 : 16), y - 16, back ? -16 : 16, 0, MAIN, 3);
+      track(s, null, 10, [0, A.s], [{ pts: [[0, 0], [M[0], A.s], [M[0] + M[1], 0]], col: WHITE, dash: [2, 10], w: 5 }, { pts: back ? [[0, 0], [a, A.s], [t, x]] : [[0, 0], [t, x]], col: MAIN }], [], ['км', 'сағ']);
+    },
+  };
+  // Ауаға қатысты жылдамдық + жел = жерге қатысты жылдамдық
+  L.wind = {
+    end: () => 1, at: (p, t) => ({ x: (p.x + p.wx) * t, y: (p.y + p.wy) * t }), sliders: [['x', 'Шығысқа қарай', 0, 12, 1, 'м/с'], ['y', 'Солтүстікке қарай', 0, 12, 1, 'м/с']],
+    read: (p) => [['ауаға қатысты', Math.hypot(p.x, p.y), 'м/с'], ['жерге қатысты', Math.hypot(p.x + p.wx, p.y + p.wy), 'м/с']],
+    draw(s) {
+      const { c, W, H, t, A } = s, q = this.at(A, t), k = min((W - 130) / 14, (H - 34) / 22), X = (v) => W / 2 + (v - 5) * k, Y = (v) => H / 2 - (v - 2) * k, ax = X(0), ay = Y(0);
+      c.globalAlpha = .2; for (let i = 0; i <= 12; i += 2) line(c, [[X(i), Y(-8.6)], [X(i), Y(12.6)]], 1); for (let i = -8; i <= 12; i += 2) line(c, [[X(-.6), Y(i)], [X(12.6), Y(i)]], 1); c.globalAlpha = 1;
+      line(c, [[ax, Y(-8.6)], [ax, Y(12.6)]], 2); line(c, [[X(-.6), ay], [X(12.6), ay]], 2); text(c, 'солтүстік', ax - 8, Y(12), { a: 'right', s: 13 }); text(c, 'шығыс', X(12.6) + 6, ay, { a: 'left', s: 13 });
+      arrow(c, ax, ay, A.x * k, -A.y * k, MAIN, 4); arrow(c, X(A.x), Y(A.y), A.wx * k, -A.wy * k, AQUA, 4); arrow(c, ax, ay, q.x * k, -q.y * k, WHITE, 5); dot(c, ax, ay, 5);
+      text(c, 'сары: дрон', 8, H - 46, { a: 'left', s: 13, c: MAIN }); text(c, 'көк: жел', 8, H - 30, { a: 'left', s: 13, c: AQUA }); text(c, 'ақ: қорытқы', 8, H - 14, { a: 'left', s: 13 });
     },
   };
 

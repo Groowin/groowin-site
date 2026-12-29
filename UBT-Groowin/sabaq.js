@@ -55,7 +55,7 @@
       function learn() {
         const c = d.rule.check, ord = rng(Date.now() % 1e9).shuffle(c.opts); st.classList.add('ask');
         st.innerHTML = `<div class="qq">${rule(d.rule)}</div>`;
-        body.innerHTML = `<h2>${STEPS[1]}</h2><div class="slot-v"></div>${d.rule.say.map((x) => `<p class="para">${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p><h3>Түсіндің бе, тексерейік</h3><p class="q">${T(c.q)}</p>${c.graph ? graph(c.graph) : ''}<div class="opts">${ord.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`;
+        body.innerHTML = `<h2>${STEPS[1]}</h2><div class="slot-v"></div>${d.rule.say.map((x) => `<p class="para">${T(x)}</p>`).join('')}<p class="tip">${T(d.rule.tip)}</p><h3>Түсіндің бе, тексерейік</h3><p class="q">${T(c.q)}</p>${c.graph ? graph(c.graph) : ''}<div class="opts${c.opts.length === 3 && c.opts.every((o) => o[0].length < 16) ? ' trio' : ''}">${ord.map((o, i) => `<button type="button" class="opt" data-i="${i}"><i></i><span>${T(o[0])}</span></button>`).join('')}</div><div class="say"></div>`;
         const box = $('.slot-v', body); if (film.has(s, g)) kit.foot(box); const stop = film.inline(box, s, g); bye(stop);
         // Телефонда екі бет: алдымен ереже мен видео, сосын жеке бетте сұрақ
         if (innerWidth < 900) {
