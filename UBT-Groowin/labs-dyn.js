@@ -93,7 +93,7 @@
     sliders: [['m', 'Адамның массасы', 40, 100, 10, 'кг'], ['a', 'Лифттің үдеуі (жоғары оң)', -10, 6, 1, 'м/с²']],
     read(p) { return [['таразы көрсетуі', this.at(p, 0).N, 'Н'], ['ауырлық күші', p.m * G, 'Н']]; },
     draw(s) {
-      const { c, W, H, t, A, B } = s, P = [A, B].filter(Boolean), xs = B ? [W * .27, W * .73] : [W * .46], cw = min(150, W * .3), ch = min(H * .58, 200), Y = max(...P.map((p) => abs(this.at(p, 3).y)), 1), span = H - ch - 44;
+      const { c, W, H, t, A, B } = s, P = [A, B].filter(Boolean), xs = B ? [W * .27, W * .73] : [W * .46], cw = min(150, W * .36), ch = min(H * .58, 200), Y = max(...P.map((p) => abs(this.at(p, 3).y)), 1), span = H - ch - 44;
       P.forEach((p, i) => {
         const x = xs[i], q = this.at(p, t), dn = this.at(p, 3).y < 0, top = 24 + (dn ? 0 : span) - q.y / Y * span, fl = top + ch - 12, h = ch * .42;
         line(c, [[x - 8, 4], [x - 8, top]], 2); line(c, [[x + 8, 4], [x + 8, top]], 2); c.beginPath(); c.roundRect(x - cw / 2, top, cw, ch, 12); c.fillStyle = 'rgba(98,227,232,.12)'; c.fill(); c.lineWidth = 3; c.strokeStyle = i ? WHITE : INK; c.stroke();
@@ -170,17 +170,17 @@
   /* ---------- 100 км биіктіктен көлденең жіберілген серік, ауа жоқ: v км/с, R = 6400 км, g = 10 ---------- */
   const memo = {};
   L.orbit = {
-    R: 6400, end(p) { return this.way(p).at(-1)[2]; },
-    // Нүктелер [x, y, сағ]. Ньютон заңын кіші қадаммен қосамыз, Жерге тисе не бір айналса, тоқтаймыз
+    R: 6400, un: 'мин', end(p) { return this.way(p).at(-1)[2]; },
+    // Нүктелер [x, y, мин]. Ньютон заңын кіші қадаммен қосамыз, Жерге тисе не бір айналса, тоқтаймыз
     way(p) {
       if (memo[p.v]) return memo[p.v]; const gm = .01 * 6400 * 6400, d = 2, l = []; let x = 0, y = 6500, u = p.v, w = 0, t = 0, turn = 0, a0 = PI / 2, i = 0;
       const acc = () => { const r = Math.hypot(x, y); return [-gm * x / r ** 3, -gm * y / r ** 3]; }; let [ax, ay] = acc();
-      while (t < 1.2e5) { if (i++ % 20 === 0) l.push([x, y, t / 3600]); u += ax * d / 2; w += ay * d / 2; x += u * d; y += w * d; [ax, ay] = acc(); u += ax * d / 2; w += ay * d / 2; t += d; const a = Math.atan2(y, x); let z = a0 - a; if (z < -PI) z += 2 * PI; if (z > PI) z -= 2 * PI; turn += z; a0 = a; const r = Math.hypot(x, y); if (r < 6400 || turn > 2 * PI || r > 4e4) break; }
-      l.push([x, y, t / 3600]); l.hit = Math.hypot(x, y) < 6400; l.far = Math.max(...l.map((q) => Math.hypot(q[0], q[1]))) - 6400; return (memo[p.v] = l);
+      while (t < 1.2e5) { if (i++ % 20 === 0) l.push([x, y, t / 60]); u += ax * d / 2; w += ay * d / 2; x += u * d; y += w * d; [ax, ay] = acc(); u += ax * d / 2; w += ay * d / 2; t += d; const a = Math.atan2(y, x); let z = a0 - a; if (z < -PI) z += 2 * PI; if (z > PI) z -= 2 * PI; turn += z; a0 = a; const r = Math.hypot(x, y); if (r < 6400 || turn > 2 * PI || r > 4e4) break; }
+      l.push([x, y, t / 60]); l.hit = Math.hypot(x, y) < 6400; l.far = Math.max(...l.map((q) => Math.hypot(q[0], q[1]))) - 6400; return (memo[p.v] = l);
     },
     at(p, t) { const l = this.way(p); let i = l.findIndex((q) => q[2] >= t); if (i < 0) i = l.length - 1; return { x: l[i][0], y: l[i][1], i }; },
     sliders: [['v', 'Жылдамдық', 5, 10, .5, 'км/с']],
-    read(p) { const l = this.way(p); return l.hit ? [['Жерге құлады, ұшқан уақыты', Math.round(l.at(-1)[2] * 60), 'мин']] : l.far > 3e4 ? [['алыстап кетті', l.far / 1000, 'мың км']] : [['айналым уақыты', Math.round(l.at(-1)[2] * 60), 'мин'], ['ең биік нүктесі', Math.round(l.far), 'км']]; },
+    read(p) { const l = this.way(p); return l.hit ? [['Жерге құлады, ұшқан уақыты', Math.round(l.at(-1)[2]), 'мин']] : l.far > 3e4 ? [['алыстап кетті', l.far / 1000, 'мың км']] : [['айналым уақыты', Math.round(l.at(-1)[2]), 'мин'], ['ең биік нүктесі', Math.round(l.far), 'км']]; },
     draw(s) {
       const { c, W, H, t, A } = s, l = this.way(A), M = 13000 + max(1800, min(l.far, 26000)), k = min((H - 92) / M, (W - 60) / 16000), cx = W / 2, cy = 46 + 6500 * k, q = this.at(A, t), P = (x, y) => [cx + x * k, cy - y * k], R = 6400 * k;
       const g = c.createRadialGradient(cx - R * .3, cy - R * .3, R * .1, cx, cy, R); g.addColorStop(0, '#7BE8EE'); g.addColorStop(1, '#14588F'); dot(c, cx, cy, R, g); text(c, 'Жер', cx, cy, { b: 700 });

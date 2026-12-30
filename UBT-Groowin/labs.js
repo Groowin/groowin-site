@@ -489,7 +489,7 @@
       <div class="lab-read" aria-live="off"></div><div class="lab-p"></div>`;
     const cv = el.querySelector('canvas'), c = cv.getContext('2d'), btn = el.querySelector('[data-play]'), tm = el.querySelector('[data-time]'), out = el.querySelector('.lab-t'), rd = el.querySelector('.lab-read'), pp = el.querySelector('.lab-p');
     const T = () => max(lab.end(S.A), S.B ? (o.lab === 'half' ? lab.parts(S.A).reduce((a, b) => a + b, 0) / S.B.v1 : lab.end(S.B)) : 0, S.stamp != null && S.stamp < lab.end(S.A) * 3 ? S.stamp : 0) || 1;
-    const unit = () => (S.A.un ? S.A.un[1] : o.lab === 'half' ? 'сағ' : 'с');
+    const unit = () => (S.A.un ? S.A.un[1] : o.lab === 'half' ? 'сағ' : lab.un || 'с');
     function paint() {
       const r = cv.getBoundingClientRect(); if (!r.width) return;
       // Үлкен экранда сурет жазуымен бірге ірілейді

@@ -70,6 +70,11 @@
       <path d="M31 7L14 60l17 53" stroke="#FFF6E2" stroke-width="3" fill="none" stroke-linejoin="round"/><path d="M14 60h88" stroke="#7E3A24" stroke-width="6" stroke-linecap="round"/><path d="M96 46l22 14-22 14 6-14z" fill="url(#gBlue)"/>
       <path d="M16 60L2 48h13l12 12-12 12H2z" fill="url(#gRed)"/><path d="M66 45c6 9 6 21 0 30l18 2c6-10 6-24 0-34z" fill="url(#gGold)"/><path d="M71 52c3 5 3 11 0 16M78 52c3 5 3 11 0 16" stroke="#C8640F" stroke-width="2.6" fill="none" stroke-linecap="round"/>
       <circle cx="33" cy="10" r="6" fill="url(#gGold)"/><circle cx="33" cy="110" r="6" fill="url(#gGold)"/>${star(104, 22, 8, '#FFE588')}${star(108, 100, 6, '#FF9CCB')}` },
+    altybaqan: { name: 'Алтыбақан', art: `
+      <path d="M8 112L34 10M34 10l22 102M64 112L86 10M86 10l26 102M21 112L34 10M99 112L86 10" stroke="#7E3A24" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M14 112L34 14M106 112L86 14" stroke="#D98B4E" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M24 16h72" stroke="url(#gRed)" stroke-width="10" stroke-linecap="round"/><path d="M24 16h72" stroke="#C41E4A" stroke-width="9" stroke-linecap="round"/><path d="M34 16h6M50 16h6M66 16h6M82 16h6" stroke="#FFE588" stroke-width="4" stroke-linecap="round"/>
+      <path d="M46 20L40 82M74 20l6 62" stroke="#FFF6E2" stroke-width="3.5" fill="none"/><path d="M32 80h56c2 8-2 14-8 14H40c-6 0-10-6-8-14z" fill="url(#gBlue)"/><path d="M36 86h48" stroke="#FFE588" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/>
+      <path d="M52 80c0-14 3-22 8-22s8 8 8 22z" fill="url(#gPink)"/><circle cx="60" cy="49" r="9" fill="#FFE1BD"/><path d="M50 47c1-9 5-13 10-13s9 4 10 13c-6-3-14-3-20 0z" fill="url(#gRed)"/><path d="M60 34v-7" stroke="#FFE588" stroke-width="3" stroke-linecap="round"/><path d="M53 64l-9-6M67 64l9-6" stroke="#FFE1BD" stroke-width="4.5" stroke-linecap="round"/>${star(12, 34, 7, '#FFE588')}${star(110, 44, 6, '#FF9CCB')}` },
     balyq: { at: 10, name: 'Алтын балық', art: `
       <path d="M82 60c12-20 24-26 32-24-5 10-6 16-5 24-1 8 0 14 5 24-8 2-20-4-32-24z" fill="url(#gWing)"/><path d="M44 36c10-16 26-18 38-14-3 8-8 14-16 18z" fill="url(#gWing)"/><path d="M50 84c6 12 16 16 28 14-1-7-4-12-10-17z" fill="url(#gWing)"/>
       <path d="M8 62c10-22 28-30 46-28 18 1 30 14 36 26-7 14-20 26-38 27-18 0-35-8-44-25z" fill="url(#gGold)"/>
