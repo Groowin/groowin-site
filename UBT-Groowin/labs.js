@@ -356,6 +356,45 @@
     },
   };
 
+  /* ---------- «Еркін түсу» сабақтары: сол жақта ұшу, оң жақта графигі. Биіктік шкаласы екеуіне ортақ ---------- */
+  // T, M: осьтердің шегі. V бар болса v(t), болмаса y(t). mark: керек уақыт, aim: керек биіктік, v2: жерден лақтырылған екінші дене
+  L.fly = {
+    land: (p) => (p.v0 + sqrt(p.v0 * p.v0 + 2 * p.g * p.h)) / p.g, meet: (p) => (p.v2 && p.h / p.v2 < 2 * p.v2 / p.g ? p.h / p.v2 : 0),
+    end(p) { return this.meet(p) || this.land(p); },
+    at(p, t) { return { y: max(0, p.h + p.v0 * t - p.g * t * t / 2), v: p.v0 - p.g * t, y2: p.v2 ? max(0, p.v2 * t - p.g * t * t / 2) : null }; },
+    read(p) { const T = this.end(p), H = p.h + max(0, p.v0) * p.v0 / 2 / p.g; return p.v2 ? (this.meet(p) ? [['кездесу уақыты', T, 'с'], ['биіктігі', this.at(p, T).y, 'м']] : [['тас жерге түсті', T, 'с']]) : p.down ? [['түсу уақыты', T, 'с'], ['соғылу жылдамдығы', p.g * T, 'м/с']] : [['ең үлкен биіктік', H, 'м'], ['ұшу уақыты', T, 'с']]; },
+    draw(s) {
+      const { c, W, H, t, A } = s, e = min(t, this.end(A)), q = this.at(A, e), gy = H - 38, top = 34, k = (gy - top) / A.M, cw = max(104, min(190, W * .3)), x = cw - (A.v2 ? 44 : 30), Y = (v) => gy - v * k;
+      line(c, [[14, gy + 12], [cw + 4, gy + 12]], 4); const d = [5, 10, 20, 25, 50].find((z) => A.M / z <= 5) || 50;
+      for (let y = 0; y <= A.M; y += d) { line(c, [[14, Y(y)], [22, Y(y)]], 2); text(c, f(y) + (y ? '' : ' м'), 28, Y(y), { a: 'left', s: 13 }); }
+      if (A.h && !A.v2) line(c, [[x + 15, Y(A.h) + 13], [x + 34, Y(A.h) + 13]], 4);
+      if (A.aim) line(c, [[x - 26, Y(A.aim)], [x + 26, Y(A.aim)]], 3, WHITE, [3, 8]);
+      const two = A.v2 ? x + 30 : x, sd = A.v0 > 0 ? 9 : 0; for (let i = 0; i <= e + 1e-9; i++) { const z = this.at(A, i); dot(c, x + (z.v > 0 ? -sd : sd), Y(z.y), 3.5, WHITE); }
+      const box = [cw + 46, top, W - cw - 46 - 26, gy - top], V = A.V || [0, A.M], sg = A.down ? -1 : 1, pts = (g) => { const r = []; for (let i = 0; i <= 48; i++) r.push([e * i / 48, g(this.at(A, e * i / 48))]); return r; }, col2 = '#62E3E8';
+      const { px, py } = plot(c, box, A.T, V[1], [], { xn: V[0] < 0 ? '' : 't, с', yn: A.V ? 'v, м/с' : 'y, м', y0: V[0] }), z0 = py(0);
+      if (V[0] < 0) { line(c, [[box[0], z0], [box[0] + box[2], z0]], 1.5, INK, [4, 6]); text(c, 't, с', box[0] + box[2] + 6, z0 - 13, { a: 'right', s: 13 }); }
+      if (A.mark) line(c, [[px(A.mark), top], [px(A.mark), gy]], 2, WHITE, [3, 8]);
+      for (let i = 1; i < A.T; i++) if (A.T < 7 || i % 2 === 0) text(c, f(i), px(i), gy + 15, { s: 13 });
+      if (A.V) [V[0], 0, V[1]].filter((v, i, a) => a.indexOf(v) === i).forEach((v) => text(c, f(v), box[0] - 8, py(v), { a: 'right', s: 13 }));
+      const main = pts((z) => (A.V ? sg * z.v : z.y)), l = (r, col) => line(c, r.map((z) => [px(z[0]), py(z[1])]), 4, col);
+      if (A.V) { c.beginPath(); c.moveTo(px(0), z0); main.forEach((z) => c.lineTo(px(z[0]), py(z[1]))); c.lineTo(px(e), z0); c.closePath(); c.fillStyle = 'rgba(255,201,74,.22)'; c.fill(); } else line(c, [[x + 14, Y(q.y)], [px(e), Y(q.y)]], 1.5, INK, [2, 7]);
+      if (A.v2) { l(pts((z) => z.y2), col2); ball(c, two, Y(q.y2), 1, 11); text(c, 'тас', x - 2, Y(A.h) - 20, { s: 13 }); text(c, 'доп', two, gy + 26, { s: 13 }); if (this.meet(A) && t >= this.meet(A) - 1e-6) dot(c, px(e), py(q.y), 7, WHITE); }
+      l(main, MAIN); if (t < this.end(A) && abs(q.v) > 1) { const g = q.v > 0 ? -1 : 1; arrow(c, x, Y(q.y) + g * 13, 0, g * (6 + abs(q.v) * .7), FORCE, 4); }; ball(c, x, Y(q.y), 0, 11);
+    },
+  };
+  // Бүкіл жол мен соңғы секундтағы жол: екеуі де жоғарыдан бастап өлшенеді
+  L.last = {
+    end: (p) => p.T, at: (p, t) => ({ y: 5 * t * t }), sliders: [['T', 'Түсу уақыты', 2, 6, 1, 'с']],
+    read: (p) => [['бүкіл жол', 5 * p.T * p.T, 'м'], ['соңғы секундқа дейін', 5 * (p.T - 1) * (p.T - 1), 'м'], ['соңғы секундта', 10 * p.T - 5, 'м']],
+    draw(s) {
+      const { c, W, H, t, A } = s, top = 26, k = (H - 34 - top) / 180, x = W / 2, Y = (v) => top + v * k, h = 5 * A.T * A.T, b = 5 * (A.T - 1) * (A.T - 1), y = this.at(A, min(t, A.T)).y, col2 = '#62E3E8', br = (X, a, z, sd, col, w) => { if (z - a < 1) return; line(c, [[X - sd * 7, Y(a) + 1], [X, Y(a) + 1], [X, Y(z) - 1], [X - sd * 7, Y(z) - 1]], 3, col); text(c, f(z - a) + ' м', X + sd * 12, (Y(a) + Y(z)) / 2, { a: sd > 0 ? 'left' : 'right', b: 700, c: col, s: w || 15 }); };
+      line(c, [[x - 60, Y(h) + 13], [x + 60, Y(h) + 13]], 4); line(c, [[x, Y(0)], [x, Y(min(y, b))]], 7, col2); if (y > b) line(c, [[x, Y(b)], [x, Y(y)]], 7, MAIN);
+      for (let i = 0; i <= min(t, A.T) + 1e-9; i++) { dot(c, x, Y(5 * i * i), 5, WHITE); if (i > 1 || !i) text(c, f(i) + ' с', x - 16, Y(5 * i * i), { a: 'right', s: 13 }); }
+      if (t >= A.T - 1e-6) { br(x - 74, 0, h, -1, INK); br(x + 40, 0, b, 1, col2); br(x + 40, b, h, 1, MAIN, 17); }
+      ball(c, x, Y(y), 0, 11);
+    },
+  };
+
   /* ---------- «Бастау» сабақтары: бір секундтағы метр, ауданы жолға тең тіктөртбұрыш ---------- */
   L.unit = {
     end: () => 1, at: (p, t) => ({ x: p.v / 3.6 * min(t, 1) }), sliders: [['v', 'Спидометр', 9, 108, 9, 'км/сағ']],

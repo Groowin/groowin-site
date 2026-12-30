@@ -1,5 +1,5 @@
 // node test/sabaq.js [саны]: сабақ мазмұны. Әр қадамда дәл бір дұрыс нұсқа, қайталанбайтын нұсқалар, жауабы бөлек есептеумен бірдей
-const path = require('path'); global.window = globalThis; const L = (f) => require(path.join('..', f)); L('kinematika.js'); L('esep/speed.js'); L('esep/rel.js'); L('esep/acc.js'); L('bastau.js'); L('build.js'); L('sabaq/speed.js'); L('sabaq/rel.js'); L('sabaq/acc.js'); L('labs.js');
+const path = require('path'); global.window = globalThis; const L = (f) => require(path.join('..', f)); L('kinematika.js'); L('esep/speed.js'); L('esep/rel.js'); L('esep/acc.js'); L('esep/fall.js'); L('bastau.js'); L('build.js'); L('sabaq/speed.js'); L('sabaq/rel.js'); L('sabaq/acc.js'); L('sabaq/fall.js'); L('labs.js');
 const { lessons, rng, labs, stations } = window.UBT, N = +process.argv[2] || 3000; let bad = 0; const err = (...a) => { if (bad++ < 25) console.log('ҚАТЕ', ...a); };
 const eq = (a, b) => Math.abs(a - b) < 1e-6;
 // Жауапты сабақ кодына сүйенбей, есептің берілгенінен қайта шығарамыз
@@ -24,6 +24,13 @@ const own = { speed: [
   ({ v0, s }) => { let lo = 1e-4, hi = 1e3; for (let i = 0; i < 90; i++) { const a = (lo + hi) / 2, t = v0 / a; if (v0 * t - a * t * t / 2 > s) lo = a; else hi = a; } return v0 / lo; },
   ({ k, s, m }) => { const w = (a, t) => a * t * t / 2, a = s / (w(1, k) - w(1, k - 1)); return w(a, m); },
   ({ v0, v1, T }) => { let x = 0; const N = 64, v = (t) => v0 + (v1 - v0) * t / T; for (let i = 0; i < N; i++) x += (v(T * i / N) + v(T * (i + 1) / N)) / 2 * T / N; return [v(1) - v(0), x]; },
+], fall: [
+  // соғылғанға дейін қадамдап түсіреміз: v dv = g dh
+  ({ g, h }) => { let q = 0; for (let i = 0; i < 64; i++) q += 2 * g * h / 64; return Math.sqrt(q); },
+  ({ h, k }) => { let lo = 0, hi = 50; for (let i = 0; i < 80; i++) { const t = (lo + hi) / 2; if (5 * t * t < h) lo = t; else hi = t; } let s = 0; for (let i = 0; i < 64; i++) { const a = lo - k + k * i / 64, b = a + k / 64; s += 10 * (a + b) / 2 * k / 64; } return s; },
+  ({ v0, t }) => { let y = 0, v = v0; const N = 1024, d = t / N; for (let i = 0; i < N; i++) { y += (v + v - 10 * d) / 2 * d; v -= 10 * d; } return y; },
+  ({ v0, T }) => { let y = 0, v = v0; const N = 1024, d = T / N; for (let i = 0; i < N; i++) { y += (v + v - 10 * d) / 2 * d; v -= 10 * d; } return -y; },
+  ({ v0, v1, T }) => { let s = 0; const N = 2520, v = (i) => v0 + (v1 - v0) * i / N; for (let i = 0; i < N; i++) s += Math.abs(v(i) + v(i + 1)) / 2 * T / N; return s; },
 ], base: [
   ({ v, t }) => { let s = 0; for (let i = 0; i < t * 60; i++) s += v * 1000 / 3600; return Math.round(s * 1e6) / 1e6; },
   ({ a, s }) => { let v = 0, x = 0, t = 0; const h = 1 / 1024; while (x < s - 1e-9) { x += (v + v + a * h) / 2 * h; v += a * h; t += h; } return t; },
