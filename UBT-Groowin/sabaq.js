@@ -27,7 +27,7 @@
     /* ---------- Бір қадам ---------- */
     const rail = (s, g, k) => `<nav class="rail" aria-label="Сабақ қадамдары">${STEPS.map((n, i) => `<a href="#/u/${s.id}/${g}/${i}" class="${i < at(s, g) || (i === 4 && held(s, g)) ? 'ok' : ''}"${i === k ? ' aria-current="step"' : ''} aria-label="${i + 1}-қадам: ${n}"><i>${i + 1}</i></a>`).join('')}</nav>`;
     const chain = (l) => l.map(([a, b]) => `<li>${a ? `<b>${T(a)}</b>` : ''}<span>${T(b)}</span></li>`).join('');
-    const rule = (r) => `<div class="rule"><p class="f">${T(r.f)}</p><dl>${r.legend.map(([a, b]) => `<div><dt>${T(a)}</dt><dd>${T(b)}</dd></div>`).join('')}</dl></div>`;
+    const rule = (r) => `<div class="rule"><p class="f${r.long ? ' long' : ''}">${T(r.f)}</p><dl>${r.legend.map(([a, b]) => `<div><dt>${T(a)}</dt><dd>${T(b)}</dd></div>`).join('')}</dl></div>`;
 
     function open(s, g, k) {
       const d = L[s.id][g], name = s.groups[g], url = (i) => `#/u/${s.id}/${g}/${i}`;

@@ -24,7 +24,6 @@
       else if (c === '^') { i++; h += `<sup>${arg()}</sup>`; }
       else if (c === '~') { i++; h += `<span class="vec">${tex(s[i++])}</span>`; }
       else if (/^(sin|cos)/.test(s.slice(i, i + 3))) { h += `<span class="fn">${s.slice(i, i + 3)}</span>`; i += 3; }
-      else if (c === 'ν') { h += '<i class="nu">ν</i>'; i++; } // бұл қаріпте ν мен v бірдей көрінеді
       else if (/[a-zA-Zα-ωΔ]/.test(c)) { h += `<i>${c}</i>`; i++; }
       else if ('=+−≠±'.includes(c)) { h += `<span class="op">${c}</span>`; i++; }
       else { h += esc(c); i++; }

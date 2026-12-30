@@ -6,7 +6,7 @@
 */
 (function () {
   // INK сызықтар мен жазу, MAIN негізгі дене, WHITE белгі мен салыстыру, FORCE үдеу
-  const INK = '#FFF4DC', WHITE = '#FFFFFF', MAIN = '#FFC94A', FORCE = '#FF8F7A', FONT = '"Commissioner", system-ui, sans-serif';
+  const INK = '#FFF4DC', WHITE = '#FFFFFF', MAIN = '#FFC94A', FORCE = '#FF8F7A', FONT = '"Groowin Math", "Commissioner", system-ui, sans-serif';
   const { sin, cos, sqrt, PI, min, max, abs, floor } = Math;
   const f = window.UBT.fmt, rad = (d) => d * PI / 180;
 
@@ -312,6 +312,50 @@
     },
   };
 
+  /* ---------- «Теңүдемелі қозғалыс» сабақтары: v(t) мен ауданы, секунд сайынғы жол, x(t) параболасы ---------- */
+  // X, V: осьтердің шегі, өзгермейді. mark: [t, v] нысана, flag: жолдағы жалау, split: аудан екіге бөлінеді
+  L.vt = {
+    stop: (p) => (p.a < 0 ? p.v0 / -p.a : 1e9), end(p) { return min(p.T, this.stop(p)); },
+    at(p, t) { const q = min(t, this.end(p)); return { x: p.v0 * q + p.a * q * q / 2, v: p.v0 + p.a * q }; },
+    read(p) { const T = this.end(p), e = this.at(p, T); return p.split ? [['тіктөртбұрыш', p.v0 * T, 'м'], ['үшбұрыш', p.a * T * T / 2, 'м'], ['бүкіл жол', e.x, 'м']] : p.a < 0 ? [['тоқтау уақыты', T, 'с'], ['тоқтау жолы', e.x, 'м']] : [['секунд сайын қосылады', p.a, 'м/с'], [`${f(T)} с өткенде`, e.v, 'м/с']]; },
+    draw(s) {
+      const { c, W, H, t, A } = s, q = this.at(A, t), e = min(t, this.end(A)), y = 66, m = 28, X = (v) => m + v / A.X * (W - 2 * m);
+      if (A.flag) flag(c, X(A.flag), y, X(A.flag) > W * .8); axis(c, W, y, [0, A.X], [[q.x, 0]]); text(c, f(floor(q.v * 10 + .001) / 10) + ' м/с', max(44, min(W - 44, X(q.x))), y - 50, { b: 700, c: MAIN });
+      const top = 130, box = [46, top, W - 66, H - top - 32], { px, py } = plot(c, box, A.T, A.V, [], { xn: 't, с', yn: 'v, м/с' });
+      if (A.split) { c.fillStyle = 'rgba(98,227,232,.26)'; c.fillRect(px(0), py(A.v0), px(e) - px(0), py(0) - py(A.v0)); }
+      c.beginPath(); c.moveTo(px(0), py(A.split ? A.v0 : 0)); c.lineTo(px(0), py(A.v0)); c.lineTo(px(e), py(q.v)); c.lineTo(px(e), py(A.split ? A.v0 : 0)); c.closePath(); c.fillStyle = 'rgba(255,201,74,.3)'; c.fill();
+      if (A.mark) { const [a, b] = A.mark; line(c, [[px(0), py(b)], [px(a), py(b)], [px(a), py(0)]], 2, WHITE, [3, 8]); dot(c, px(a), py(b), 7, WHITE); text(c, f(b), box[0] - 8, py(b), { a: 'right', s: 13 }); }
+      line(c, [[px(0), py(A.v0)], [px(e), py(q.v)]], 4, MAIN); text(c, f(A.v0), box[0] - 8, py(A.v0), { a: 'right', s: 13 }); for (let i = 2; i < A.T; i += 2) text(c, f(i), px(i), box[1] + box[3] + 15, { s: 13 });
+      if (A.split && t >= this.end(A)) { const T = this.end(A); text(c, f(A.v0 * T) + ' м', px(T * .5), py(A.v0 / 2), { b: 700, s: 15 }); if (A.a > .9) text(c, f(A.a * T * T / 2) + ' м', px(T * .7), py(A.v0 + A.a * T * .3), { b: 700, s: 15 }); }
+    },
+  };
+  // Әр бағана бір секундтағы жол, текшесінің биіктігі a/2 метр: 1, 3, 5, 7 текше
+  L.odd = {
+    end: () => 4, at: (p, t) => ({ x: p.a * t * t / 2 }), sliders: [['a', 'Үдеу', 1, 6, 1, 'м/с²']],
+    read: (p) => [1, 2, 3, 4].map((i) => [`${i}-секунд`, p.a / 2 * (2 * i - 1), 'м']),
+    draw(s) {
+      const { c, W, H, t, A } = s, y = 60, m = 28, X = (v) => m + v / 50 * (W - 2 * m); axis(c, W, y, [0, 50], [[this.at(A, t).x, 0]]);
+      const top = 112, y0 = H - 30, k = (y0 - top) / 21, w = min(92, (W - 60) / 4 - 12), x0 = (W - 4 * w - 36) / 2;
+      line(c, [[x0 - 12, y0], [x0 + 4 * w + 48, y0]], 2.5);
+      for (let i = 0; i < 4; i++) {
+        const x = x0 + i * (w + 12), d = max(0, this.at(A, min(t, i + 1)).x - this.at(A, i).x), h = A.a / 2;
+        for (let j = 0; j < 2 * i + 1 && d > j * h; j++) { const g = min(h, d - j * h); c.fillStyle = i === 3 ? 'rgba(255,201,74,.85)' : 'rgba(98,227,232,.5)'; c.fillRect(x, y0 - (j * h + g) * k + 1, w, max(1, g * k - 2)); }
+        text(c, `${i + 1}-секунд`, x + w / 2, y0 + 16, { s: 13 }); if (t > i + .98) { dot(c, X(this.at(A, i + 1).x), y, 5, WHITE); text(c, f(h * (2 * i + 1)) + ' м', x + w / 2, y0 - d * k - 13, { b: 700, c: i === 3 ? MAIN : INK }); }
+      }
+      const x = x0 + 3 * (w + 12); line(c, [[x - 8, y0 - A.aim * k], [x + w + 8, y0 - A.aim * k]], 3, WHITE, [3, 8]); if (abs(this.at(A, 4).x - this.at(A, 3).x - A.aim) > .1 || t < 4) text(c, f(A.aim) + ' м', x + w / 2, y0 - A.aim * k - 13, { s: 13 });
+    },
+  };
+  L.xa = {
+    end: (p) => p.T, at: (p, t) => ({ x: p.x0 + p.v0 * t + p.a * t * t / 2 }), sliders: [['v0', 'Бастапқы жылдамдық', -2, 10, 1, 'м/с'], ['a', 'Үдеу', -4, 4, 1, 'м/с²']],
+    read: (p) => [['v₀', p.v0, 'м/с'], ['a', p.a, 'м/с²']],
+    eq(p) { const z = (k, w) => (k ? ` ${k < 0 ? '−' : '+'} ${abs(k) === 1 ? '' : f(abs(k))}${w}` : ''); return `x = ${f(p.x0)}${z(p.v0, 't')}${z(p.a / 2, 't²')}`; },
+    draw(s) {
+      const { c, W, t, A } = s, cur = (p, T) => { const r = []; for (let i = 0; i <= 48; i++) r.push([T * i / 48, this.at(p, T * i / 48).x]); return r; };
+      axis(c, W, 56, A.R, [[this.at(A, t).x, 0]]); text(c, this.eq(A), W / 2 + 10, 102, { b: 700, s: 17, c: MAIN });
+      track(s, null, A.T, A.R, [{ pts: cur(A.aim, A.T), col: WHITE, dash: [2, 10], w: 5 }, { pts: cur(A, max(t, .01)), col: MAIN }]);
+    },
+  };
+
   /* ---------- «Бастау» сабақтары: бір секундтағы метр, ауданы жолға тең тіктөртбұрыш ---------- */
   L.unit = {
     end: () => 1, at: (p, t) => ({ x: p.v / 3.6 * min(t, 1) }), sliders: [['v', 'Спидометр', 9, 108, 9, 'км/сағ']],
@@ -383,7 +427,7 @@
     if (o.free && lab.free) { S.B = lab.free(S.A); S.la = 'нақты көлік'; S.lb = lab.fl; }
     sliders(); readout(); paint();
     const ro = new ResizeObserver(() => { if (cv.isConnected) paint(); else ro.disconnect(); }); ro.observe(cv);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(paint); if (document.fonts.load) Promise.all([600, 700].map((w) => document.fonts.load(`${w} 14px "Groowin Math"`, 'v'))).then(paint, () => {}); }
     if (calm) { S.t = T(); paint(); if (o.done) o.done(); } else if (o.auto !== false) set(true);
     return { stop() { dead = true; set(false); ro.disconnect(); }, state: S };
   }
