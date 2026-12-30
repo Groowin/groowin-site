@@ -7,8 +7,12 @@
   const { stations, Stage, map, fmt, world, sticker, STICKERS, sound: snd } = window.UBT;
   const app = document.getElementById('app'), $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { calm, move } = window.UBT;
   const ALL = window.UBT.all = stations.flatMap((s) => s.tasks.map((t) => ({ s, t }))), base = window.UBT.base, byId = Object.fromEntries([...ALL, ...base.tasks.map((t) => ({ s: base, t }))].map((x) => [x.t.id, x]));
+
+  // Бөлімдер: әр аялдаманың sec белгісі бар (жоғы кинематика). Карта мен тест тек кинематиканікі
+  const SECS = [['kin', 'Кинематика'], ['dyn', 'Динамика']].map(([id, n]) => ({ id, n, l: stations.filter((s) => (s.sec || 'kin') === id) })).filter((x) => x.l.length), kin = SECS[0].l;
+  const secOf = (s) => SECS.find((x) => x.l.includes(s)), sceneOf = (s) => (s.scene != null ? s.scene : kin.indexOf(s) + 1);
 
   /* ---------- Формула: $…$ ішіндегі қысқа жазу → HTML ---------- */
   function tex(s) {
@@ -63,7 +67,7 @@
   const group = (s, g) => s.tasks.filter((t) => t.g === g).sort((a, b) => a.lvl - b.lvl);
   const held = (s, g) => mastered(group(s, g)) >= Math.ceil(group(s, g).length * .75);
   const passed = (s) => s.groups.filter((_, g) => held(s, g)).length >= 3;
-  const current = () => { const i = stations.findIndex((s) => !passed(s)); return i < 0 ? stations.length : i; };
+  const current = () => { const i = kin.findIndex((s) => !passed(s)); return i < 0 ? kin.length : i; }; // картадағы жұлдыздың орны
   const nextGroup = (s) => { const g = s.groups.findIndex((_, i) => !held(s, i)); return g < 0 ? 5 : g; };
   // Жаңа стикерлер: бір алынғаны қайта жоғалмайды
   function award() {
@@ -108,27 +112,39 @@
   let ballAt = null, homeY = 0, seenM = null;
   // Картаның алдындағы кіріспе: бірлік пен формула
   const start = () => { const k = base.groups.filter((_, g) => held(base, g)).length; return `<a class="v-door" href="#/u/base"><span class="th fx" aria-hidden="true">${T('$v={s//t}$')}</span><span><b>Бірлік пен формула</b><small>${k ? `${k} / ${base.groups.length} сабақ бітті` : 'осыдан баста, 2 сабақ'}</small></span>${svg('next')}</a>`; };
+  /* Профиль: аты, суреті, нәтижесі. Әлі есеп шығармаған адамға нөлдер көрсетілмейді */
+  const first = () => { const u = window.Groowin && window.Groowin.user; return (u && String(u.name || '').trim().split(/\s+/)[0]) || 'Оқушы'; };
+  const face = () => { const u = window.Groowin && window.Groowin.user, src = u && /^https:\/\//.test(u.avatar || '') ? u.avatar : ''; return `<span class="face" aria-hidden="true"><b>${esc(first()[0].toUpperCase())}</b>${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`; };
+  const streak = () => { let k = 0; for (let i = P.log[day()] ? 0 : 1; P.log[plus(-i)]; i++) k++; return k; };
+  function who() {
+    const l = Object.values(P.log), n = l.reduce((a, x) => a + (x.n || 0), 0), ok = l.reduce((a, x) => a + (x.ok || 0), 0), k = streak();
+    const st = n ? [[n, 'есеп шығардың'], [Math.round(ok / n * 100) + '%', 'дұрыс жауап'], ...(k > 1 ? [[k, 'күн қатарынан']] : [])] : [];
+    return `<div class="who"><a class="who-a" href="#/me" aria-label="Менің жолым">${face()}<b>${esc(first())}</b>${svg('next')}</a>${st.length ? `<p class="who-n">${st.map(([a, b]) => `<span><b>${a}</b>${b}</span>`).join('')}</p>` : ''}<p class="who-s">${SECS.map((x) => { const t = x.l.flatMap((s) => s.tasks), m = mastered(t); return `<button type="button" data-to="${x.id}"><span>${x.n}</span><i style="--k:${m / t.length * 100}%"></i><span class="sr">${m} / ${t.length} есеп</span></button>`; }).join('')}</p></div>`;
+  }
+  // Картасыз бөлім: екі аялдама, әрқайсысында бес сабақ, бәрі бірден көрініп тұрады
+  const sect = (x) => { const t = x.l.flatMap((s) => s.tasks); return `<section class="sec" id="${x.id}" aria-label="${x.n}"><div class="head"><h2>${x.n}</h2><p>${mastered(t)} / ${t.length} есеп</p></div><div class="sec-l">${x.l.map((s) => `<div class="sec-c" style="--c:${s.color}"><a class="sec-h" href="#/u/${s.id}"><span class="st-box${P.stk[s.stk] ? ' own' : ''}" data-stk="${s.stk}">${sticker(s.stk)}</span><span><b>${esc(s.name)}</b><small>${mastered(s.tasks)} / ${s.tasks.length} есеп</small></span></a>${sabaq.rows(s)}</div>`).join('')}</div></section>`; };
+  const kinT = kin.flatMap((s) => s.tasks), kinN = kinT.length, kinM = () => mastered(kinT);
   function home() {
-    const cur = current(), was = stations.find((s) => s.id === P.last && !passed(s)), names = [...stations.map((s) => s.name), 'Кинематика тесті'], d = due().length, started = ALL.some((x) => P.q[x.t.id]), first = !started && sabaq.next(base) != null, s0 = was || (started ? stations[cur] : stations.find((s) => sabaq.has(s))) || stations[cur];
+    const cur = current(), was = stations.find((s) => s.id === P.last && !passed(s)), names = [...kin.map((s) => s.name), 'Кинематика тесті'], d = due().length, started = ALL.some((x) => P.q[x.t.id]), first = !started && sabaq.next(base) != null, s0 = was || (started ? kin[cur] || (P.test && stations.find((s) => !passed(s))) : stations.find((s) => sabaq.has(s)));
     const go = first ? { h: '#/u/base/next', n: base.groups[sabaq.next(base)] } : s0 ? { h: sabaq.has(s0) ? `#/u/${s0.id}/next` : '#/t/' + s0.id + (P.seen[s0.id] ? '/2/' + nextGroup(s0) : ''), n: s0.name } : { h: '#/test', n: 'Кинематика тесті' };
     document.title = 'ҰБТ физика';
     app.className = 'home';
-    app.innerHTML = `<section class="hero"><header class="top">${fromHub ? '<a class="round" href="/Groowin-hub/" aria-label="Хабқа қайту">' + svg('back') + '</a>' : ''}<b>ҰБТ физика</b>${AUTHOR}${snd.button()}<a class="round" href="#/me" aria-label="Менің жолым${d ? ', қайталайтын есеп: ' + d : ''}">${svg('me')}${d ? `<em>${d}</em>` : ''}</a></header>
+    app.innerHTML = `<section class="hero"><header class="top">${fromHub ? '<a class="round" href="/Groowin-hub/" aria-label="Хабқа қайту">' + svg('back') + '</a>' : ''}<b>ҰБТ физика</b>${AUTHOR}${snd.button()}</header>
       <div class="say"><h1>Физика жолы</h1></div>
       <div class="pile" aria-hidden="true"><span>${sticker('tulpar')}</span><span>${sticker('saqa')}</span><span>${sticker('alma')}</span></div>
-      <div class="cta"><a class="btn" href="${go.h}">${started ? 'Жалғастыру' : 'Жолға шығу'}<span>${esc(go.n)}</span></a><div class="lks">${d ? lk('redo', 'Қайталайтын есеп', 'href="#/due"', d) : ''}${lk('rocket', 'Зымыран ұшыру', 'href="zymyran.html"')}</div></div></section>
-      <section class="kin" aria-label="Кинематика"><div class="head"><h2>Кинематика</h2><p><span data-m>${seenM ?? mastered()}</span> / ${ALL.length} есеп</p></div>${start()}${film.door()}<div class="route"></div></section>
+      <div class="cta"><a class="btn" href="${go.h}">${started ? 'Жалғастыру' : 'Жолға шығу'}<span>${esc(go.n)}</span></a><div class="lks">${d ? lk('redo', 'Қайталайтын есеп', 'href="#/due"', d) : ''}${lk('rocket', 'Зымыран<span class="wd"> ұшыру</span>', 'href="zymyran.html"')}</div></div>${who()}</section>
+      <section class="kin" id="kin" aria-label="Кинематика"><div class="head"><h2>Кинематика</h2><p><span data-m>${seenM ?? kinM()}</span> / ${kinN} есеп</p></div>${start()}${film.door()}<div class="route"></div></section>${SECS.slice(1).map(sect).join('')}
       <section class="next" aria-label="Келесі бөлімдер"><h2>Келесі бөлімдер</h2><div class="sky"></div></section>`;
     let marks = [];
-    const draw = (move) => {
+    const draw = (roll) => {
       const box = $('.route'); if (!box) return;
       const W = box.clientWidth, K = map.kin(W), Kd = map.D(K.pts), done = map.D(K.pts.slice(0, K.stops[cur] + 1));
       box.style.height = K.h + 'px';
       box.innerHTML = `<svg width="${W}" height="${K.h}" aria-hidden="true"><path d="${Kd}" class="way glow"/><path d="${Kd}" class="way"/><path d="${done}" class="way glow done"/><path d="${done}" class="way done"/>${K.dots.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" class="tick"/>`).join('')}</svg>
-        ${K.nodes.map((p, i) => { const s = stations[i], k = s ? ratio(s) : P.test ? P.test.ok / P.test.n : 0, side = i === 6 ? 'l' : p[0] < W / 2 ? 'r' : 'l', own = s ? s.stk : 'orda';
-          return `<a class="node ${side}${i === cur ? ' cur' : ''}${P.stk[own] ? ' own' : ''}" href="${s ? (sabaq.has(s) ? '#/u/' : '#/t/') + s.id : '#/test'}" style="left:${p[0]}px;top:${p[1]}px;--c:${s ? s.color : '#FFD98A'};--k:${k * 360}deg"><span class="ring"></span>${sticker(own)}<span class="tag"><b>${esc(names[i])}</b><small>${s ? `${mastered(s.tasks)} / ${s.tasks.length} есеп${sabaq.has(s) ? '<br>толық сабақ' : ''}` : P.test ? `${P.test.ok} / ${P.test.n}` : '15 есеп'}</small></span></a>`; }).join('')}
+        ${K.nodes.map((p, i) => { const s = kin[i], k = s ? ratio(s) : P.test ? P.test.ok / P.test.n : 0, side = i === 6 ? 'l' : p[0] < W / 2 ? 'r' : 'l', own = s ? s.stk : 'orda';
+          return `<a class="node ${side}${i === cur ? ' cur' : ''}${P.stk[own] ? ' own' : ''}" href="${s ? (sabaq.has(s) ? '#/u/' : '#/t/') + s.id : '#/test'}" style="left:${p[0]}px;top:${p[1]}px;--c:${s ? s.color : '#FFD98A'};--k:${k * 360}deg"><span class="ring"></span><span class="st-box" data-stk="${own}">${sticker(own)}</span><span class="tag"><b>${esc(names[i])}</b><small>${s ? `${mastered(s.tasks)} / ${s.tasks.length} есеп${sabaq.has(s) ? '<br>толық сабақ' : ''}` : P.test ? `${P.test.ok} / ${P.test.n}` : '15 есеп'}</small></span></a>`; }).join('')}
         <span class="ball" aria-hidden="true">${STAR}</span>`;
-      const ball = $('.ball', box), end = K.stops[cur], from = move && !calm ? (ballAt == null ? 0 : K.stops[ballAt]) : end;
+      const ball = $('.ball', box), end = K.stops[cur], from = roll && !calm() ? (ballAt == null ? 0 : K.stops[ballAt]) : end;
       const put = (i, up) => { const p = K.pts[Math.round(i)]; ball.style.transform = `translate(${p[0]}px, ${p[1] - up * 66}px)`; };
       ballAt = cur; put(from, from === end ? 1 : 0);
       if (from !== end) { const t0 = performance.now(), T1 = Math.min(2600, 500 + Math.abs(end - from) * 9); (function tick(now) { if (!ball.isConnected) return; const q = Math.min(1, Math.max(0, now - t0) / T1), e = q < .5 ? 2 * q * q : 1 - 2 * (1 - q) ** 2; put(from + (end - from) * e, smooth(Math.max(0, q * 5 - 4))); if (q < 1) requestAnimationFrame(tick); else ball.classList.add('rest'); })(t0); } else ball.classList.add('rest');
@@ -145,9 +161,10 @@
       world.go(v, now === true); world.quiet(Math.max(0, v - 6.35) * .75); world.parallax(Math.min(1, scrollY / innerHeight) * 2);
     };
     // Санағыш: соңғы көргеннен бері меңгерілген есептер тықылдап қосылады
-    const mk = $('[data-m]'), m1 = mastered(); let stopM = () => {};
-    if (seenM != null && m1 !== seenM) { const io = 'IntersectionObserver' in window ? new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); stopM = snd.count(seenM, m1, Math.min(1, m1 / ALL.length + .2), (x) => { mk.textContent = x; }); seenM = m1; } }) : null; if (io) io.observe(mk); else { mk.textContent = m1; seenM = m1; } } else seenM = m1;
+    const mk = $('[data-m]'), m1 = kinM(); let stopM = () => {};
+    if (seenM != null && m1 !== seenM) { const io = 'IntersectionObserver' in window ? new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); stopM = snd.count(seenM, m1, Math.min(1, m1 / kinN + .2), (x) => { mk.textContent = x; }); seenM = m1; } }) : null; if (io) io.observe(mk); else { mk.textContent = m1; seenM = m1; } } else seenM = m1;
     world.quiet(0); draw(true);
+    app.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => $('#' + b.dataset.to).scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); });
     let w0 = innerWidth; const rs = () => { if (innerWidth !== w0) { w0 = innerWidth; draw(); } };
     addEventListener('resize', rs); addEventListener('scroll', scene, { passive: true });
     scrollTo(0, homeY); scene(true);
@@ -158,24 +175,26 @@
   const TABS = ['Тәжірибе', 'Ереже', 'Есептер'];
   // Сабағы бар аялдамада алдында «Сабақ» бетбелгісі тұрады (tab = -1), видеонікі tab = 'v'
   const tabsOf = (s, tab) => s === base ? '' : `<nav class="tabs" aria-label="Аялдама бөлімдері">${sabaq.has(s) ? `<a href="#/u/${s.id}"${tab === -1 ? ' aria-current="page"' : ''}>Сабақ</a>` : ''}${TABS.map((t, i) => `<a href="#/t/${s.id}/${i}"${i === tab ? ' aria-current="page"' : ''}>${t}</a>${i ? '' : `<a href="#/v/${s.id}"${tab === 'v' ? ' aria-current="page"' : ''}>Видео</a>`}`).join('')}</nav>`;
+  // Аялдаманың мұқабасы: стикері, меңгерілген есебі. Сабақтар тізімі мен есеп топтарында бірдей
+  const cover = (s) => { if (!s.stk) return `<div class="rule"><span class="f">${T('$v = {s//t}$')}</span></div><p class="big">${mastered(s.tasks)}<small>/ ${s.tasks.length}</small></p><p class="q">Есеп шығарудың алдындағы екі сабақ.</p>`; const own = P.stk[s.stk], nm = `«${STICKERS[s.stk].name}» стикері сенікі.`; return `<div class="show${own ? ' own' : ''}" data-stk="${s.stk}">${sticker(s.stk)}</div><p class="big">${mastered(s.tasks)}<small>/ ${s.tasks.length}</small></p><p class="q">${own ? nm : `Үш топты меңгерсең, ${nm}`}</p>`; };
   function station(s, tab, g) {
-    const no = stations.indexOf(s); world.go(no + 1); world.quiet(tab ? 1 : .68);
+    const sec = secOf(s).l; world.go(sceneOf(s)); world.quiet(tab ? 1 : .68);
     document.title = s.name + ' | ҰБТ физика';
     P.last = s.id; const tabs = tabsOf(s, tab);
     app.className = 'st'; app.style.setProperty('--c', s.color);
     if (tab === 2 && g != null) {
       // Топ не аралас жиын: араласқа алдымен меңгерілмегендер түседі
       const mix = g >= s.groups.length, rest = (t) => (P.q[t.id] && P.q[t.id].ok ? 1 : 0), sh = rng(Date.now() % 1e9).shuffle;
-      const items = mix ? sh(s.tasks).sort((a, b) => rest(a) - rest(b)).slice(0, 10).sort((a, b) => a.lvl - b.lvl) : group(s, g), up = stations[no + 1];
-      const next = !mix ? (g + 1 < s.groups.length ? { h: `#/t/${s.id}/2/${g + 1}`, n: s.groups[g + 1] } : { h: `#/t/${s.id}/2/5`, n: 'Аралас' }) : up ? { h: '#/t/' + up.id, n: up.name } : { h: '#/test', n: 'Кинематика тесті' };
-      quiz({ title: mix ? 'Аралас' : s.groups[g], items: items.map((t) => ({ t, s })), next, back: `#/t/${s.id}/2`, no }); return;
+      const items = mix ? sh(s.tasks).sort((a, b) => rest(a) - rest(b)).slice(0, 10).sort((a, b) => a.lvl - b.lvl) : group(s, g), up = sec[sec.indexOf(s) + 1];
+      const next = !mix ? (g + 1 < s.groups.length ? { h: `#/t/${s.id}/2/${g + 1}`, n: s.groups[g + 1] } : { h: `#/t/${s.id}/2/5`, n: 'Аралас' }) : up ? { h: (sabaq.has(up) ? '#/u/' : '#/t/') + up.id, n: up.name } : sec === kin ? { h: '#/test', n: 'Кинематика тесті' } : { h: '#/', n: 'басты бет' };
+      quiz({ title: mix ? 'Аралас' : s.groups[g], items: items.map((t) => ({ t, s })), next, back: `#/t/${s.id}/2`, of: s }); return;
     }
     app.innerHTML = bar(s.name) + `<div class="split"><section class="stage"></section><section class="sheet">${tabs}<div class="body"></div></section></div>`;
     const st = $('.stage'), body = $('.body');
     if (tab === 2) {
-      const m = mastered(s.tasks), ng = nextGroup(s), own = P.stk[s.stk];
+      const ng = nextGroup(s);
       st.classList.add('cover');
-      st.innerHTML = `<div class="show${own ? ' own' : ''}">${sticker(s.stk)}</div><p class="big">${m}<small>/ ${s.tasks.length}</small></p><p class="q">${own ? `«${STICKERS[s.stk].name}» стикері сенікі.` : `Үш топты меңгерсең, «${STICKERS[s.stk].name}» стикері сенікі.`}</p>`;
+      st.innerHTML = cover(s);
       const row = (h, n, l, cur) => `<li><a href="${h}"${cur ? ' class="cur"' : ''}><span><b>${esc(n)}</b>${l ? `<span class="beads">${l.map((t) => { const q = P.q[t.id]; return `<i class="${q ? (q.ok ? 'ok' : 'no') : ''}"></i>`; }).join('')}</span><span class="sr">${mastered(l)} / ${l.length}</span>` : '<small>Осы аялдаманың 10 есебі</small>'}</span>${svg('next')}</a></li>`;
       body.innerHTML = `<h2>Есеп топтары</h2><ul class="sets">${s.groups.map((n, i) => row(`#/t/${s.id}/2/${i}`, n, group(s, i), i === ng)).join('')}${row(`#/t/${s.id}/2/5`, 'Аралас', null, ng === 5)}</ul>`;
       return;
@@ -203,7 +222,7 @@
         const i = +b.dataset.i; st.classList.remove('wait');
         body.querySelectorAll('.opt').forEach((x) => { x.disabled = true; }); b.classList.add('sel');
         body.insertAdjacentHTML('beforeend', '<p class="hint">Тәжірибе жүріп жатыр…</p>');
-        if (innerWidth < 900) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+        if (innerWidth < 900) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
         let once = false;
         lab(st, { ...both, done: () => {
           if (once || !body.isConnected) return; once = true;
@@ -211,7 +230,7 @@
           body.querySelectorAll('.opt').forEach((x, j) => { if (j === p.right) x.classList.add('good'); else if (j === i) x.classList.add('bad'); });
           $('.hint', body).outerHTML = `<div class="fb ${i === p.right ? 'good' : 'bad'}" role="status"><b>${i === p.right ? 'Болжамың дұрыс' : 'Болжамың басқаша шықты'}</b><p>${T(p.say)}</p></div><div class="row"><button type="button" class="btn" data-free>Өзің өзгертіп көр</button>${lk('rule', 'Ережеге өту', `href="#/t/${s.id}/1"`)}</div>`;
           $('[data-free]').onclick = free;
-          $('.fb', body).scrollIntoView({ block: innerWidth < 900 ? 'center' : 'nearest', behavior: calm ? 'auto' : 'smooth' });
+          $('.fb', body).scrollIntoView({ block: innerWidth < 900 ? 'center' : 'nearest', behavior: calm() ? 'auto' : 'smooth' });
         } });
       };
     };
@@ -227,10 +246,10 @@
   const SLIDE = ['.qq', '.opts, .mts']; // түсіндірме шыққанда сұрақ жоғары баяу жылжиды (сыймаса, жауаптар да)
   function quiz(o) {
     const seed0 = Date.now() % 1e9, Q = o.items.map((x, i) => ({ ...x, q: build(x.t, seed0 + i * 101), sel: null, done: false, ok: false }));
-    let at = 0, far = 0, review = false; const t0 = Date.now(); let clock = 0; world.quiet(1); if (o.no != null) world.go(o.no + 1);
+    let at = 0, far = 0, review = false; const t0 = Date.now(); let clock = 0; world.quiet(1); if (o.of) world.go(sceneOf(o.of));
     app.className = 'st'; if (o.color) app.style.setProperty('--c', o.color);
-    app.innerHTML = bar(o.title, o.exam ? '<output class="clock">0:00</output>' : '', o.back) + `<div class="split flat"><section class="stage ask"></section><section class="sheet">${o.tabs || ''}<div class="body"></div></section></div>`;
-    const own = o.no != null && stations[o.no] ? stations[o.no].stk : ''; if (own) $('.bar h1').insertAdjacentHTML('beforebegin', `<span class="mark" aria-hidden="true">${sticker(own)}</span>`); // аялдаманың белгісі, дұрыс жауапта бір секіреді
+    app.innerHTML = bar(o.title, o.exam ? '<output class="clock">0:00</output>' : '', o.back) + `<div class="split flat">${o.tabs || ''}<section class="stage ask"></section><section class="sheet"><div class="body"></div></section></div>`;
+    const own = o.of ? o.of.stk : ''; if (own) $('.bar h1').insertAdjacentHTML('beforebegin', `<span class="mark" data-stk="${own}" aria-hidden="true">${sticker(own)}</span>`); // аялдаманың белгісі, дұрыс жауапта бір секіреді
     const st = $('.stage'), body = $('.body'), flat = (on) => st.parentNode.classList.toggle('flat', on); // Компьютерде: сұрақ үстінде, жауаптар астында
     const mm = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
     if (o.exam) { clock = setInterval(() => { const c = $('.clock'); if (c) c.textContent = mm(Date.now() - t0); }, 1000); leave = () => clearInterval(clock); }
@@ -245,7 +264,7 @@
     function paint() {
       const z = Q[at], q = z.q, known = z.done && (!o.exam || review);
       if (stage) lab(null); flat(true);
-      app.style.setProperty('--c', o.color || z.s.color); if (o.no == null && !o.exam) world.go(stations.indexOf(z.s) + 1);
+      app.style.setProperty('--c', o.color || z.s.color); if (!o.of && !o.exam) world.go(sceneOf(z.s));
       st.innerHTML = `${dots()}<div class="qq">${o.exam || o.mix ? `<p class="from">${esc(z.s.name)}</p>` : ''}<div class="tx">${task(q.q)}</div>${q.graph ? graph(q.graph) : ''}${q.table ? table(q.table) : ''}</div><div class="lab" hidden></div>`;
       let h = '';
       if (q.type === 'match') {
@@ -272,9 +291,9 @@
       const g = w && e.ghost ? (e.tag || num ? e.ghost(num) : null) : z.ok && e.tag ? e.ghost(null) : null, sp = num && e.stamp ? e.stamp(num) : null;
       el.hidden = false; st.classList.add('live'); flat(false); const sb = $('[data-see]', body); if (sb) sb.remove();
       lab(el, { lab: e.lab, p: e.p, ghost: g, stamp: sp, la: w && !e.tag ? 'дұрысы' : 'есептегі дене', lb: e.tag || 'сенің жауабың', alt: q.q.replace(/\$/g, '') });
-      el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+      el.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
     }
-    function go(i) { world.quiet(1); at = i; far = Math.max(far, i); st.classList.remove('live'); st.parentNode.classList.remove('solo'); paint(); scrollTo(0, 0); }
+    function go(i) { const dir = Math.sign(i - at); world.quiet(1); at = i; far = Math.max(far, i); st.classList.remove('live'); st.parentNode.classList.remove('solo'); paint(); scrollTo(0, 0); move.slide(app, dir); }
     function finish() {
       clearInterval(clock); if (stage) lab(null);
       if (o.exam && !review) { Q.forEach((z) => { judge(z); record(z.t.id, z.ok); }); P.test = { ok: Q.filter((z) => z.ok).length, n: Q.length, at: day() }; save(); o.time = Date.now() - t0; review = true; far = Q.length - 1; }
@@ -297,11 +316,11 @@
       if (d.go != null) { go(+d.go); return; }
       if (d.redo != null) { const bad = Q.filter((x) => !x.ok).map((x) => ({ t: x.t, s: x.s })); quiz({ ...o, exam: false, mix: o.exam || o.mix, items: bad }); scrollTo(0, 0); return; }
       if (d.see != null) { see(z); return; }
-      if (d.sol != null) { const s = $('.sol', body), on = s.hidden; s.hidden = !on; b.setAttribute('aria-expanded', on); if (on) s.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); return; }
+      if (d.sol != null) { const s = $('.sol', body), on = s.hidden; s.hidden = !on; b.setAttribute('aria-expanded', on); if (on) s.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); return; }
       if (d.help != null) { sabaq.help(z.s, z.t.g, z.done ? null : z.q); return; }
       if (d.film != null) { film.dialog(z.s, z.t.g); return; }
       if (d.next != null) { if (at < Q.length - 1) go(at + 1); else finish(); return; }
-      if (d.check != null) { const y0 = !calm ? SLIDE.map((q) => { const e = $(q, app); return e ? e.getBoundingClientRect().top : 0; }) : null; judge(z); record(z.t.id, z.ok); paint(); if (y0) SLIDE.forEach((q, i) => { const e = $(q, app), dy = e ? y0[i] - e.getBoundingClientRect().top : 0; if (dy && e.animate) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }); snd.play(z.ok ? 'good' : 'bad'); if (z.ok) { world.pulse(); const m = $('.mark'); if (m) { m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); } } const f = $('.pop', body) ? $('.opts', body) : $('.fb', body); if (f) f.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); return; }
+      if (d.check != null) { const y0 = !calm() ? SLIDE.map((q) => { const e = $(q, app); return e ? e.getBoundingClientRect().top : 0; }) : null; judge(z); record(z.t.id, z.ok); paint(); if (y0) SLIDE.forEach((q, i) => { const e = $(q, app), dy = e ? y0[i] - e.getBoundingClientRect().top : 0; if (dy && e.animate) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }); snd.play(z.ok ? 'good' : 'bad'); if (z.ok) { world.pulse(); move.star($('.opt.good > i', body), $('.dots .at', st)); const m = $('.mark'); if (m) { m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); } } const f = $('.pop', body) ? $('.opts', body) : $('.fb', body); if (f) f.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); return; }
       if (d.i != null && b.classList.contains('opt')) { const i = +d.i; if (z.q.type === 'many') { const l = z.sel || []; z.sel = l.includes(i) ? l.filter((x) => x !== i) : [...l, i]; if (!z.sel.length) z.sel = null; } else z.sel = i; }
       else if (d.m) { const [i, j] = d.m.split(',').map(Number); z.sel = [...(z.sel || z.q.left.map(() => null))]; z.sel[i] = j; } else return;
       const key = d.i != null ? `[data-i="${d.i}"]` : `[data-m="${d.m}"]`; paint(); const f = $(key, body); if (f) f.focus({ preventScroll: true });
@@ -324,13 +343,13 @@
 
   function test() {
     document.title = 'Кинематика тесті | ҰБТ физика';
-    world.go(6.35, true); const r = rng(Date.now() % 1e9), n = [2, 3, 3, 3, 2, 2];
-    const items = r.shuffle(stations.flatMap((s, i) => r.shuffle(s.tasks).slice(0, n[i]).map((t) => ({ t, s })))).sort((a, b) => a.t.lvl - b.t.lvl);
+    world.go(6.35, true); const r = rng(Date.now() % 1e9), n = [2, 3, 3, 3, 2, 2]; // тек кинематика
+    const items = r.shuffle(kin.flatMap((s, i) => r.shuffle(s.tasks).slice(0, n[i]).map((t) => ({ t, s })))).sort((a, b) => a.t.lvl - b.t.lvl);
     quiz({ title: 'Кинематика тесті', exam: true, items, color: '#FFD98A' });
   }
   function repeat() {
     const l = due().length ? due() : book();
-    if (!l.length) { location.replace('#/me'); return; }
+    if (!l.length) { location.replace('#/me'); return false; }
     document.title = 'Қате дәптері | ҰБТ физика';
     quiz({ title: 'Қате дәптері', mix: true, items: l.map((q) => byId[q.id]), back: '#/me' });
   }
@@ -346,16 +365,17 @@
       const pts = [[0, 0], ...days.map((x) => [D0(x) + 1, P.log[x].m || 0])], last = pts.at(-1), wk = pts.filter((p) => p[0] >= last[0] - 7)[0], v = (last[1] - wk[1]) / Math.max(1, last[0] - wk[0]), left = v > 0 ? Math.ceil((N - last[1]) / v) : null;
       const X = Math.max(7, last[0] + Math.min(left ?? 3, 14)), W = 360, H = 250, px = (x) => 34 + x / X * (W - 50), py = (y) => H - 34 - y / N * (H - 60);
       const e = left != null ? [Math.min(X, last[0] + left), Math.min(N, last[1] + v * (X - last[0]))] : null;
-      g = `<svg class="graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Меңгерген есептер саны күн бойынша"><path d="M34 ${py(N)}H${W - 10}" class="gl"/><text x="${W - 10}" y="${py(N) - 8}" text-anchor="end">кинематика толық, ${N} есеп</text><path d="M34 14V${H - 34}H${W - 8}" class="ax"/><text x="${W - 8}" y="${H - 12}" text-anchor="end">күн</text>
+      g = `<svg class="graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Меңгерген есептер саны күн бойынша"><path d="M34 ${py(N)}H${W - 10}" class="gl"/><text x="${W - 10}" y="${py(N) - 8}" text-anchor="end">барлығы ${N} есеп</text><path d="M34 14V${H - 34}H${W - 8}" class="ax"/><text x="${W - 8}" y="${H - 12}" text-anchor="end">күн</text>
         ${e ? `<path d="M${px(last[0])} ${py(last[1])}L${px(e[0])} ${py(e[1])}" class="ln next"/>` : ''}<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${px(p[0])} ${py(p[1])}`).join('')}" class="ln"/><circle cx="${px(last[0])}" cy="${py(last[1])}" r="10" class="me"/></svg>`;
-      say = m >= N ? 'Кинематиканы толық меңгердің.' : left == null ? 'Соңғы күндері нүктең орнында тұр.' : days.length < 2 ? 'Ертең тағы шығарсаң, жылдамдығың дәлірек көрінеді.' : `Жылдамдығың: күніне ${fmt(v)} есеп. Осы қарқынмен кинематика ${left} күнде бітеді.`;
+      say = m >= N ? 'Барлық есепті меңгердің.' : left == null ? 'Соңғы күндері нүктең орнында тұр.' : days.length < 2 ? 'Ертең тағы шығарсаң, жылдамдығың дәлірек көрінеді.' : `Жылдамдығың: күніне ${fmt(v)} есеп. Осы қарқынмен ${left} күнде бәрін бітіресің.`;
     }
-    app.innerHTML = bar('Менің жолым') + `<div class="split"><section class="stage ask"><div class="qq"><p class="big">${m}<small>/ ${N}</small></p>${g}<p class="q">${say}</p></div></section><section class="sheet"><div class="body"><h2>Стикерлер</h2><ul class="album">${Object.keys(STICKERS).map((k) => { const x = STICKERS[k], s = stations.find((y) => y.stk === k), own = P.stk[k]; return `<li class="${own ? 'own' : ''}">${sticker(k)}<b>${x.name}</b><small>${own ? 'сенікі' : s ? esc(s.name) : k === 'orda' ? 'тестте 10 дұрыс' : x.at + ' есеп'}</small></li>`; }).join('')}</ul><div class="book"><h2>Қате дәптері</h2>
+    app.innerHTML = bar('Менің жолым') + `<div class="split"><section class="stage ask"><div class="me-top">${face()}<b>${esc(first())}</b><button type="button" class="sw" role="switch" aria-checked="${!move.off}" data-calm><span>Анимация</span><i></i></button></div><div class="qq"><p class="big">${m}<small>/ ${N}</small></p>${g}<p class="q">${say}</p></div></section><section class="sheet"><div class="body"><h2>Стикерлер</h2><ul class="album">${Object.keys(STICKERS).map((k) => { const x = STICKERS[k], s = stations.find((y) => y.stk === k), own = P.stk[k]; return `<li class="${own ? 'own' : ''}">${sticker(k)}<b>${x.name}</b><small>${own ? 'сенікі' : s ? esc(s.name) : k === 'orda' ? 'тестте 10 дұрыс' : x.at + ' есеп'}</small></li>`; }).join('')}</ul><div class="book"><h2>Қате дәптері</h2>
       ${b.length ? `<p class="lead">Қате кеткен есеп 1, 3 және 7 күннен кейін басқа сандармен қайта келеді.</p><ul class="nb">${[base, ...stations].map((s) => { const l = b.filter((q) => byId[q.id].s === s); return l.length ? `<li style="--n:${s.color}"><i></i><b>${esc(s.name)}</b><span>${l.length}</span></li>` : ''; }).join('')}</ul><a class="btn" href="#/due">${d.length ? 'Бүгінгісін шығару: ' + d.length : 'Қазір қайталау'}</a>` : '<p class="lead">Әзірге бос. Қате кеткен есептер осында жиналады.</p><a class="btn" href="#/">Картаға</a>'}</div></div></section></div>`; foot($('.book'));
+    $('[data-calm]').onclick = (e) => { const b = e.currentTarget, on = b.getAttribute('aria-checked') !== 'true'; move.set(!on); b.setAttribute('aria-checked', on); world.quiet(1); };
   }
 
-  const film = window.UBT.film({ app, $, T, esc, bar, svg, world, save, prog: () => P, calm, stations, tabs: tabsOf, lk, foot });
-  const sabaq = window.UBT.sabaq({ app, $, T, task, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, stations, rng, snd, tabs: tabsOf, film, lk, foot, bye: (f) => { leave = f; } });
+  const film = window.UBT.film({ app, $, T, esc, bar, svg, world, save, prog: () => P, calm, sceneOf, SECS, tabs: tabsOf, lk, foot });
+  const sabaq = window.UBT.sabaq({ app, $, T, task, esc, bar, svg, lab, graph, world, save, prog: () => P, held, group, quiz, calm, move, sceneOf, cover, rng, snd, tabs: tabsOf, film, lk, foot, bye: (f) => { leave = f; } });
 
   /* ---------- Бағыт және есік ---------- */
   // Ашық тұрған қойынды ескі нұсқада қалып қоймасын: жаңасы шықса, келесі бетке өткенде өзі жаңарады
@@ -363,16 +383,27 @@
   const peek = () => { if (!MINE || document.hidden || Date.now() - asked < 6e4) return; asked = Date.now(); fetch('index.html', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((t) => { newer = +(/app\.js\?v=(\d+)/.exec(t) || [])[1] || 0; }).catch(() => {}); };
   const renew = () => { if (newer <= MINE) return false; try { if (sessionStorage.getItem('ubt-v') === String(newer)) return false; sessionStorage.setItem('ubt-v', newer); } catch (e) { return false; } location.replace(location.pathname + '?v=' + newer + location.hash); return true; };
   document.addEventListener('visibilitychange', peek);
-  function route() {
+  // Ауысу бағыты: тереңге не алға кірсе 1, қайтса -1. Сабақ қадамында алтын жұлдыз ескі қадамнан жаңасына ұшады
+  let was = null;
+  const spot = () => { const [, a, b, c, e] = location.hash.split('/'); return { a: a || '', b, c, e, deep: !a ? 0 : (a === 'u' && c) || (a === 't' && e) ? 2 : a === 't' || a === 'u' || (a === 'v' && b) ? 1 : .5, tab: a === 'u' ? 0 : a === 'v' ? 2 : c === '1' ? 3 : c === '2' ? 4 : 1 }; };
+  function shift(from, land, hadStep) {
+    const to = was = spot(); if (!from) return; const step = $('.rail [aria-current] i', app), step0 = step && hadStep != null ? app.querySelectorAll('.rail i')[hadStep] : null, k = step ? [...app.querySelectorAll('.rail i')].indexOf(step) : -1;
+    const dir = step0 && k !== hadStep ? Math.sign(k - hadStep) : to.deep !== from.deep ? Math.sign(to.deep - from.deep) : to.deep === 1 && to.b === from.b ? Math.sign(to.tab - from.tab) : +(to.c || 0) < +(from.c || 0) ? -1 : 1;
+    if (to.a) move.slide(app, dir); if (step0 && step0 !== step) move.star(step0, step);
+    const s = stations.find((x) => x.id === (to.b || from.b)); if (s) land(s.stk);
+  }
+  function route(ev) {
     if (renew()) return; peek();
+    const from = ev === true ? null : was, land = move.grab(app), at = $('.rail [aria-current]', app), hadStep = at && from && from.a === 'u' ? [...at.parentNode.children].indexOf(at) : null, same = () => from && spot().b === from.b && spot().c === from.c;
     if (leave) { leave(); leave = null; }
     if (stage) { stage.stop(); stage = null; }
     app.onclick = null; onkey = null; app.removeAttribute('style');
     const [, a, b, c, e] = location.hash.split('/'), s = stations.find((x) => x.id === b);
-    if (a === 'u' && b === base.id) { if (c === 'next' && ALL.some((x) => P.q[x.t.id])) { location.replace(base.then.h + '/next'); return; } sabaq.route(base, c, e); if (location.hash.endsWith('/next')) return; scrollTo(0, 0); app.focus({ preventScroll: true }); return; }
+    const done = () => { if (location.hash.endsWith('/next')) return; if (a) { scrollTo(0, 0); app.focus({ preventScroll: true }); } if (ev === true) was = spot(); else shift(from, land, same() ? hadStep : null); };
+    if (a === 'u' && b === base.id) { if (c === 'next' && ALL.some((x) => P.q[x.t.id])) { location.replace(base.then.h + '/next'); return; } sabaq.route(base, c, e); done(); return; }
     if (a === 't' && s) station(s, Math.min(2, Math.max(0, +c || 0)), e == null || e === '' ? null : Math.min(5, Math.max(0, +e || 0)));
-    else if (a === 'u' && s && sabaq.has(s)) { P.last = s.id; sabaq.route(s, c, e); if (location.hash.endsWith('/next')) return; } else if (a === 'v') { if (s) { P.last = s.id; leave = film.page(s, c, e); } else film.all(); } else if (a === 'test') test(); else if (a === 'due') repeat(); else if (a === 'me') me(); else { home(); return; }
-    scrollTo(0, 0); app.focus({ preventScroll: true });
+    else if (a === 'u' && s && sabaq.has(s)) { P.last = s.id; sabaq.route(s, c, e); } else if (a === 'v') { if (s) { P.last = s.id; leave = film.page(s, c, e); } else film.all(); } else if (a === 'test') test(); else if (a === 'due') { if (repeat() === false) return; } else if (a === 'me') me(); else home();
+    done();
   }
   let fromHub = false;
   try { const r = new URL(document.referrer); if (r.origin === location.origin && r.pathname.startsWith('/Groowin-hub')) sessionStorage.setItem('ubt-hub', '1'); fromHub = !!sessionStorage.getItem('ubt-hub'); } catch (e) { /* referrer жоқ */ }
@@ -394,7 +425,7 @@
     if (!location.hash && (!window.Groowin.user || fresh())) { land(); return; }
     let ok = null; try { const c = JSON.parse(localStorage.getItem('groowin-gate')); ok = c && c.ok && Date.now() - (c.at || 0) < 30 * 864e5; } catch (e) { /* рұқсат кэші жоқ */ }
     const g = window.Groowin.init('ubt'); store = window.Groowin.store;
-    document.addEventListener('groowin:app-synced', (e) => { if ((e.detail.keys || []).includes('app:ubt:progress')) { load(); if (/^#?\/?$|^#\/me/.test(location.hash)) route(); } });
+    document.addEventListener('groowin:app-synced', (e) => { if ((e.detail.keys || []).includes('app:ubt:progress')) { load(); if (/^#?\/?$|^#\/me/.test(location.hash)) route(true); } });
     const early = ok && window.Groowin.user; if (early) open(); else door('wait');
     const r = await g;
     if (r.allowed) { if (!early) open(); else if (boss()) { document.querySelectorAll('.dots button').forEach((b) => { b.disabled = false; }); const k = $('[data-skip]'); if (k) k.hidden = false; } } else if (r.user) door('closed'); else if (!window.Groowin.user) door('signin'); else if (!early) door('offline');

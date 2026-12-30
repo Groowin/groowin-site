@@ -110,7 +110,7 @@
     get roaring() { return !!eng; },
     // Сан өседі: from-нан to-ға дейін тықылдап, соңында тиын түседі. draw(x) санды жазады
     count(from, to, k, draw, ms = 900) {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { draw(to); if (from !== to) api.play('coin', k); return () => {}; }
+      if ((window.UBT.calm ? window.UBT.calm() : matchMedia('(prefers-reduced-motion: reduce)').matches) || from === to) { draw(to); if (from !== to) api.play('coin', k); return () => {}; }
       let raf = 0, t0 = 0, last = -1; const steps = min(14, Math.abs(to - from));
       const f = (now) => { t0 ||= now; const x = min(1, (now - t0) / ms), e = 1 - pow(1 - x, 2.2), s = Math.floor(e * steps); draw(Math.round(from + (to - from) * e)); if (s !== last) { last = s; if (x < 1) api.play('tick', k * (.5 + .5 * x)); } if (x < 1) raf = requestAnimationFrame(f); else api.play('coin', k); };
       raf = requestAnimationFrame(f); return () => { cancelAnimationFrame(raf); };

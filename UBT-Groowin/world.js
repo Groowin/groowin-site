@@ -152,7 +152,7 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`;
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || window.UBT_STILL;
+  const still = () => window.UBT_STILL || (window.UBT.calm ? window.UBT.calm() : matchMedia('(prefers-reduced-motion: reduce)').matches);
   let cv, gl, U = {}, scale = 1, raf = 0, last = 0, slow = 0, seen = 0, clock = 6, dead = false;
   let at = 0, to = 0, q = 0, qTo = 0, pulse = 0, par = 0, parTo = 0, m = [0, 0], mTo = [0, 0];
   const mix = (s) => { const i = Math.max(0, Math.min(N - 1, Math.floor(s))), j = Math.min(N - 1, i + 1), k = Math.max(0, Math.min(1, s - i)); return FLAT[i].map((v, x) => v + (FLAT[j][x] - v) * k); };
@@ -186,7 +186,7 @@ void main(){
   }
   const moving = () => Math.abs(to - at) > .004 || Math.abs(qTo - q) > .004 || pulse > .002;
   function loop(now) {
-    raf = 0; if (document.hidden) return;
+    raf = 0; if (document.hidden) return; if (still()) { wake(); return; }
     const dt = now - last;
     if (dt > 30) {
       // Баяу телефон: кенеп кішірейеді, сурет сол қалпы
@@ -197,7 +197,7 @@ void main(){
     }
     if (qTo < 1 || moving()) raf = requestAnimationFrame(loop); // есеп бетінде сурет тоқтайды: батарея мен назар үшін
   }
-  const wake = () => { if (still || !gl) { at = to; q = qTo; par = parTo; pulse = 0; draw(); return; } if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(loop); } };
+  const wake = () => { if (still() || !gl) { at = to; q = qTo; par = parTo; pulse = 0; draw(); return; } if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(loop); } };
 
   function init() {
     cv = document.createElement('canvas'); cv.id = 'world'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
@@ -206,7 +206,7 @@ void main(){
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); dead = true; cv.hidden = true; });
     cv.addEventListener('webglcontextrestored', () => { dead = false; try { program(); cv.hidden = false; wake(); } catch (e) { gl = null; } });
     document.addEventListener('visibilitychange', wake); addEventListener('resize', () => wake());
-    if (!still && matchMedia('(pointer: fine)').matches) addEventListener('pointermove', (e) => { mTo = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }, { passive: true });
+    if (matchMedia('(pointer: fine)').matches) addEventListener('pointermove', (e) => { if (still()) return; mTo = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }, { passive: true });
     wake();
   }
   window.UBT.world = {
@@ -214,7 +214,7 @@ void main(){
     go(s, now) { to = Math.max(0, Math.min(N - 1, s)); if (now) at = to; wake(); },
     quiet(v) { qTo = v; wake(); },
     parallax(v) { parTo = v; wake(); },
-    pulse() { if (!still) { pulse = 1; wake(); } },
+    pulse() { if (!still()) { pulse = 1; wake(); } },
     state: () => ({ at, to, q, scale, gl: !!gl, running: !!raf }),
   };
 })();

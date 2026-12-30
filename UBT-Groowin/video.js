@@ -39,7 +39,7 @@
 
   window.UBT = window.UBT || {};
   window.UBT.film = Object.assign(function (kit) {
-    const { app, $, T, esc, bar, svg, world, save, prog, calm, stations, tabs, lk, foot } = kit;
+    const { app, $, T, esc, bar, svg, world, save, prog, calm, sceneOf, SECS, tabs, lk, foot } = kit;
     const seen = (f) => !!(prog().vid || {})[f];
     const ink = (s) => T(s);
 
@@ -62,7 +62,7 @@
       const play = () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
       // play() басу ішінде бірден шақырылады (iPhone солай талап етеді), орнына дерегі келген соң барады
       const seek = (t) => { end.hidden = true; if (v.readyState >= 1) v.currentTime = t; else start = t; mark(t); };
-      const jump = (i) => { asked = true; seek(L.ch[i][0]); play(); if (innerWidth < 900) wrap.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); };
+      const jump = (i) => { asked = true; seek(L.ch[i][0]); play(); if (innerWidth < 900) wrap.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); };
       const store = () => { if (v.readyState >= 1) keep(f, v.ended || v.currentTime < 5 ? null : Math.round(v.currentTime)); };
       const done = () => { if (seen(f)) return; const P = prog(); P.vid = P.vid || {}; P.vid[f] = 1; save(); };
       speed(rate); mark(start, true);
@@ -101,7 +101,7 @@
     };
     function page(s, file, c) {
       const l = of(s.id), f = LIST[file] ? file : l.find((x) => !seen(x) && home(x) === s.id) || l.find((x) => home(x) === s.id) || l[0], L = LIST[f], nx = nextOf(f), i = c == null || c === '' ? null : Math.min(L.ch.length - 1, Math.max(0, +c || 0));
-      document.title = `${L.n}: видео | ҰБТ физика`; world.go(stations.indexOf(s) + 1); world.quiet(1); app.className = 'st'; app.style.setProperty('--c', s.color);
+      document.title = `${L.n}: видео | ҰБТ физика`; world.go(sceneOf(s)); world.quiet(1); app.className = 'st'; app.style.setProperty('--c', s.color);
       const others = l.includes(f) ? l : [f, ...l];
       app.innerHTML = bar(L.n) + `<div class="split"><section class="stage cine"><div class="film"></div></section><section class="sheet">${tabs(s, 'v')}<div class="body"><h2>Тараулар</h2><div class="slot"></div><div class="row"><a class="btn" href="${toTask(f)}">Есебін шығару</a>${nx ? `${lk('next', 'Келесі: ' + esc(LIST[nx].n), `href="${url(nx)}"`)}` : ''}</div>${others.length > 1 ? `<h2>Осы аялдаманың видеолары</h2><ul class="reel">${others.map((x) => row(x, `#/v/${s.id}/${x}`, x === f)).join('')}</ul>` : ''}<p>${lk('list', 'Барлық видео', 'href="#/v"')}</p></div></section></div>`; const r = $('.body > .row', app); foot(r); if (r.classList.contains('foot')) { const p = $('.body > p', app); r.append(p.firstElementChild); p.remove(); }
       const p = player($('.film', app), { file: f, ch: i, chaps: $('.slot', app), end: () => `<a class="btn" href="${toTask(f)}">Есебін шығару</a>${nx ? `<a class="btn alt" href="${url(nx)}">Келесі видео</a>` : ''}` });
