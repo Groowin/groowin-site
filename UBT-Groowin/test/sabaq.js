@@ -1,5 +1,5 @@
 // node test/sabaq.js [саны]: сабақ мазмұны. Әр қадамда дәл бір дұрыс нұсқа, қайталанбайтын нұсқалар, жауабы бөлек есептеумен бірдей
-const path = require('path'); global.window = globalThis; const L = (f) => require(path.join('..', f)); L('kinematika.js'); L('esep/speed.js'); L('esep/rel.js'); L('esep/acc.js'); L('esep/fall.js'); L('esep/thr.js'); L('bastau.js'); L('build.js'); L('sabaq/speed.js'); L('sabaq/rel.js'); L('sabaq/acc.js'); L('sabaq/fall.js'); L('sabaq/thr.js'); L('labs.js');
+const path = require('path'); global.window = globalThis; const L = (f) => require(path.join('..', f)); L('kinematika.js'); L('esep/speed.js'); L('esep/rel.js'); L('esep/acc.js'); L('esep/fall.js'); L('esep/thr.js'); L('esep/circ.js'); L('bastau.js'); L('build.js'); L('sabaq/speed.js'); L('sabaq/rel.js'); L('sabaq/acc.js'); L('sabaq/fall.js'); L('sabaq/thr.js'); L('sabaq/circ.js'); L('labs.js');
 const { lessons, rng, labs, stations } = window.UBT, N = +process.argv[2] || 3000; let bad = 0; const err = (...a) => { if (bad++ < 25) console.log('ҚАТЕ', ...a); };
 const eq = (a, b) => Math.abs(a - b) < 1e-6;
 // Жауапты сабақ кодына сүйенбей, есептің берілгенінен қайта шығарамыз
@@ -38,12 +38,20 @@ const own = { speed: [
   ({ l, a }) => { let lo = 0, hi = 100; for (let i = 0; i < 80; i++) { const w = (lo + hi) / 2; if (a * 2 * w / 10 < l) lo = w; else hi = w; } return lo; },
   ({ v0, a }) => { let lo = 0, hi = 100; for (let i = 0; i < 80; i++) { const t = (lo + hi) / 2; if (Math.hypot(a, 10 * t) < v0) lo = t; else hi = t; } return lo; },
   ({ a, w, x }) => { let X = 0, y = 0, v = w; const N = 1024, d = x / a / N; for (let i = 0; i < N; i++) { X += a * d; y += (v + v - 10 * d) / 2 * d; v -= 10 * d; } return y; },
+], circ: [
+  // бір минуттағы барлық бұрышты π бірлігімен жинап, секундқа бөлеміз
+  ({ N: n }) => { let q = 0; for (let i = 0; i < n; i++) q += 2; return q / 60; },
+  ({ R, q, v1 }) => { const T = 2 * Math.PI * R / 100 / v1; return 2 * Math.PI * q / 100 / T; },
+  ({ R, a }) => { let lo = 0, hi = 100; for (let i = 0; i < 80; i++) { const w = (lo + hi) / 2; if (w * R * (w * R) / R < a) lo = w; else hi = w; } return lo; },
+  // үлкен шкив бір минутта белдікті қанша жылжытса, кішісі сонша орайды
+  ({ a, b, N: n }) => { let x = 0; for (let i = 0; i < n; i++) x += 2 * Math.PI * a; return x / (2 * Math.PI * b); },
+  ({ R, T, t }) => { const f = 2 * Math.PI * t / T; return Math.hypot(R * Math.cos(f) - R, R * Math.sin(f)); },
 ], base: [
   ({ v, t }) => { let s = 0; for (let i = 0; i < t * 60; i++) s += v * 1000 / 3600; return Math.round(s * 1e6) / 1e6; },
   ({ a, s }) => { let v = 0, x = 0, t = 0; const h = 1 / 1024; while (x < s - 1e-9) { x += (v + v + a * h) / 2 * h; v += a * h; t += h; } return t; },
 ] };
 const opts = (o, w) => { if (o.filter((x) => x[1]).length !== 1) err(w, 'дұрыс нұсқа саны'); if (new Set(o.map((x) => x[0])).size !== o.length) err(w, 'қайталанған нұсқа', o.map((x) => x[0]).join(' | ')); o.forEach((x) => { if (!x[1] && !x[2]) err(w, 'қатенің түсіндірмесі жоқ'); }); };
-const text = (s, w) => { if (/NaN|undefined|Infinity|—|\+ −|− −/.test(s)) err(w, s); if ((s.match(/\$/g) || []).length % 2) err(w, 'формула жабылмаған', s); if (/\d,\d{2,}/.test(s)) err(w, 'ұзын бөлшек', s); if (/\d-(?:[а-яәғқңөұүһі])/.test(s) && !/\d-(тан|тен|ға|қа|ге|ке|секунд)/.test(s)) err(w, 'жалғау', s); };
+const text = (s, w) => { if (/NaN|undefined|Infinity|—|\+ −|− −/.test(s)) err(w, s); if ((s.match(/\$/g) || []).length % 2) err(w, 'формула жабылмаған', s); if (/\d,\d{2,}/.test(s.replace(/3,14/g, '3'))) err(w, 'ұзын бөлшек', s); if (/\d-(?:[а-яәғқңөұүһі])/.test(s) && !/\d-(тан|тен|ға|қа|ге|ке|секунд)/.test(s)) err(w, 'жалғау', s); };
 for (const [id, l] of Object.entries(lessons)) {
   const st = [window.UBT.base, ...stations].find((s) => s.id === id); if (l.length !== st.groups.length) err(id, 'сабақ саны');
   l.forEach((d, g) => {

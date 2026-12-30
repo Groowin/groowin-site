@@ -420,6 +420,41 @@
     },
   };
 
+  /* ---------- Айналу сабақтары: n айналым саны, w екі нүкте, a үдеу, g белдік, p жол мен орын ауыстыру ---------- */
+  L.spin = {
+    end: (p) => (p.m === 'n' ? p.t : p.m === 'w' ? 2 * PI / p.w : p.m === 'a' ? 2 * PI * p.R / p.v : p.m === 'g' ? 4 : p.al / 60),
+    at: (p, t) => ({ f: p.m === 'n' ? 2 * PI * t / p.T : p.m === 'w' ? p.w * t : p.m === 'a' ? p.v * t / p.R : p.m === 'g' ? PI * t / 2 : PI * t / 3 }),
+    read(p) {
+      return p.m === 'n' ? [['айналым саны', p.t / p.T, ''], ['жиілігі', 1 / p.T, 'Гц']] : p.m === 'w' ? [['екінші нүкте', p.w * p.r, 'м/с'], ['бұрыштық жылдамдығы', p.w, 'рад/с']]
+        : p.m === 'a' ? [['жылдамдығы', p.v, 'м/с'], ['үдеуі', p.v * p.v / p.R, 'м/с²']] : p.m === 'g' ? [['үлкені', 1, 'айналым'], ['кішісі', p.R / p.r, 'айналым']]
+          : [['жолы', 2 * PI * p.R * p.al / 360, 'м'], ['орын ауыстыруы', 2 * p.R * sin(rad(p.al / 2)), 'м']];
+    },
+    draw(s) {
+      const { c, W, H, t, A } = s, q = this.at(A, min(t, this.end(A))).f, ring = (x, y, r, w = 3) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.lineWidth = w; c.strokeStyle = INK; c.stroke(); };
+      const arc = (x, y, r, a) => { c.beginPath(); c.arc(x, y, r, 0, -a, true); c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = MAIN; c.stroke(); };
+      if (A.m === 'g') {
+        const k = min((W - 60) / 74, (H - 76) / 40), R = A.R * k, r = A.r * k, x1 = W / 2 - 37 * k + R, x2 = W / 2 + 37 * k - 16 * k, y = (H - 30) / 2, d = x2 - x1, b = Math.acos((R - r) / d), g = q * A.R / A.r;
+        const P = [[x1 + R * cos(b), y - R * sin(b)], [x2 + r * cos(b), y - r * sin(b)], [x2 + r * cos(b), y + r * sin(b)], [x1 + R * cos(b), y + R * sin(b)]];
+        c.beginPath(); c.arc(x1, y, R, -b, b, true); c.lineTo(...P[2]); c.arc(x2, y, r, b, -b, true); c.closePath(); c.lineWidth = 6; c.strokeStyle = 'rgba(255,244,220,.28)'; c.stroke();
+        c.lineWidth = 6; c.strokeStyle = INK; c.setLineDash([10, 16]); c.lineDashOffset = q * R; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
+        [[x1, R, q, 0], [x2, r, g, 1]].forEach(([x, z, a, i]) => { ring(x, y, z - 5, 2); line(c, [[x, y], [x + (z - 5) * sin(a), y - (z - 5) * cos(a)]], 4, MAIN); dot(c, x, y, 4); dot(c, x + (z - 5) * sin(a), y - (z - 5) * cos(a), 6, MAIN); text(c, f(floor(a / 2 / PI * 10 + 1e-6) / 10) + ' айналым', x, H - 16, { b: 700 }); });
+        return;
+      }
+      const cx = W / 2, cy = H / 2, M = min(W, H) / 2 - (A.m === 'w' ? 34 : 30), at = (r, a) => [cx + r * cos(a), cy - r * sin(a)];
+      if (A.m === 'n') {
+        ring(cx, cy, M); const z = at(M, q + PI / 2), l = q / 2 / PI; line(c, [[cx, cy - M - 9], [cx, cy - M + 9]], 3, WHITE); ball(c, ...z, 0);
+        text(c, f(floor(l * 10 + 1e-6) / 10), cx, cy - 8, { s: 46, b: 700 }); text(c, 'айналым', cx, cy + 28, { s: 15 });
+      } else if (A.m === 'w') {
+        const r = A.r / A.R * M, K = M * .055; ring(cx, cy, M); c.globalAlpha = .45; ring(cx, cy, r, 2); c.globalAlpha = 1; line(c, [[cx, cy], at(M, q)], 2, INK, [4, 6]); dot(c, cx, cy, 5);
+        [[M, A.R], [r, A.r]].forEach(([z, v], i) => { const [x, y] = at(z, q), L = 12 + v * A.w * K; arrow(c, x, y, -sin(q) * L, -cos(q) * L); ball(c, x, y, i, 11); });
+      } else if (A.m === 'a') {
+        const a = A.v * A.v / A.R, [x, y] = at(M, q), l = 6 + A.v * M * .05, g = 8 + (M - 26) * a / 28.8, T = [-sin(q), -cos(q)], N = [-cos(q), sin(q)]; ring(cx, cy, M); dot(c, cx, cy, 5); [[T, l, WHITE], [N, g, FORCE]].forEach(([e, z, k]) => arrow(c, x + e[0] * 14, y + e[1] * 14, e[0] * z, e[1] * z, k)); ball(c, x, y, 0);
+      } else {
+        const o = at(M, 0), z = at(M, q); ring(cx, cy, M, 2); line(c, [o, [cx, cy], z], 2, INK, [4, 6]); arc(cx, cy, M, q); line(c, [o, z], 5, WHITE); dot(c, cx, cy, 5); dot(c, ...o, 7, WHITE); ball(c, ...z, 0);
+      }
+    },
+  };
+
   /* ---------- «Бастау» сабақтары: бір секундтағы метр, ауданы жолға тең тіктөртбұрыш ---------- */
   L.unit = {
     end: () => 1, at: (p, t) => ({ x: p.v / 3.6 * min(t, 1) }), sliders: [['v', 'Спидометр', 9, 108, 9, 'км/сағ']],
