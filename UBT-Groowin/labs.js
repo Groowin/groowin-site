@@ -414,7 +414,7 @@
       if (A.tg) { const [a, b] = A.tg; line(c, [[X(a), gy], [X(a), Y(b)]], 1.5, INK, [2, 7]); dot(c, X(a), Y(b), 12, WHITE); dot(c, X(a), Y(b), 8, FORCE); dot(c, X(a), Y(b), 3.5, WHITE); }
       line(c, path(A, e), 4, MAIN); for (let i = 0; i <= e + 1e-9; i++) { const a = this.at(A, i); dot(c, X(a.x), Y(a.y), 4, WHITE); if (A.drop) { dot(c, x0, Y(a.y), 4, WHITE); line(c, [[x0, Y(a.y)], [X(a.x), Y(a.y)]], 1.5, INK, [2, 7]); } }
       if (A.drop) ball(c, x0, Y(q.y), 1, 11);
-      const z = max(1.6, min(3, k * .3)); if (A.comp && t < T) { arrow(c, X(q.x), Y(q.y), q.vx * z, 0); arrow(c, X(q.x), Y(q.y), 0, -q.vy * z); }
+      const z = max(1.6, min(3, k * .3)); if (A.comp && t < T) { const g = q.vy > 0 ? -1 : 1; arrow(c, X(q.x) + 13, Y(q.y), 6 + q.vx * z, 0); if (abs(q.vy) > .5) arrow(c, X(q.x), Y(q.y) + g * 13, 0, g * (6 + abs(q.vy) * z)); }
       ball(c, X(q.x), Y(q.y), 0, 11);
       if (A.vec) { const g = [0, T / 2, T].filter((v) => v <= t + 1e-6); g.forEach((v, i) => { const a = this.at(A, v), dx = a.vx * z, dy = -a.vy * z, B = i === 2 ? [X(a.x) - dx, Y(a.y) - dy] : [X(a.x), Y(a.y)]; arrow(c, B[0], B[1], dx, dy, WHITE, 4); if (i === 1) text(c, f(floor(a.vx * 10 + .5) / 10) + ' м/с', B[0] + dx / 2, B[1] - 17, { b: 700 }); }); }
     },
