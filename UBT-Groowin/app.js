@@ -19,7 +19,7 @@
     while (i < s.length) {
       const c = s[i];
       if (c === '{') { const g = group('{', '}'); let d = 0, k = 0; for (; k < g.length; k++) { if (g[k] === '{') d++; if (g[k] === '}') d--; if (!d && g[k] === '/' && g[k + 1] === '/') break; } h += `<span class="fr"><span>${tex(g.slice(0, k))}</span><span class="sr">/</span><span>${tex(g.slice(k + 2))}</span></span>`; }
-      else if (c === '√') { i++; h += `<span class="rt">√<span>${arg()}</span></span>`; }
+      else if (c === '√') { i++; h += `<span class="rt"><span class="sr">√</span><span>${arg()}</span></span>`; }
       else if (c === '_') { i++; h += `<sub>${arg()}</sub>`; }
       else if (c === '^') { i++; h += `<sup>${arg()}</sup>`; }
       else if (c === '~') { i++; h += `<span class="vec">${tex(s[i++])}</span>`; }

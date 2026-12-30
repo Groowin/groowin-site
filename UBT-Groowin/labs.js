@@ -395,6 +395,31 @@
     },
   };
 
+  /* ---------- «Лақтырылған дене» сабақтары: осьтердің шегі тұрақты, екі ось бір масштабта ---------- */
+  // vx, vy не v, al. flag: жердегі жалау, drop: жай жіберілген доп, gh: үзік сызықпен берілген бұрыш, tg: ілулі нысана, vec: үш нүктедегі жылдамдық, comp: жылдамдық бөліктері
+  L.cast = {
+    cp: (p) => (p.al == null ? [p.vx, p.vy] : [p.v * cos(rad(p.al)), p.v * sin(rad(p.al))]),
+    end(p) { const w = this.cp(p)[1]; return (w + sqrt(w * w + 20 * p.h)) / 10; },
+    at(p, t) { const [a, w] = this.cp(p); return { x: a * t, y: max(0, p.h + w * t - 5 * t * t), vx: a, vy: w - 10 * t }; },
+    read(p) {
+      const T = this.end(p), [a, w] = this.cp(p), l = ['қашықтығы', a * T, 'м'];
+      return p.rd === 'H' ? [['ұшу уақыты', T, 'с'], ['ең үлкен биіктік', w * w / 20, 'м']] : p.rd === 'V' ? [['ең жоғарғы нүктеде', a, 'м/с'], ['жерге соғылғанда', p.v, 'м/с']] : p.rd === 'T' ? [[`${f(p.tg[0])} м-ге жету уақыты`, p.tg[0] / a, 'с'], ['сол сәтте биіктігі', this.at(p, p.tg[0] / a).y, 'м']] : p.h ? [['түсу уақыты', T, 'с'], l] : [l, ['ұшу уақыты', T, 'с']];
+    },
+    draw(s) {
+      const { c, W, H, t, A } = s, k = min((W - 92) / A.X, (H - 74) / A.Y), x0 = max(46, (W - A.X * k) / 2), gy = H - 32, X = (v) => x0 + v * k, Y = (v) => gy - v * k, T = this.end(A), e = min(t, T), q = this.at(A, e);
+      const path = (p, z) => { const r = []; for (let i = 0; i <= 48; i++) { const a = this.at(p, z * i / 48); r.push([X(a.x), Y(a.y)]); } return r; }, st = (M) => [2, 5, 10, 20, 50].find((z) => M / z <= 6) || 50;
+      line(c, [[x0 - 18, gy], [X(A.X) + 14, gy]], 4); for (let v = 0; v <= A.X; v += st(A.X)) { line(c, [[X(v), gy], [X(v), gy + 6]], 2); text(c, f(v) + (v ? '' : ' м'), X(v), gy + 18, { s: 13 }); }
+      for (let v = st(A.Y); v <= A.Y; v += st(A.Y)) { line(c, [[x0 - 18, Y(v)], [x0 - 10, Y(v)]], 2); text(c, f(v), x0 - 24, Y(v), { a: 'right', s: 13 }); }
+      if (A.flag) flag(c, X(A.flag), gy); if (A.gh) line(c, path({ v: A.v, al: A.gh, h: 0 }, this.end({ v: A.v, al: A.gh, h: 0 })), 5, WHITE, [2, 10]);
+      if (A.tg) { const [a, b] = A.tg; line(c, [[X(a), gy], [X(a), Y(b)]], 1.5, INK, [2, 7]); dot(c, X(a), Y(b), 12, WHITE); dot(c, X(a), Y(b), 8, FORCE); dot(c, X(a), Y(b), 3.5, WHITE); }
+      line(c, path(A, e), 4, MAIN); for (let i = 0; i <= e + 1e-9; i++) { const a = this.at(A, i); dot(c, X(a.x), Y(a.y), 4, WHITE); if (A.drop) { dot(c, x0, Y(a.y), 4, WHITE); line(c, [[x0, Y(a.y)], [X(a.x), Y(a.y)]], 1.5, INK, [2, 7]); } }
+      if (A.drop) ball(c, x0, Y(q.y), 1, 11);
+      const z = max(1.6, min(3, k * .3)); if (A.comp && t < T) { arrow(c, X(q.x), Y(q.y), q.vx * z, 0); arrow(c, X(q.x), Y(q.y), 0, -q.vy * z); }
+      ball(c, X(q.x), Y(q.y), 0, 11);
+      if (A.vec) { const g = [0, T / 2, T].filter((v) => v <= t + 1e-6); g.forEach((v, i) => { const a = this.at(A, v), dx = a.vx * z, dy = -a.vy * z, B = i === 2 ? [X(a.x) - dx, Y(a.y) - dy] : [X(a.x), Y(a.y)]; arrow(c, B[0], B[1], dx, dy, WHITE, 4); if (i === 1) text(c, f(floor(a.vx * 10 + .5) / 10) + ' м/с', B[0] + dx / 2, B[1] - 17, { b: 700 }); }); }
+    },
+  };
+
   /* ---------- «Бастау» сабақтары: бір секундтағы метр, ауданы жолға тең тіктөртбұрыш ---------- */
   L.unit = {
     end: () => 1, at: (p, t) => ({ x: p.v / 3.6 * min(t, 1) }), sliders: [['v', 'Спидометр', 9, 108, 9, 'км/сағ']],
