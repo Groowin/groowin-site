@@ -531,5 +531,5 @@
     return { stop() { dead = true; set(false); ro.disconnect(); }, state: S };
   }
 
-  window.UBT.labs = L; window.UBT.Stage = Stage;
+  window.UBT.labs = L; window.UBT.Stage = Stage; window.UBT.pen = { line, dot, ball, text, arrow, nice, axis, INK, WHITE, MAIN, AQUA };
 })();

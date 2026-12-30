@@ -2,7 +2,7 @@
   Стикерлер: ертегі заттары, бәрі осы жерде қолдан салынған SVG. Ақ қиындысын сүзгі (#cut) жасайды.
     UBT.sticker('tulpar')        → <svg class="stk">…</svg>
     UBT.STICKERS[id] = { name, art }
-  Алғашқы жетеуі аялдамаларға тиесілі, қалғаны меңгерілген есеп санына беріледі (at).
+  at жазылмағандары аялдамаларға тиесілі, қалғаны меңгерілген есеп санына беріледі (at).
 */
 (function () {
   const g = (id, a, b, v = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -65,6 +65,11 @@
       <path d="M46 112V86c0-9 6-14 14-14s14 5 14 14v26z" fill="url(#gBlue)"/><path d="M60 73v39" stroke="#0E4E86" stroke-width="2.5"/><path d="M53 86v18M67 86v18" stroke="#CFF7FF" stroke-width="2.5" stroke-linecap="round"/>
       ${horn(29, 95, 1.25, '#C41E4A')}${horn(91, 95, 1.25, '#C41E4A')}${star(16, 28, 7, '#FFE588')}${star(104, 34, 5, '#FF9CCB')}` },
 
+    sadaq: { name: 'Садақ', art: `
+      <path d="M30 6C74 16 96 46 92 60s-20 44-62 54c18-18 34-38 34-54S48 24 30 6z" fill="url(#gWood)"/><path d="M36 13c34 12 52 34 50 47-2 15-20 36-50 47" stroke="#F0B67A" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M31 7L14 60l17 53" stroke="#FFF6E2" stroke-width="3" fill="none" stroke-linejoin="round"/><path d="M14 60h88" stroke="#7E3A24" stroke-width="6" stroke-linecap="round"/><path d="M96 46l22 14-22 14 6-14z" fill="url(#gBlue)"/>
+      <path d="M16 60L2 48h13l12 12-12 12H2z" fill="url(#gRed)"/><path d="M66 45c6 9 6 21 0 30l18 2c6-10 6-24 0-34z" fill="url(#gGold)"/><path d="M71 52c3 5 3 11 0 16M78 52c3 5 3 11 0 16" stroke="#C8640F" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <circle cx="33" cy="10" r="6" fill="url(#gGold)"/><circle cx="33" cy="110" r="6" fill="url(#gGold)"/>${star(104, 22, 8, '#FFE588')}${star(108, 100, 6, '#FF9CCB')}` },
     balyq: { at: 10, name: 'Алтын балық', art: `
       <path d="M82 60c12-20 24-26 32-24-5 10-6 16-5 24-1 8 0 14 5 24-8 2-20-4-32-24z" fill="url(#gWing)"/><path d="M44 36c10-16 26-18 38-14-3 8-8 14-16 18z" fill="url(#gWing)"/><path d="M50 84c6 12 16 16 28 14-1-7-4-12-10-17z" fill="url(#gWing)"/>
       <path d="M8 62c10-22 28-30 46-28 18 1 30 14 36 26-7 14-20 26-38 27-18 0-35-8-44-25z" fill="url(#gGold)"/>

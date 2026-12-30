@@ -1,0 +1,35 @@
+// n1–n40 тексерісі: қозғалысты қадаммен есептеу, тепе-теңдікті іздеу
+const G = 10, num = (x) => parseFloat(String(x).replace(',', '.'));
+const run = (a, T) => { let v = 0, x = 0; const N = 4096, d = T / N; for (let i = 0; i < N; i++) { x += v * d + a * d * d / 2; v += a * d; } return { v, x }; };
+module.exports = {
+  hand: ['n2', 'n3', 'n8', 'n16', 'n18', 'n22', 'n23', 'n32', 'n40'],
+  n1: (v, S) => S.find((R) => (v.F - R) / 1000, 0, 5000),
+  n4: (v) => { let b = 1e9, bf = 0; for (let f = 0; f < 60; f += .01) { const d = Math.atan2(v.a, v.b), e = Math.hypot(v.b - f * Math.cos(d), v.a - f * Math.sin(d)); if (e < b) { b = e; bf = f; } } return bf; },
+  n5: (v, S, q) => { const l = q.graph.lines[0]; const i = l.findIndex((p, j) => j && p[1] === l[j - 1][1]); return `${l[i - 1][0]} с пен ${l[i][0]} с арасында`; },
+  n6: (v, S) => S.find((T) => T / v.m - G, 0, 5000),
+  n7: (v, S) => { const k = v.a * G / v.v; return S.find((w) => v.b * G - k * w, 0, 100); },
+  n9: (v) => { const d = 1e-3; return (v.F * d / v.m) / d; },
+  n10: (v, S) => S.find((F) => F * 1000 / (v.m * 1000) - v.a, 0, 1000),
+  n11: (v) => { let p = 0; for (let i = 0; i < 100; i++) p += (v.F - v.R) / 100; return p / v.m; },
+  n12: (v, S, q) => { const [a, b] = q.graph.lines[0]; return v.m * (b[1] - a[1]) / (b[0] - a[0]); },
+  n13: (v) => { const F = 60, m = F / v.a + F / v.b; return F / m; },
+  n14: (v) => run(v.F / v.m, v.t).x,
+  n15: (v, S) => S.find((F) => S.sim(v.v, -F * 1000 / (v.m / 1000), (x, w) => w > 0, 0, 1e-7).x - v.s / 100, .5, 60, 24),
+  n17: (v) => v.F, n20: (v) => v.F,
+  n19: (v) => { const p = v.m1 * run(v.a1, 1).v; return p / v.m2; }, // бір секундта екеуі бірдей импульс алады
+  n21: (v) => run(v.F / v.a, 1).v + run(v.F / v.b, 1).v,
+  n24: (v, S) => S.find((a) => v.F - v.M * a - v.m * a, 0, 100),
+  n25: (v) => v.m / 1000 * G, n26: (v) => { let F = 0; for (let i = 0; i < v.x; i++) F += v.k / 100; return F; },
+  n27: (v, S) => S.find((k) => k * v.x / 100 - v.m * G, 1, 5000),
+  n28: (v, S, q) => { const p = q.graph.lines[0][1]; return p[1] / (p[0] / 100); },
+  n29: (v, S) => S.find((N) => N + v.F - v.m * G, 0, 5000),
+  n30: (v) => { const F = 12, half = F / v.k / 2; return 2 * (F / half); },
+  n31: (v, S, q) => { const m = q.table[0].slice(1).map(num), L = q.table[1].slice(1).map(num), k = (L[2] - L[0]) / (m[2] - m[0]); return L[1] - k * m[1]; },
+  n33: (v) => v.k * v.m * G,
+  n34: (v) => Math.min(v.F, v.k * v.m * G),
+  n35: (v) => run((v.F - v.k * v.m * G) / v.m, 1).v,
+  n36: (v, S) => S.sim(v.v, -v.k * G, (x, w) => w > 0).x,
+  n37: (v, S) => v.k * S.find((N) => N + v.F * .6 - v.m * G, 0, 1000),
+  n38: (v, S) => S.find((F) => v.k * F - v.m * G, 0, 5000),
+  n39: (v, S, q) => q.graph.lines[0][2][1] / (v.m * G),
+};

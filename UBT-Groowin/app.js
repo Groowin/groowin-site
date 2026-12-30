@@ -27,17 +27,17 @@
       else if (c === '_') { i++; h += `<sub>${arg()}</sub>`; }
       else if (c === '^') { i++; h += `<sup>${arg()}</sup>`; }
       else if (c === '~') { i++; h += `<span class="vec">${tex(s[i++])}</span>`; }
-      else if (/^(sin|cos)/.test(s.slice(i, i + 3))) { h += `<span class="fn">${s.slice(i, i + 3)}</span>`; i += 3; }
+      else if (/^(sin|cos|tg)/.test(s.slice(i, i + 3))) { const f = s.slice(i, i + (s[i] === 't' ? 2 : 3)); h += `<span class="fn">${f}</span>`; i += f.length; }
       else if (/[a-zA-Zα-ωΔ]/.test(c)) { h += `<i>${c}</i>`; i++; }
       else if ('=+−≠±'.includes(c)) { h += `<span class="op">${c}</span>`; i++; }
       else { h += esc(c); i++; }
     }
     return h;
   }
-  const say = (x) => esc(x).replace(/(\d) (?=(?:км|м|сағ|с|мин)(?![а-яәғқңөұүһі]))/g, '$1\u00a0').replace(/(\d-|\/)(?=[а-яәғқңөұүһі])/g, '$1\u2060').replace(/([\d)]) ([:·]) (?=[\d(])/g, '$1\u00a0$2\u00a0');
+  const say = (x) => esc(x).replace(/(\d) (?=(?:км|м|сағ|с|мин|Н\/м|кН|Н|кг|г|т)(?![а-яәғқңөұүһі]))/g, '$1\u00a0').replace(/(\d-|\/)(?=[а-яәғқңөұүһі])/g, '$1\u2060').replace(/([\d)]) ([:·]) (?=[\d(])/g, '$1\u00a0$2\u00a0');
   const T = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m">${tex(x)}</span>` : say(x))).join('');
   // Есептің шарты: берілген шамалар мен теңдеулер ерекшеленеді, сұрағы бөлек жолда тұрады. «1-сызық» сияқты нөмірлер берілгенге жатпайды
-  const GIVEN = /((?<![\d,а-яәғқңөұүһіa-z-])−?\d+(?:,\d+)?(?:√\d+)?(?!\d|,\d|-(?!секунд)|√)(?:-секунд[а-яәғқңөұүһі]*|°|[ \u00a0](?:км\/сағ|км\/мин|м\/мин|см\/с|м\/с²|м\/с|рад\/с|км|см|мм|м|сағ|мин|с|рет|есе|айналым|тіс|метр)(?![а-яәғқңөұүһі²]))?)/i;
+  const GIVEN = /((?<![\d,а-яәғқңөұүһіa-z-])−?\d+(?:,\d+)?(?:√\d+)?(?!\d|,\d|-(?!секунд)|√)(?:-секунд[а-яәғқңөұүһі]*|°|[ \u00a0](?:км\/сағ|км\/мин|м\/мин|см\/с|м\/с²|м\/с|рад\/с|км|см|мм|м|сағ|мин|с|рет|есе|айналым|тіс|метр|Н\/м|кН|Н|кг|г|т)(?![а-яәғқңөұүһі²]))?)/i;
   const given = (s) => String(s).split('$').map((x, i) => (i % 2 ? `<span class="m${/[^<>≠]=/.test(x) ? ' g' : ''}">${tex(x)}</span>` : x.split(GIVEN).map((y, k) => (k % 2 ? `<b class="g">${say(y)}</b>` : say(y))).join(''))).join('');
   const parts = (s) => String(s).split(/(?<=[.?!]) (?=[\dА-ЯӘҒҚҢӨҰҮҺІA-Z«$])/).reduce((l, x) => { const p = l.at(-1); if (p != null && (p.split('$').length - 1) % 2) l[l.length - 1] = p + ' ' + x; else l.push(x); return l; }, []);
   const task = (s) => {
