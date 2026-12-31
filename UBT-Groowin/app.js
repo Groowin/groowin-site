@@ -10,8 +10,11 @@
   const { calm, move } = window.UBT;
   const ALL = window.UBT.all = stations.flatMap((s) => s.tasks.map((t) => ({ s, t }))), base = window.UBT.base, byId = Object.fromEntries([...ALL, ...base.tasks.map((t) => ({ s: base, t }))].map((x) => [x.t.id, x]));
 
-  // Бөлімдер: әр аялдаманың sec белгісі бар (жоғы кинематика). Карта мен тест тек кинематиканікі
-  const SECS = [['kin', 'Кинематика'], ['dyn', 'Динамика']].map(([id, n]) => ({ id, n, l: stations.filter((s) => (s.sec || 'kin') === id) })).filter((x) => x.l.length), kin = SECS[0].l;
+  // Бөлімдер: әр аялдаманың sec белгісі бар (жоғы кинематика). Карта тек кинематиканікі, тест екеуінде де бар
+  // Тест: 15 есеп. h адресі, k прогрестегі кілті, stk 10 дұрысқа берілетін стикер, go артқы сахна.
+  // per: әр аялдамадан неше есеп. Жоқ болса, әр тақырыптан кемі біреуден алынады, нәтижесі де тақырыппен шығады
+  const TESTS = { kin: { test: 'Кинематика тесті', h: '#/test', k: 'test', stk: 'orda', go: 6.35, per: [2, 3, 3, 3, 2, 2] }, dyn: { test: 'Динамика тесті', h: '#/test/dyn', k: 'tdyn', stk: 'qalqan', go: 4 } };
+  const SECS = [['kin', 'Кинематика'], ['dyn', 'Динамика']].map(([id, n]) => ({ id, n, l: stations.filter((s) => (s.sec || 'kin') === id), ...TESTS[id] })).filter((x) => x.l.length), kin = SECS[0].l;
   const secOf = (s) => SECS.find((x) => x.l.includes(s)), sceneOf = (s) => (s.scene != null ? s.scene : kin.indexOf(s) + 1);
 
   /* ---------- Формула: $…$ ішіндегі қысқа жазу → HTML ---------- */
@@ -71,7 +74,7 @@
   const nextGroup = (s) => { const g = s.groups.findIndex((_, i) => !held(s, i)); return g < 0 ? 5 : g; };
   // Жаңа стикерлер: бір алынғаны қайта жоғалмайды
   function award() {
-    const m = mastered(), got = [...stations.filter(passed).map((s) => s.stk), ...(P.test && P.test.ok >= 10 ? ['orda'] : []), ...Object.keys(STICKERS).filter((k) => STICKERS[k].at && m >= STICKERS[k].at)].filter((k) => !P.stk[k]);
+    const m = mastered(), got = [...stations.filter(passed).map((s) => s.stk), ...SECS.filter((x) => P[x.k] && P[x.k].ok >= 10).map((x) => x.stk), ...Object.keys(STICKERS).filter((k) => STICKERS[k].at && m >= STICKERS[k].at)].filter((k) => !P.stk[k]);
     if (got.length) { got.forEach((k) => { P.stk[k] = day(); }); save(); } return got;
   }
 
@@ -121,12 +124,12 @@
     const st = n ? [[n, 'есеп шығардың'], [Math.round(ok / n * 100) + '%', 'дұрыс жауап'], ...(k > 1 ? [[k, 'күн қатарынан']] : [])] : [];
     return `<div class="who"><a class="who-a" href="#/me" aria-label="Менің жолым">${face()}<b>${esc(first())}</b>${svg('next')}</a>${st.length ? `<p class="who-n">${st.map(([a, b]) => `<span><b>${a}</b>${b}</span>`).join('')}</p>` : ''}<p class="who-s">${SECS.map((x) => { const t = x.l.flatMap((s) => s.tasks), m = mastered(t); return `<button type="button" data-to="${x.id}"><span>${x.n}</span><i style="--k:${m / t.length * 100}%"></i><span class="sr">${m} / ${t.length} есеп</span></button>`; }).join('')}</p></div>`;
   }
-  // Картасыз бөлім: екі аялдама, әрқайсысында бес сабақ, бәрі бірден көрініп тұрады
-  const sect = (x) => { const t = x.l.flatMap((s) => s.tasks); return `<section class="sec" id="${x.id}" aria-label="${x.n}"><div class="head"><h2>${x.n}</h2><p>${mastered(t)} / ${t.length} есеп</p></div><div class="sec-l">${x.l.map((s) => `<div class="sec-c" style="--c:${s.color}"><a class="sec-h" href="#/u/${s.id}"><span class="st-box${P.stk[s.stk] ? ' own' : ''}" data-stk="${s.stk}">${sticker(s.stk)}</span><span><b>${esc(s.name)}</b><small>${mastered(s.tasks)} / ${s.tasks.length} есеп</small></span></a>${sabaq.rows(s)}</div>`).join('')}</div></section>`; };
+  // Картасыз бөлім: екі аялдама, әрқайсысында бес сабақ, соңында тест, бәрі бірден көрініп тұрады
+  const sect = (x) => { const t = x.l.flatMap((s) => s.tasks); return `<section class="sec" id="${x.id}" aria-label="${x.n}"><div class="head"><h2>${x.n}</h2><p>${mastered(t)} / ${t.length} есеп</p></div><div class="sec-l">${x.l.map((s) => `<div class="sec-c" style="--c:${s.color}"><a class="sec-h" href="#/u/${s.id}"><span class="st-box${P.stk[s.stk] ? ' own' : ''}" data-stk="${s.stk}">${sticker(s.stk)}</span><span><b>${esc(s.name)}</b><small>${mastered(s.tasks)} / ${s.tasks.length} есеп</small></span></a>${sabaq.rows(s)}</div>`).join('')}<a class="sec-t" href="${x.h}"><span class="st-box${P.stk[x.stk] ? ' own' : ''}" data-stk="${x.stk}">${sticker(x.stk)}</span><span><b>${x.test}</b><small>${P[x.k] ? `${P[x.k].ok} / ${P[x.k].n}` : '15 есеп'}</small></span>${svg('next')}</a></div></section>`; };
   const kinT = kin.flatMap((s) => s.tasks), kinN = kinT.length, kinM = () => mastered(kinT);
   function home() {
-    const cur = current(), was = stations.find((s) => s.id === P.last && !passed(s)), names = [...kin.map((s) => s.name), 'Кинематика тесті'], d = due().length, started = ALL.some((x) => P.q[x.t.id]), first = !started && sabaq.next(base) != null, s0 = was || (started ? kin[cur] || (P.test && stations.find((s) => !passed(s))) : stations.find((s) => sabaq.has(s)));
-    const go = first ? { h: '#/u/base/next', n: base.groups[sabaq.next(base)] } : s0 ? { h: sabaq.has(s0) ? `#/u/${s0.id}/next` : '#/t/' + s0.id + (P.seen[s0.id] ? '/2/' + nextGroup(s0) : ''), n: s0.name } : { h: '#/test', n: 'Кинематика тесті' };
+    const cur = current(), was = stations.find((s) => s.id === P.last && !passed(s)), names = [...kin.map((s) => s.name), SECS[0].test], exam = SECS.find((x) => !P[x.k]) || SECS[0], d = due().length, started = ALL.some((x) => P.q[x.t.id]), first = !started && sabaq.next(base) != null, s0 = was || (started ? kin[cur] || (P.test && stations.find((s) => !passed(s))) : stations.find((s) => sabaq.has(s)));
+    const go = first ? { h: '#/u/base/next', n: base.groups[sabaq.next(base)] } : s0 ? { h: sabaq.has(s0) ? `#/u/${s0.id}/next` : '#/t/' + s0.id + (P.seen[s0.id] ? '/2/' + nextGroup(s0) : ''), n: s0.name } : { h: exam.h, n: exam.test };
     document.title = 'ҰБТ физика';
     app.className = 'home';
     app.innerHTML = `<section class="hero"><header class="top">${fromHub ? '<a class="round" href="/Groowin-hub/" aria-label="Хабқа қайту">' + svg('back') + '</a>' : ''}<b>ҰБТ физика</b>${AUTHOR}${snd.button()}</header>
@@ -178,7 +181,7 @@
   // Аялдаманың мұқабасы: стикері, меңгерілген есебі. Сабақтар тізімі мен есеп топтарында бірдей
   const cover = (s) => { if (!s.stk) return `<div class="rule"><span class="f">${T('$v = {s//t}$')}</span></div><p class="big">${mastered(s.tasks)}<small>/ ${s.tasks.length}</small></p><p class="q">Есеп шығарудың алдындағы екі сабақ.</p>`; const own = P.stk[s.stk], nm = `«${STICKERS[s.stk].name}» стикері сенікі.`; return `<div class="show${own ? ' own' : ''}" data-stk="${s.stk}">${sticker(s.stk)}</div><p class="big">${mastered(s.tasks)}<small>/ ${s.tasks.length}</small></p><p class="q">${own ? nm : `Үш топты меңгерсең, ${nm}`}</p>`; };
   function station(s, tab, g) {
-    const sec = secOf(s).l; world.go(sceneOf(s)); world.quiet(tab ? 1 : .68);
+    const X = secOf(s), sec = X.l; world.go(sceneOf(s)); world.quiet(tab ? 1 : .68);
     document.title = s.name + ' | ҰБТ физика';
     P.last = s.id; const tabs = tabsOf(s, tab);
     app.className = 'st'; app.style.setProperty('--c', s.color);
@@ -186,7 +189,7 @@
       // Топ не аралас жиын: араласқа алдымен меңгерілмегендер түседі
       const mix = g >= s.groups.length, rest = (t) => (P.q[t.id] && P.q[t.id].ok ? 1 : 0), sh = rng(Date.now() % 1e9).shuffle;
       const items = mix ? sh(s.tasks).sort((a, b) => rest(a) - rest(b)).slice(0, 10).sort((a, b) => a.lvl - b.lvl) : group(s, g), up = sec[sec.indexOf(s) + 1];
-      const next = !mix ? (g + 1 < s.groups.length ? { h: `#/t/${s.id}/2/${g + 1}`, n: s.groups[g + 1] } : { h: `#/t/${s.id}/2/5`, n: 'Аралас' }) : up ? { h: (sabaq.has(up) ? '#/u/' : '#/t/') + up.id, n: up.name } : sec === kin ? { h: '#/test', n: 'Кинематика тесті' } : { h: '#/', n: 'басты бет' };
+      const next = !mix ? (g + 1 < s.groups.length ? { h: `#/t/${s.id}/2/${g + 1}`, n: s.groups[g + 1] } : { h: `#/t/${s.id}/2/5`, n: 'Аралас' }) : up ? { h: (sabaq.has(up) ? '#/u/' : '#/t/') + up.id, n: up.name } : { h: X.h, n: X.test };
       quiz({ title: mix ? 'Аралас' : s.groups[g], items: items.map((t) => ({ t, s })), next, back: `#/t/${s.id}/2`, of: s }); return;
     }
     app.innerHTML = bar(s.name) + `<div class="split"><section class="stage"></section><section class="sheet">${tabs}<div class="body"></div></section></div>`;
@@ -296,12 +299,12 @@
     function go(i) { const dir = Math.sign(i - at); world.quiet(1); at = i; far = Math.max(far, i); st.classList.remove('live'); st.parentNode.classList.remove('solo'); paint(); scrollTo(0, 0); move.slide(app, dir); }
     function finish() {
       clearInterval(clock); if (stage) lab(null);
-      if (o.exam && !review) { Q.forEach((z) => { judge(z); record(z.t.id, z.ok); }); P.test = { ok: Q.filter((z) => z.ok).length, n: Q.length, at: day() }; save(); o.time = Date.now() - t0; review = true; far = Q.length - 1; }
+      if (o.exam && !review) { Q.forEach((z) => { judge(z); record(z.t.id, z.ok); }); P[o.exam.k] = { ok: Q.filter((z) => z.ok).length, n: Q.length, at: day() }; save(); o.time = Date.now() - t0; review = true; far = Q.length - 1; }
       const bad = Q.filter((z) => !z.ok), good = Q.length - bad.length, c = $('.clock'); if (c) c.textContent = mm(o.time);
       app.style.setProperty('--c', o.color || Q[0].s.color);
       // Тест: алдымен ең әлсіз екі тақырып, қалғаны жиналып тұрады
-      const row = (x) => `<li><a href="#/${sabaq.has(x.s) ? 'u/' + x.s.id : `t/${x.s.id}/1`}"><b>${esc(x.s.name)}</b><span>${x.l.map((z) => `<i class="${z.ok ? 'ok' : ''}"></i>`).join('')}<span class="sr">${x.k} / ${x.l.length}</span></span></a></li>`;
-      const by = o.exam ? stations.map((s) => { const l = Q.filter((z) => z.s === s); return { s, l, k: l.filter((z) => z.ok).length }; }).filter((x) => x.l.length).sort((a, b) => a.k / a.l.length - b.k / b.l.length) : [], weak = by.filter((x) => x.k < x.l.length).slice(0, 2), rest = by.filter((x) => !weak.includes(x));
+      const row = (x) => `<li><a href="#/${sabaq.has(x.s) ? 'u/' + x.s.id + (x.g == null ? '' : '/' + x.g) : `t/${x.s.id}/1`}"><b>${esc(x.g == null ? x.s.name : x.s.groups[x.g])}</b><span>${x.l.map((z) => `<i class="${z.ok ? 'ok' : ''}"></i>`).join('')}<span class="sr">${x.k} / ${x.l.length}</span></span></a></li>`;
+      const by = o.exam ? (o.exam.per ? stations.map((s) => [s]) : o.exam.l.flatMap((s) => s.groups.map((_, g) => [s, g]))).map(([s, g]) => { const l = Q.filter((z) => z.s === s && (g == null || z.t.g === g)); return { s, g, l, k: l.filter((z) => z.ok).length }; }).filter((x) => x.l.length).sort((a, b) => a.k / a.l.length - b.k / b.l.length) : [], weak = by.filter((x) => x.k < x.l.length).slice(0, 2), rest = by.filter((x) => !weak.includes(x));
       const list = bad.length ? `<ul class="miss">${bad.map((z) => `<li><button type="button" data-go="${Q.indexOf(z)}"><span>${T(z.q.q)}</span>${svg('next')}</button></li>`).join('')}</ul>` : '', fold = (n, k, x) => `<details class="fold"><summary><b>${n}</b><span>${k}</span></summary>${x}</details>`;
       st.classList.remove('live'); flat(false); const won = award(); world.quiet(.350); if (!bad.length || won.length) world.pulse();
       st.innerHTML = `${dots()}<div class="qq end">${won.length ? `<div class="won">${won.map((k) => `<figure>${sticker(k)}<figcaption>${STICKERS[k].name}</figcaption></figure>`).join('')}</div>` : ''}<p class="big"><span data-n>${good}</span><small>/ ${Q.length}</small></p><p class="q">${!bad.length ? 'Бәрі дұрыс.' : good >= Q.length * .6 ? 'Жақсы. Қате кеткендері дәптеріңде, ертең басқа сандармен қайта келеді.' : 'Ережені тағы бір қарап шық. Қате кеткендері ертең басқа сандармен қайта келеді.'}</p></div>`;
@@ -341,11 +344,12 @@
   };
   let onkey = null; document.addEventListener('keydown', (e) => (onkey || anykey)(e));
 
-  function test() {
-    document.title = 'Кинематика тесті | ҰБТ физика';
-    world.go(6.35, true); const r = rng(Date.now() % 1e9), n = [2, 3, 3, 3, 2, 2]; // тек кинематика
-    const items = r.shuffle(kin.flatMap((s, i) => r.shuffle(s.tasks).slice(0, n[i]).map((t) => ({ t, s })))).sort((a, b) => a.t.lvl - b.t.lvl);
-    quiz({ title: 'Кинематика тесті', exam: true, items, color: '#FFD98A' });
+  function test(x) {
+    document.title = x.test + ' | ҰБТ физика';
+    world.go(x.go, true); const r = rng(Date.now() % 1e9), some = (s, l, k) => r.shuffle(l).slice(0, k).map((t) => ({ t, s }));
+    const pick = () => { const l = r.shuffle(x.l.flatMap((s) => s.groups.map((_, g) => some(s, group(s, g), 2)))); return [...l.map((y) => y[0]), ...l.map((y) => y[1])].slice(0, 15); };
+    const items = r.shuffle(x.per ? x.l.flatMap((s, i) => some(s, s.tasks, x.per[i])) : pick()).sort((a, b) => a.t.lvl - b.t.lvl);
+    quiz({ title: x.test, exam: x, items, color: '#FFD98A' });
   }
   function repeat() {
     const l = due().length ? due() : book();
@@ -369,7 +373,7 @@
         ${e ? `<path d="M${px(last[0])} ${py(last[1])}L${px(e[0])} ${py(e[1])}" class="ln next"/>` : ''}<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${px(p[0])} ${py(p[1])}`).join('')}" class="ln"/><circle cx="${px(last[0])}" cy="${py(last[1])}" r="10" class="me"/></svg>`;
       say = m >= N ? 'Барлық есепті меңгердің.' : left == null ? 'Соңғы күндері нүктең орнында тұр.' : days.length < 2 ? 'Ертең тағы шығарсаң, жылдамдығың дәлірек көрінеді.' : `Жылдамдығың: күніне ${fmt(v)} есеп. Осы қарқынмен ${left} күнде бәрін бітіресің.`;
     }
-    app.innerHTML = bar('Менің жолым') + `<div class="split"><section class="stage ask"><div class="me-top">${face()}<b>${esc(first())}</b><button type="button" class="sw" role="switch" aria-checked="${!move.off}" data-calm><span>Анимация</span><i></i></button></div><div class="qq"><p class="big">${m}<small>/ ${N}</small></p>${g}<p class="q">${say}</p></div></section><section class="sheet"><div class="body"><h2>Стикерлер</h2><ul class="album">${Object.keys(STICKERS).map((k) => { const x = STICKERS[k], s = stations.find((y) => y.stk === k), own = P.stk[k]; return `<li class="${own ? 'own' : ''}">${sticker(k)}<b>${x.name}</b><small>${own ? 'сенікі' : s ? esc(s.name) : k === 'orda' ? 'тестте 10 дұрыс' : x.at + ' есеп'}</small></li>`; }).join('')}</ul><div class="book"><h2>Қате дәптері</h2>
+    app.innerHTML = bar('Менің жолым') + `<div class="split"><section class="stage ask"><div class="me-top">${face()}<b>${esc(first())}</b><button type="button" class="sw" role="switch" aria-checked="${!move.off}" data-calm><span>Анимация</span><i></i></button></div><div class="qq"><p class="big">${m}<small>/ ${N}</small></p>${g}<p class="q">${say}</p></div></section><section class="sheet"><div class="body"><h2>Стикерлер</h2><ul class="album">${Object.keys(STICKERS).map((k) => { const x = STICKERS[k], s = stations.find((y) => y.stk === k), e = SECS.find((y) => y.stk === k), own = P.stk[k]; return `<li class="${own ? 'own' : ''}">${sticker(k)}<b>${x.name}</b><small>${own ? 'сенікі' : s ? esc(s.name) : e ? e.test + 'нде 10 дұрыс' : x.at + ' есеп'}</small></li>`; }).join('')}</ul><div class="book"><h2>Қате дәптері</h2>
       ${b.length ? `<p class="lead">Қате кеткен есеп 1, 3 және 7 күннен кейін басқа сандармен қайта келеді.</p><ul class="nb">${[base, ...stations].map((s) => { const l = b.filter((q) => byId[q.id].s === s); return l.length ? `<li style="--n:${s.color}"><i></i><b>${esc(s.name)}</b><span>${l.length}</span></li>` : ''; }).join('')}</ul><a class="btn" href="#/due">${d.length ? 'Бүгінгісін шығару: ' + d.length : 'Қазір қайталау'}</a>` : '<p class="lead">Әзірге бос. Қате кеткен есептер осында жиналады.</p><a class="btn" href="#/">Картаға</a>'}</div></div></section></div>`; foot($('.book'));
     $('[data-calm]').onclick = (e) => { const b = e.currentTarget, on = b.getAttribute('aria-checked') !== 'true'; move.set(!on); b.setAttribute('aria-checked', on); world.quiet(1); };
   }
@@ -402,7 +406,7 @@
     const done = () => { if (location.hash.endsWith('/next')) return; if (a) { scrollTo(0, 0); app.focus({ preventScroll: true }); } if (ev === true) was = spot(); else shift(from, land, same() ? hadStep : null); };
     if (a === 'u' && b === base.id) { if (c === 'next' && ALL.some((x) => P.q[x.t.id])) { location.replace(base.then.h + '/next'); return; } sabaq.route(base, c, e); done(); return; }
     if (a === 't' && s) station(s, Math.min(2, Math.max(0, +c || 0)), e == null || e === '' ? null : Math.min(5, Math.max(0, +e || 0)));
-    else if (a === 'u' && s && sabaq.has(s)) { P.last = s.id; sabaq.route(s, c, e); } else if (a === 'v') { if (s) { P.last = s.id; leave = film.page(s, c, e); } else film.all(); } else if (a === 'test') test(); else if (a === 'due') { if (repeat() === false) return; } else if (a === 'me') me(); else home();
+    else if (a === 'u' && s && sabaq.has(s)) { P.last = s.id; sabaq.route(s, c, e); } else if (a === 'v') { if (s) { P.last = s.id; leave = film.page(s, c, e); } else film.all(); } else if (a === 'test') test(SECS.find((x) => x.id === b) || SECS[0]); else if (a === 'due') { if (repeat() === false) return; } else if (a === 'me') me(); else home();
     done();
   }
   let fromHub = false;

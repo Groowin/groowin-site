@@ -65,6 +65,12 @@
       <path d="M46 112V86c0-9 6-14 14-14s14 5 14 14v26z" fill="url(#gBlue)"/><path d="M60 73v39" stroke="#0E4E86" stroke-width="2.5"/><path d="M53 86v18M67 86v18" stroke="#CFF7FF" stroke-width="2.5" stroke-linecap="round"/>
       ${horn(29, 95, 1.25, '#C41E4A')}${horn(91, 95, 1.25, '#C41E4A')}${star(16, 28, 7, '#FFE588')}${star(104, 34, 5, '#FF9CCB')}` },
 
+    qalqan: { name: 'Қалқан', art: `
+      <circle cx="60" cy="60" r="52" fill="url(#gGold2)"/><circle cx="60" cy="60" r="52" fill="none" stroke="#FFE588" stroke-width="3"/><g fill="#7E3A24"><circle cx="105.5" cy="60.0" r="3.2"/><circle cx="99.4" cy="82.8" r="3.2"/><circle cx="82.8" cy="99.4" r="3.2"/><circle cx="60.0" cy="105.5" r="3.2"/><circle cx="37.3" cy="99.4" r="3.2"/><circle cx="20.6" cy="82.8" r="3.2"/><circle cx="14.5" cy="60.0" r="3.2"/><circle cx="20.6" cy="37.3" r="3.2"/><circle cx="37.2" cy="20.6" r="3.2"/><circle cx="60.0" cy="14.5" r="3.2"/><circle cx="82.8" cy="20.6" r="3.2"/><circle cx="99.4" cy="37.2" r="3.2"/></g>
+      <circle cx="60" cy="60" r="38.5" fill="url(#gRed)"/><path d="M60 21.5a38.5 38.5 0 0 1 0 77z" fill="#7A1238" opacity=".28"/><circle cx="60" cy="60" r="33" fill="none" stroke="#FFE588" stroke-width="2.5" stroke-dasharray="7 5"/>
+      ${horn(60, 38, 1.15, '#FFE588')}<g transform="rotate(120 60 60)">${horn(60, 38, 1.15, '#FFE588')}</g><g transform="rotate(240 60 60)">${horn(60, 38, 1.15, '#FFE588')}</g>
+      <circle cx="60" cy="60" r="14" fill="url(#gGold)"/><circle cx="60" cy="60" r="14" fill="none" stroke="#C8640F" stroke-width="2.5"/><circle cx="56" cy="55" r="4.5" fill="#FFF6E2" opacity=".85"/>${star(108, 14, 6, '#FF9CCB')}${star(12, 104, 6, '#FFE588')}` },
+
     sadaq: { name: 'Садақ', art: `
       <path d="M30 6C74 16 96 46 92 60s-20 44-62 54c18-18 34-38 34-54S48 24 30 6z" fill="url(#gWood)"/><path d="M36 13c34 12 52 34 50 47-2 15-20 36-50 47" stroke="#F0B67A" stroke-width="3" fill="none" stroke-linecap="round"/>
       <path d="M31 7L14 60l17 53" stroke="#FFF6E2" stroke-width="3" fill="none" stroke-linejoin="round"/><path d="M14 60h88" stroke="#7E3A24" stroke-width="6" stroke-linecap="round"/><path d="M96 46l22 14-22 14 6-14z" fill="url(#gBlue)"/>
